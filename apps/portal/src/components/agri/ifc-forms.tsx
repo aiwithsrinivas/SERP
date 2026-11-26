@@ -3,7 +3,7 @@
 import { useActionState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
-  IFC_PHASES, LSC_SERVICES, LSC_STATUSES, PLAN_CATEGORIES, TARGET_UNITS, type AchievementRow, type ClusterRow, type LscRow,
+  IFC_FPO_LINK_ROLE, IFC_PHASES, LSC_SERVICES, LSC_STATUSES, PLAN_CATEGORIES, TARGET_UNITS, type AchievementRow, type ClusterRow, type LscRow,
   type LscServiceRow, type PlanLineRow,
 } from '@serp/db/ifc';
 import type { AgriFormState } from '@/app/actions/chc';
@@ -14,12 +14,19 @@ import { Bilingual, SelectInput, TextArea, TextInput } from '@/components/websit
 import { submitWithoutReset } from '@/components/website/use-submit';
 import { Notice } from '@/components/notice';
 import { FormShell, useAgriFieldError } from './form-shell';
+import { InstitutionPicker, type InstitutionOption } from './institution-picker';
 import { PlacePicker, type PlaceOption } from './place-picker';
 
 const str = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
 
-/** Register or change a cluster: code, names, phase, primary mandal, household target and the covered COUNT with its date and source. */
-export function ClusterForm({ district, item, mandals, cancelHref }: { district: string; item: ClusterRow | null; mandals: PlaceOption[]; cancelHref: string }) {
+/**
+ * Register or change a cluster: code, names, phase, primary mandal, the linked FPO (Institution Registry picker), household
+ * target and the covered COUNT with its date and source.
+ */
+export function ClusterForm({ district, item, mandals, cancelHref, fpo }: {
+  district: string; item: ClusterRow | null; mandals: PlaceOption[]; cancelHref: string;
+  fpo: { current: InstitutionOption | null; initial: InstitutionOption[] };
+}) {
   const t = useTranslations('ifc');
   const tf = useTranslations('website.form');
   const [state, action, pending] = useActionState<AgriFormState, FormData>(saveClusterAction, {});
@@ -38,6 +45,8 @@ export function ClusterForm({ district, item, mandals, cancelHref }: { district:
           en={<TextInput name="nameEn" label={t('cluster.fields.name')} langLabel={tf('english')} required maxLength={200} defaultValue={item?.name_en} error={err('nameEn')} />}
           te={<TextInput name="nameTe" label={t('cluster.fields.name')} langLabel={tf('telugu')} lang="te" maxLength={200} defaultValue={item?.name_te} error={err('nameTe')} />}
         />
+        <InstitutionPicker district={district} role={IFC_FPO_LINK_ROLE} name="linkedFpoInstitutionId" label={t('cluster.fields.fpo')}
+          hint={t('cluster.fields.fpoHint')} current={fpo.current} initial={fpo.initial} error={err('linkedFpoInstitutionId')} />
         <fieldset className="grid gap-4 rounded-[var(--radius-control)] border border-border-subtle p-3">
           <legend className="px-1 text-sm font-semibold">{t('cluster.fields.households')}</legend>
           <p className="text-xs text-muted">{t('cluster.fields.householdsHint')}</p>

@@ -116,7 +116,7 @@ select is(
 select ok((select p.prosecdef from pg_proc p where p.oid = 'proj.tg_aggregate_guard()'::regprocedure), 'the guard trigger is security definer');
 select ok(not (select p.prosecdef from pg_proc p where p.oid = 'proj.register_indicator_values(uuid)'::regprocedure),
   'register_indicator_values is security invoker (register RLS applies once plugged in)');
-select is((select count(*) from proj.register_indicator_values(tests.id('A'))), 0::bigint, 'register stub returns no rows in slice 1');
+select is((select count(*) from proj.register_indicator_values(tests.id('A'))), 0::bigint, 'register values: none while dashboard.register_counts.enabled is off (platform default; 170_register_links tests it on)');
 
 -- ===== seeded registries and the SERP reference load ============================================
 select is((select count(*) from config.indicators where deleted_at is null), 42::bigint, '42 indicators seeded');

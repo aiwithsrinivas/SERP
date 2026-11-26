@@ -215,7 +215,7 @@ select is((select designation_en from public_site.people(tests.dcode(tests.id('A
 
 select tests.authenticate_as('dpm_a');
 select throws_ok($$select tests.save_post(tests.id('A'), null, 'story', null, 'A story', true)$$, '22023', null, 'a story cannot be sent for review without recorded consent');
-select throws_ok($$select tests.save_post(tests.id('A'), null, 'story', null, 'A story', false, current_date + 1)$$, '22023', null, 'the consent date cannot be in the future');
+select throws_ok($$select tests.save_post(tests.id('A'), null, 'story', null, 'A story', false, (now() at time zone 'Asia/Kolkata')::date + 1)$$, '22023', null, 'the consent date cannot be in the future (tomorrow in IST, as the function counts days)');
 select tests.remember('STORY', tests.save_post(tests.id('A'), null, 'story', null, 'A story', false));
 select throws_ok($$select tests.move(tests.id('A'), 'post', tests.id('STORY'), 'submit')$$, '22023', null, 'submit: a story needs its consent first');
 select is(tests.save_post(tests.id('A'), tests.id('STORY'), 'story', null, 'A story', true, current_date), tests.id('STORY'), 'with the consent date it goes for review');

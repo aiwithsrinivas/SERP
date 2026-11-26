@@ -185,7 +185,7 @@ describe('RPC catalogue matches the migrations', () => {
   };
   it('every inst_* and exchange_* entry has the same argument names as its SQL function', () => {
     const names = Object.keys(portalRpc).filter((n) => n.startsWith('inst_') || n.startsWith('exchange_'));
-    expect(names.length).toBe(22);
+    expect(names.length).toBe(23); // + inst_link_options (20261127400100)
     for (const n of names) expect(signature(n), n).toEqual([...portalRpc[n as keyof typeof portalRpc].args]);
   });
 });

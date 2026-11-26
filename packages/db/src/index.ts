@@ -30,12 +30,12 @@ export type {
 } from './website';
 export {
   COMPLETENESS_FILTERS, COMPLETENESS_RULES, COMPLIANCE_STATUSES, HISTORY_EVENTS, INSTITUTION_STATUSES, LEGAL_FORMS, MEETING_FREQUENCIES,
-  RECORD_TABS, REGISTRATION_TYPE_LABELS, REGISTRY_TRUST_LEVELS, instHistorySchema, instLinkSchema, instListRowSchema, instOverviewSchema,
-  instParentOptionSchema, instRecordSchema, instRegistrationSchema, instTypeSchema, parentTypeSchema, savedInstitutionSchema, typeLabel,
+  LINK_ROLE_PATTERN, RECORD_TABS, REGISTRATION_TYPE_LABELS, REGISTRY_TRUST_LEVELS, instHistorySchema, instLinkOptionSchema, instLinkSchema,
+  instListRowSchema, instOverviewSchema, instParentOptionSchema, instRecordSchema, instRegistrationSchema, instTypeSchema, parentTypeSchema, savedInstitutionSchema, typeLabel,
   typePlural, typeShort,
 } from './institutions';
 export type {
-  CompletenessFilter, ComplianceStatus, InstHistoryRow, InstitutionStatus, InstLink, InstListRow, InstOverview, InstParentOption,
+  CompletenessFilter, ComplianceStatus, InstHistoryRow, InstitutionStatus, InstLink, InstLinkOption, InstListRow, InstOverview, InstParentOption,
   InstRecord, InstRegistration, InstType, RecordTab, RegistryTrustLevel, SavedInstitution,
 } from './institutions';
 export {
@@ -56,7 +56,7 @@ export type {
   QualityFlag, TargetRow, TargetSort, TargetState, TrustLevel, Widget, WidgetKind,
 } from './dashboard';
 export {
-  CENTRE_STATUSES, CHARGE_UNITS, CHC_REMOVE_TYPES, CHC_TABS, CHC_VERIFY_TYPES, EQUIPMENT_CONDITIONS, EQUIPMENT_TYPES, HIRE_STATUSES,
+  CENTRE_STATUSES, CHARGE_UNITS, CHC_MANAGER_LINK_ROLE, CHC_REMOVE_TYPES, CHC_TABS, CHC_VERIFY_TYPES, EQUIPMENT_CONDITIONS, EQUIPMENT_TYPES, HIRE_STATUSES,
   MAINTENANCE_KINDS, MANAGED_BY_KINDS, NOT_WORKING_REASONS, centreRowSchema, chcOverviewSchema, chcRpc, equipmentRowSchema,
   hireRowSchema, maintenanceRowSchema, rateRowSchema,
 } from './chc';
@@ -64,7 +64,7 @@ export type {
   CentreRow, CentreStatus, ChargeUnit, ChcOverview, ChcRemoveType, ChcTab, ChcVerifyType, EquipmentRow, HireRow, MaintenanceRow, RateRow,
 } from './chc';
 export {
-  IFC_PHASES, IFC_REMOVE_TYPES, IFC_TABS, IFC_VERIFY_TYPES, LSC_SERVICES, LSC_STATUSES, PLAN_CATEGORIES, TARGET_UNITS, achievementRowSchema,
+  IFC_FPO_LINK_ROLE, IFC_PHASES, IFC_REMOVE_TYPES, IFC_TABS, IFC_VERIFY_TYPES, LSC_SERVICES, LSC_STATUSES, PLAN_CATEGORIES, TARGET_UNITS, achievementRowSchema,
   areaRowSchema, clusterRowSchema, ifcOverviewSchema, ifcRpc, lscRowSchema, lscServiceRowSchema, planLineRowSchema, quarterEnd,
   quarterMonths, quarterStart, shiftQuarter,
 } from './ifc';

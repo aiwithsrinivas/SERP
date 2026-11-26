@@ -25,6 +25,8 @@ export interface Ctx {
   index: FigureIndex;
   indicators: ReadonlyMap<string, Indicator>;
   programmes: readonly Programme[];
+  /** The Institution Registry, when the viewer may open it (register-backed values link there; they have no source row). */
+  registryHref?: string | null;
 }
 
 const crore = (c: Ctx) => c.t('programmes.units.crore');
@@ -61,11 +63,27 @@ function QualityFlag({ c, v }: { c: Ctx; v: DashboardValue }) {
 }
 
 function SourceLink({ c, v, name }: { c: Ctx; v: DashboardValue | null; name: string }) {
+  if (v && !v.report_id && v.source_system === 'register') return <RegisterNote c={c} name={name} />;
   if (!v?.report_id) return null;
   return (
     <Link href={figureHref(c, v.report_id)} className="link text-xs" aria-label={c.t('dashboard.overview.viewSourceOf', { name })}>
       {c.t('dashboard.overview.viewSource')}
     </Link>
+  );
+}
+
+/** A live count from the registers (OPEN_DECISIONS #82): no source row; the register itself when the viewer may open it. */
+function RegisterNote({ c, name }: { c: Ctx; name: string }) {
+  return (
+    <span className="text-xs text-muted" data-testid="from-register">
+      {c.t('dashboard.overview.fromRegister')}
+      {c.registryHref ? (
+        <>
+          {' · '}
+          <Link href={c.registryHref} className="link" aria-label={c.t('dashboard.overview.openRegisterOf', { name })}>{c.t('dashboard.overview.openRegister')}</Link>
+        </>
+      ) : null}
+    </span>
   );
 }
 

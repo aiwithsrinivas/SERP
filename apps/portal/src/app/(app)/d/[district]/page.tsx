@@ -11,7 +11,7 @@ import {
   CreditTable, EntrepreneurSplit, FnhwTable, KpiTile, SectorTable, TargetsBoard, type Ctx,
 } from '@/components/dashboard/widgets';
 import { boardParams } from '@/lib/figure-forms';
-import { districtHref, manifests } from '@/lib/nav';
+import { districtHref, manifests, permissionOf } from '@/lib/nav';
 import { localName } from '@/lib/names';
 import { dashboardHome, dashboardValues, indicators, programmes } from '@/server/dashboard';
 import { requireDistrict, type DistrictSession } from '@/server/session';
@@ -86,6 +86,7 @@ async function DistrictOverview({ s, home, district, search }: {
   const c: Ctx = {
     t: (key, v) => t(key, v), has: (key) => t.has(key), locale, district, districtName,
     index: indexValues(values), indicators: new Map(registry.map((i) => [i.code, i])), programmes: progs,
+    registryHref: s.permissions.has(permissionOf('institutions.registry')) ? `/d/${district}/institutions` : null,
   };
   const kpis = dashboard.widgets.filter((w) => w.kind === 'kpi');
   const others = dashboard.widgets.filter((w) => w.kind !== 'kpi');

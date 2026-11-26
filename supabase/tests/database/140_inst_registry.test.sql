@@ -83,7 +83,7 @@ select is((select count(*) from pg_class c join pg_namespace n on n.oid = c.reln
                                where t.tgrelid = c.oid and p.proname = 'tg_set_geo_path' and not t.tgisinternal)), 0::bigint,
   'every inst district table has the geo_path trigger');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'portal' and p.proname like 'inst\_%'),
-  11::bigint, 'eleven portal.inst_* functions');
+  12::bigint, 'twelve portal.inst_* functions (eleven of slice 1 + inst_link_options, migration 20261127400100)');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'portal' and p.proname like 'inst\_%' and p.prosecdef), 0::bigint,
   'every portal.inst_* function is SECURITY INVOKER (RLS decides every row)');

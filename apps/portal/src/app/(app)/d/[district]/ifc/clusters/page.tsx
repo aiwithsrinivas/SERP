@@ -110,7 +110,10 @@ async function Clusters({ s, district, f }: { s: IfcSession; district: string; f
                   <td className="tabular">{num(locale, r.covered_households)} / {num(locale, r.target_households)}</td>
                   <td><span className="pill" data-tone={r.lsc_status === 'operational' ? 'ok' : r.lsc_status === 'premises_identified' ? 'warn' : 'bad'}>{t(`vocab.lscStatus.${r.lsc_status ?? 'not_started'}`)}</span></td>
                   <td className="tabular">{r.quarter_lines === 0 ? '—' : percent(locale, r.quarter_progress)}</td>
-                  <td className="text-sm text-muted">{r.linked_fpo_institution_id ? tc('shared.linked') : tc('shared.notLinked')}</td>
+                  <td className="text-sm text-muted">
+                    {!r.linked_fpo_institution_id ? tc('shared.notLinked')
+                      : r.linked_fpo_name_en ? placeName(locale, r.linked_fpo_name_en, r.linked_fpo_name_te) : tc('shared.link.notVisible')}
+                  </td>
                   <td><TrustChip level={r.trust_level} label={tc(`shared.trust.${r.trust_level}`)} /></td>
                 </tr>
               ))}

@@ -9,9 +9,12 @@ import { Notice } from '@/components/notice';
 import { RemoveButton, VerifyButton } from '@/components/agri/entry-actions';
 import { AreaForm } from '@/components/agri/ifc-forms';
 import { Kpi } from '@/components/agri/kpi';
+import { LinkedInstitutionView } from '@/components/agri/linked-institution';
 import { ResultNotices } from '@/components/agri/result-notices';
 import { TrustChip } from '@/components/agri/trust-chip';
-import { IFC_PERMISSIONS, canVerifyRow, num, percent, placeName } from '@/lib/agri-view';
+import { IFC_PERMISSIONS, canVerifyRow, institutionHref, linkedInstitution, num, percent, placeName } from '@/lib/agri-view';
+import { permissionOf } from '@/lib/nav';
+import { typeShorts } from '@/server/agri-links';
 import { formatDay } from '@/lib/names';
 import { mandalOptions } from '@/server/agri-places';
 import { listAreas, oneCluster, requireIfc, type IfcSession } from '@/server/ifc';
@@ -20,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('ifc'))('record.tabs.overview') };
 }
 
-/** Cluster overview: phase, primary mandal, households (counts with date and source), linked FPO (not linked yet), trust, areas. */
+/** Cluster overview: phase, primary mandal, households (counts with date and source), the linked FPO (Institution Registry record), trust, areas. */
 // helpKey: ifc.clusters
 export default async function ClusterOverviewPage({ params, searchParams }: {
   params: Promise<{ district: string; id: string }>; searchParams: Promise<{ saved?: string; done?: string; error?: string }>;
@@ -35,6 +38,12 @@ async function Overview({ s, district, id, q }: { s: IfcSession; district: strin
     getTranslations('ifc'), getTranslations('chc'), getLocale(), oneCluster(s.be, district, id), listAreas(s.be, district, id),
   ]);
   if (!c) notFound();
+  const linked = linkedInstitution(locale, {
+    id: c.linked_fpo_institution_id, name_en: c.linked_fpo_name_en, name_te: c.linked_fpo_name_te, type: c.linked_fpo_type,
+    official_code: c.linked_fpo_official_code, status: c.linked_fpo_status,
+  });
+  const shorts = linked?.visible ? await typeShorts(s.be, locale) : new Map<string, string>();
+  const href = institutionHref(district, linked, s.permissions.has(permissionOf('institutions.registry')));
   const base = `/d/${district}/ifc/clusters/${id}`;
   const canUpdate = s.permissions.has(IFC_PERMISSIONS.update);
   const mandals = canUpdate ? await mandalOptions(s.be, district, locale) : [];
@@ -62,7 +71,12 @@ async function Overview({ s, district, id, q }: { s: IfcSession; district: strin
           <div><dt>{t('cluster.fields.mandal')}</dt><dd>{placeName(locale, c.mandal_name_en, c.mandal_name_te)}</dd></div>
           <div>
             <dt>{t('cluster.fields.fpo')}</dt>
-            <dd data-testid="fpo-link">{c.linked_fpo_institution_id ? tc('shared.linked') : tc('shared.notLinked')}</dd>
+            <dd>
+              <LinkedInstitutionView linked={linked} href={href} testId="fpo-link"
+                typeLabel={linked?.typeCode ? shorts.get(linked.typeCode) ?? linked.typeCode : null}
+                statusLabel={linked?.status ? tc(`shared.link.status.${linked.status}`) : null}
+                labels={{ notLinked: tc('shared.notLinked'), notVisible: tc('shared.link.notVisible'), openLabel: tc('shared.link.openLabel', { name: linked?.name ?? '' }) }} />
+            </dd>
           </div>
           <div><dt>{t('cluster.fields.coveredSource')}</dt><dd>{c.covered_source ?? dash}</dd></div>
           <div><dt>{t('cluster.fields.anchor')}</dt><dd className="text-muted">{t('cluster.anchorLater')}</dd></div>

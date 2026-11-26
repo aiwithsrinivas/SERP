@@ -23,6 +23,8 @@ export const IndicatorsFile = z.object({
     shape: z.enum(['value', 'pair']).default('value'),
     dimension: z.enum(['none', 'programme', 'sector']).default('none'),
     direction: z.enum(['up', 'down', 'none']).default('up'),
+    /** aggregate = proj.aggregate_reports; register = a live register count first (OPEN_DECISIONS #82, #93). */
+    method: z.enum(['aggregate', 'register']).default('aggregate'),
     name_en: text(160),
     name_te: text(200),
     definition_en: text(1000),
@@ -246,11 +248,11 @@ export function programmesSeed(inputs: ProgrammeInputs, permissionCodes: Readonl
 
   out.push('-- Indicator registry. Insert-if-missing: the Super Admin owns definitions after the first load.');
   out.push('insert into config.indicators (code, category_code, name_en, name_te, definition_en, definition_te, definition_note_en, unit, shape,');
-  out.push('                               target_label_en, target_label_te, achieved_label_en, achieved_label_te, direction, dimension, sort_order) values');
+  out.push('                               target_label_en, target_label_te, achieved_label_en, achieved_label_te, direction, dimension, method, sort_order) values');
   out.push(inputs.indicators.map((i) => `  ${sqlRow([
     i.code, i.category, i.name_en, i.name_te, i.definition_en, i.definition_te, opt(i.definition_note_en), i.unit, i.shape,
     opt(i.target_label_en), opt(i.target_label_te), opt(i.achieved_label_en), opt(i.achieved_label_te), i.direction, i.dimension,
-    nextOrder(`i:${i.category}`),
+    i.method, nextOrder(`i:${i.category}`),
   ])}`).join(',\n'));
   out.push('on conflict (code) do nothing;\n');
 
