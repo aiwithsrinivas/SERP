@@ -38,6 +38,14 @@
     { "code": "dashboard.district.view", "module_key": "dashboard", "action": "read", "description": "Get the District overview dashboard (PD template, ROLE_PERMISSION_MATRIX §5) as the district home. Which dashboard a user gets is chosen by this permission, never by role name." },
     { "code": "proj.aggregate.read", "module_key": "programmes", "action": "read", "description": "See aggregate figures (reference, reported and verified) of the district and the state reference figures, with their source and trust level." },
     { "code": "proj.aggregate.create", "module_key": "programmes", "action": "create", "description": "Record a reported aggregate figure for the district, with its source (never pre-filled)." },
-    { "code": "proj.aggregate.verify", "module_key": "programmes", "action": "verify", "description": "Verify a reported aggregate figure (reported -> verified). Not your own figure (separation of duties)." }
+    { "code": "proj.aggregate.verify", "module_key": "programmes", "action": "verify", "description": "Verify a reported aggregate figure (reported -> verified). Not your own figure (separation of duties)." },
+    { "code": "chc.centre.read", "module_key": "chc", "action": "read", "description": "See Custom Hiring Centres and their equipment, rate cards, hire log and maintenance within your scope (DATABASE_DESIGN §14.4.1)." },
+    { "code": "chc.centre.create", "module_key": "chc", "action": "create", "description": "Register a new Custom Hiring Centre within your scope." },
+    { "code": "chc.centre.update", "module_key": "chc", "action": "update", "description": "Change a centre and keep its registers: equipment, rate card, hire log and maintenance (add, correct, remove with a reason)." },
+    { "code": "chc.centre.verify", "module_key": "chc", "action": "verify", "description": "Verify CHC entries entered by someone else (trust ladder reported -> verified, ADR-08)." },
+    { "code": "ifc.cluster.read", "module_key": "ifc", "action": "read", "description": "See Integrated Farming Clusters, their areas, action plan, achievements, LSC and LSC service log within your scope (DATABASE_DESIGN §14.5.1)." },
+    { "code": "ifc.cluster.create", "module_key": "ifc", "action": "create", "description": "Register a new IFC cluster within your scope." },
+    { "code": "ifc.cluster.update", "module_key": "ifc", "action": "update", "description": "Change a cluster and keep its registers: areas, action plan, achievements, LSC and service log (add, correct, remove with a reason)." },
+    { "code": "ifc.cluster.verify", "module_key": "ifc", "action": "verify", "description": "Verify IFC entries entered by someone else (trust ladder reported -> verified, ADR-08)." }
   ]
 }

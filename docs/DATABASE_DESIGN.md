@@ -26,8 +26,8 @@ Domain schemas keep ownership clear and make RLS review manageable.
 | `proj` | Project spine: programmes, project types, projects, legs, units, events, milestones, funding, assignments, links, documents (§14.1) | yes |
 | `docs` | Circulars and their action items (§14.2) | yes |
 | `part` | Implementing partner registry, partner logins, scorecards (§14.3) | yes (partners: restricted) |
-| `chc` | Custom Hiring Centres: equipment, rates, availability, bookings, maintenance, cashbook (§14.4) | yes |
-| `ifc` | Integrated Farming Clusters and LSCs (§14.5) | yes |
+| `chc` | Custom Hiring Centres: equipment, rates, availability, bookings, maintenance, cashbook (§14.4) | **no** (staff: `portal.chc_*` functions, §14.4.1) |
+| `ifc` | Integrated Farming Clusters and LSCs (§14.5) | **no** (staff: `portal.ifc_*` functions, §14.5.1) |
 | `mkt` | Produce, supply, buyers and trade leads (§14.6) | yes |
 | `support` | Support desk (§14.7) | yes |
 | `credit` | fund sources, MCPs, loans/linkages, recovery | yes |
@@ -918,8 +918,8 @@ Row changes are written by a generic trigger attached to every business table. A
 `proj`: programmes · programme_districts · targets · aggregate_reports · project_types · projects · legs · units · events · milestones · funding_sources · assignments · links · documents · due_diligence_runs
 `docs`: circulars · circular_actions
 `part`: partners · partner_users · performance_snapshots
-`chc`: centres · equipment · rate_cards · slots · bookings · maintenance · cashbook
-`ifc`: clusters · households · plan_lines · achievements · lscs · lsc_services
+`chc`: centres · equipment · rate_cards · bookings · maintenance (migrated, §14.4.1) · slots · cashbook
+`ifc`: clusters · cluster_areas · plan_lines · achievements · lscs · lsc_services (migrated, §14.5.1) · households
 `mkt`: commodities · supply_estimates · stock_positions · buyers · enquiries · leads · lead_events · export_readiness · price_observations
 `support`: tickets · messages
 `field`: visits · reports · report_links · evidence · sync_log
@@ -1030,6 +1030,40 @@ One schema replaces the earlier `fpo.chcs` / `fpo.chc_equipment` / `fpo.chc_hiri
 | `chc.maintenance` | Service and repair log per implement, with cost and downtime |
 | `chc.cashbook` | The CHC's books: income and expense entries with references and evidence. A tracking ledger, not an accounting system |
 
+#### 14.4.1 CHC slice 1 (as migrated, 27-Nov-2026)
+
+Migrations: `supabase/migrations/20261127200000_chc_ifc_registers.sql` (tables, triggers, RLS, both schemas) and `20261127200100_portal_chc_ifc_rpc.sql` (the staff functions). Same rules as §10.1: standard columns (§2), RLS with select/insert/update policies through `authz.can`, no delete policy or grant, geo_path + trust + housekeeping + audit triggers, `COMMENT ON` everything. The schemas `chc` and `ifc` are **not exposed** through the API (`supabase/config.toml`); staff reach them only through security-invoker `portal.chc_*` / `portal.ifc_*` functions (ADR-22), as the Website Manager does.
+
+Built in slice 1: `centres`, `equipment`, `rate_cards`, `bookings` (as a **staff-entered hire log**) and `maintenance`. **Not yet:** `chc.slots`, public booking requests (OTP, retention) and `chc.cashbook`. Pilot depth is counts (OPEN_DECISIONS #10): the only personal datum is the hirer's name and village on a hire entry; no phone number, no Aadhaar, no bank account.
+
+**Pending links (no foreign key yet, OPEN_DECISIONS #70):** `chc.centres.managed_by_institution_id` → `inst.institutions` (FPO / VO / MS that runs the centre) and `chc.equipment.unit_id` → `proj.units`. Both are nullable `uuid` columns without a foreign key because the Institution Registry and the project spine are built in parallel; the portal shows "Not linked yet". The foreign keys and the institution picker are added after merging, additively.
+
+**Trust (ADR-08), verification.** Every `chc.*` and `ifc.*` row starts `reported`. The shared trigger `core.tg_trust_verify_guard(update_permission, verify_permission, ignored_columns)` enforces: users insert `reported` rows only; changing content needs the update permission; moving to `verified` needs the verify permission over the row, must not change anything else, and is refused for the user who last changed the row (separation of duties, ROLE_PERMISSION_MATRIX §4); `verified_by` / `verified_at` are set from the session only; **any later edit puts the row back to `reported`** and clears the stamps; other trust levels (`approved`, `published`) are not reachable in slice 1. System processes (no session user, e.g. a future import) are not restricted by the guard.
+
+**Child rows** carry `district_id` and `geo_unit_id` copied from their centre by `chc.tg_inherit_centre()` (the parent is fixed after insert; the equipment of a hire or maintenance entry must belong to the same centre), so an APM sees a centre's registers exactly when they see the centre. When a centre moves, `chc.tg_centre_cascade()` copies the new geography to its child rows.
+
+| Table | Key columns (besides the standard columns of §2, `verified_by` and `verified_at`) | Notes |
+|---|---|---|
+| `chc.centres` | `name_en` (required), `name_te`, `geo_unit_id` (**required**: an LGD mandal or village of the district), `managed_by_kind` (`fpo` · `vo` · `ms` · `other`), `managed_by_institution_id` (uuid, no FK yet), `opened_on`, `committee_formed_on`, `committee_size` (a count, no member names), `committee_note`, `status` (`proposed` · `operational` · `not_operational` · `closed`), `notes` | Insert needs `chc.centre.create`; update `chc.centre.update`; verify `chc.centre.verify`. A centre is closed (status), never deleted |
+| `chc.equipment` | `centre_id`, `equipment_type` (vocabulary key, `packages/db/src/chc.ts`; OPEN_DECISIONS #71), `label` (required), `make`, `model`, `specification`, `registration_no` (vehicle registration, not personal), `purchase_value` (₹), `purchased_on`, `condition` (`new` · `good` · `fair` · `poor`), `is_working`, `not_working_reason` (vocabulary key; **required when not working**, cleared when working), `not_working_note`, `unit_id` (uuid → `proj.units`, no FK yet) | Every implement, tractors included. No photo in slice 1 |
+| `chc.rate_cards` | `centre_id`, `equipment_type`, `charge_unit` (`hour` · `acre` · `day` · `trip`), `rate` (₹ per unit, > 0), `market_rate` (₹ per unit, for comparison), `effective_from` (required), `effective_to` (≥ from), `approved_note` (e.g. the committee / BoD resolution reference) | The rate in force on a date is the live row of that type and unit whose period covers the date |
+| `chc.bookings` | `centre_id`, `equipment_id` (same centre), `hire_date` (not in the future), `quantity` (> 0) + `charge_unit`, `rate` (₹ per unit applied), `charges` (₹ billed; quantity × rate when not given), `amount_received` (₹ collected = revenue), `requester_name` (optional), `requester_village_id` (LGD village of the district, optional), `status` (`completed` · `cancelled`), `notes`; `data_class` default `restricted` | **Hire log, staff-entered.** No phone column. `requester_name` is redacted in `audit.events`. Request / confirm / reschedule states and the public request form are the next slice (§14.4 `chc.bookings`) |
+| `chc.maintenance` | `centre_id`, `equipment_id` (same centre), `kind` (`service` · `repair`), `started_on`, `completed_on` (≥ started), `downtime_days` (completed − started when not given), `cost` (₹), `description` (required), `done_by` (workshop or mechanic business) | Service and repair log |
+
+**Helpers** (schema `chc`, not exposed): `chc.tg_inherit_centre()`, `chc.tg_centre_cascade()`, and `chc.centre_history(centre_id)` (**security definer**: reads `audit.events`; returns only events of a centre the caller holds `chc.centre.read` for and of its child rows: created / edited (with the changed column names, never values) / verified / removed (with the reason); actor names only when the caller may read the profile or is the actor).
+
+**Staff functions** (schema `portal`, security invoker, `authenticated` only):
+
+| Function | What it does |
+|---|---|
+| `chc_overview(code)` | jsonb: district; centres by status; equipment total / working / not working (with the reasons); hires, ₹ charges and ₹ revenue **this month** and **this financial year** (April–March, IST; agricultural seasons wait for OPEN_DECISIONS #75); centres per mandal; and `can` (create district-wide, update, verify). Rows are what the caller can see (an APM: own mandal) |
+| `chc_centres(code, id)` | List (id null) or one centre with mandal / village names, managed-by kind and link, equipment counts, hires this month and revenue this financial year, trust and verifier |
+| `chc_equipment(code, centre_id)` · `chc_rates(code, centre_id)` · `chc_hires(code, centre_id)` · `chc_maintenance(code, centre_id)` | One centre's registers (live rows), with trust and the last editor. Hires include the equipment label and village name |
+| `chc_save_centre(…)` · `chc_save_equipment(…)` · `chc_save_rate(…)` · `chc_save_hire(…)` · `chc_save_maintenance(…)` | Insert (id null) or update; the location must be a current mandal or village of the district; `row_version` mismatch = 40001 |
+| `chc_verify(code, item_type, id)` | `centre` · `equipment` · `rate` · `hire` · `maintenance` → `verified` (`chc.centre.verify`; not your own last change) |
+| `chc_remove(code, item_type, id, reason)` | Soft-deletes a wrong `equipment` / `rate` / `hire` / `maintenance` entry (`chc.centre.update`), reason required, written with `audit.log_event('chc_entry_removed')` |
+| `chc_history(code, centre_id)` | Wrapper over `chc.centre_history` |
+
 ### 14.5 Integrated Farming Clusters (`ifc`): ADR-18
 
 Replaces the earlier `fpo.ifcs`.
@@ -1042,6 +1076,37 @@ Replaces the earlier `fpo.ifcs`.
 | `ifc.achievements` | Achievement against plan lines. Projects linked as *contributes to the IFC action plan* (`proj.links`) count automatically (CORE_FOUNDATION §14.6) |
 | `ifc.lscs` | Livelihood Service Centre, one per cluster: status (not started · premises identified · operational), services offered, location |
 | `ifc.lsc_services` | Service log per LSC: inputs, CHC booking, advisory, aggregation, market linkage |
+
+#### 14.5.1 IFC slice 1 (as migrated, 27-Nov-2026)
+
+Same migrations, rules, trust guard and portal pattern as §14.4.1. Built: `clusters`, `cluster_areas` (new: the further mandals and the villages a cluster covers), `plan_lines`, `achievements`, `lscs` and `lsc_services`. **Not built:** `ifc.households` (OPEN_DECISIONS #10: the pilot keeps a **covered-households count with its as-of date and source**, no household records), the quarterly compliance report, and the automatic count of projects linked to the action plan (needs `proj.links`). Anchor Person and IFC CRP assignments are `proj.assignments` rows (ADR-17) and arrive with the project spine (OPEN_DECISIONS #72).
+
+**Pending link (no foreign key yet, OPEN_DECISIONS #70):** `ifc.clusters.linked_fpo_institution_id` → `inst.institutions` (the linked FPO). Nullable `uuid`, no foreign key; the portal shows "Not linked yet".
+
+**Geography and RLS.** A cluster's `geo_unit_id` is its **primary mandal** (required); RLS for the cluster and everything under it follows that mandal (`ifc.tg_inherit_cluster()` copies district and geography to the child rows; `ifc.tg_cluster_cascade()` follows a change). Further mandals and the villages covered are `ifc.cluster_areas` rows; an APM of a further mandal does not see the cluster (OPEN_DECISIONS #73).
+
+| Table | Key columns (besides the standard columns of §2, `verified_by` and `verified_at`) | Notes |
+|---|---|---|
+| `ifc.clusters` | `cluster_code` (required, unique per district among live rows), `name_en` (required), `name_te`, `phase` (`I` · `II`), `geo_unit_id` (**required**: primary LGD mandal), `linked_fpo_institution_id` (uuid, no FK yet), `target_households`, `covered_households` (a **count**), `covered_as_of` and `covered_source` (both required with the count; the date not in the future), `notes` | Insert `ifc.cluster.create`; update `ifc.cluster.update`; verify `ifc.cluster.verify` |
+| `ifc.cluster_areas` | `cluster_id`, `area_unit_id` (a current LGD mandal or village of the district; unique per cluster among live rows) | The coverage list shown on the cluster page |
+| `ifc.plan_lines` | `cluster_id`, `activity_en` (required), `activity_te`, `category` (vocabulary key: `agri` · `livestock` · `fishery` · `production` · `marketing` · `service` · `trading` · `other`; OPEN_DECISIONS #71), `funding_source` (text as written in the plan until `proj.programmes` exists, OPEN_DECISIONS #74), `period_month` (first day of the month), `target_value` (≥ 0), `target_unit` (`households` · `number` · `acres` · `tonnes`) | Quarterly action plan: one row per activity × month × funding source, unique per cluster among live rows. A plan line with live achievements cannot be removed |
+| `ifc.achievements` | `plan_line_id`, `cluster_id` (copied from the plan line), `achieved_on` (not in the future), `value` (> 0, in the plan line's unit), `source_note` (**required**: where the figure comes from), `notes` | Counts towards its plan line; screens show achieved (all) and achieved (verified only) |
+| `ifc.lscs` | `cluster_id` (**one live LSC per cluster**), `name_en` (required), `name_te`, `status` (`not_started` · `premises_identified` · `operational`), `services` text[] (vocabulary: `inputs` · `chc_booking` · `advisory` · `aggregation` · `market_linkage`), `location_unit_id` (LGD mandal or village of the district), `location_note`, `opened_on` (required when operational) | Livelihood Service Centre |
+| `ifc.lsc_services` | `lsc_id`, `cluster_id` (copied from the LSC), `service` (vocabulary key above), `served_on` (not in the future), `households_served` (a count), `value_inr` (₹, optional), `description` | Service log; households are counted, not named |
+
+**Helpers** (schema `ifc`, not exposed): `ifc.tg_inherit_cluster()`, `ifc.tg_cluster_cascade()`, `ifc.cluster_history(cluster_id)` (security definer, same rules as `chc.centre_history`).
+
+**Staff functions** (schema `portal`, security invoker, `authenticated` only):
+
+| Function | What it does |
+|---|---|
+| `ifc_overview(code, quarter_start)` | jsonb: district; clusters by phase and per mandal (target and covered households); LSCs by status (a cluster without an LSC counts as *not started*); plan vs achievement of the quarter (default: the current financial-year quarter in IST) per cluster as the average line progress, capped at 100% per line (all entries and verified only); `can` flags |
+| `ifc_clusters(code, id)` | List or one cluster with mandal, LSC status, area count and the current quarter's progress |
+| `ifc_areas(code, cluster_id)` · `ifc_plan(code, cluster_id, from, to)` · `ifc_achievements(code, cluster_id)` · `ifc_lsc(code, cluster_id)` · `ifc_lsc_services(code, cluster_id)` | A cluster's areas, plan lines of a period (with achieved all / verified), achievements, its LSC and the LSC service log |
+| `ifc_save_cluster(…)` · `ifc_add_area(code, cluster_id, area_unit_id)` · `ifc_save_plan_line(…)` · `ifc_save_achievement(…)` · `ifc_save_lsc(…)` · `ifc_save_lsc_service(…)` | Insert or update (same pattern as §14.4.1) |
+| `ifc_verify(code, item_type, id)` | `cluster` · `plan_line` · `achievement` · `lsc` · `lsc_service` → `verified` (`ifc.cluster.verify`) |
+| `ifc_remove(code, item_type, id, reason)` | Soft-deletes an `area` / `plan_line` (none with live achievements) / `achievement` / `lsc_service` entry with a reason (`ifc_entry_removed`) |
+| `ifc_history(code, cluster_id)` | Wrapper over `ifc.cluster_history` |
 
 ### 14.6 Produce and buyers (`mkt`)
 

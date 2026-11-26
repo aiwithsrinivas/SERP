@@ -10,6 +10,8 @@
     "./institutions": "./src/institutions.ts",
     "./exchange": "./src/exchange.ts",
     "./dashboard": "./src/dashboard.ts",
+    "./chc": "./src/chc.ts",
+    "./ifc": "./src/ifc.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

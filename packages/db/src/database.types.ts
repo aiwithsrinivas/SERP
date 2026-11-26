@@ -893,6 +893,62 @@ export type Database = {
         Args: { "p_district_code": string; "p_id": string; "p_row_version": number };
         Returns: string;
       };
+      "chc_centres": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "chc_equipment": {
+        Args: { "p_district_code": string; "p_centre_id": string };
+        Returns: unknown[];
+      };
+      "chc_hires": {
+        Args: { "p_district_code": string; "p_centre_id": string };
+        Returns: unknown[];
+      };
+      "chc_history": {
+        Args: { "p_district_code": string; "p_centre_id": string };
+        Returns: unknown[];
+      };
+      "chc_maintenance": {
+        Args: { "p_district_code": string; "p_centre_id": string };
+        Returns: unknown[];
+      };
+      "chc_overview": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "chc_rates": {
+        Args: { "p_district_code": string; "p_centre_id": string };
+        Returns: unknown[];
+      };
+      "chc_remove": {
+        Args: { "p_district_code": string; "p_item_type": string; "p_id": string; "p_reason": string };
+        Returns: boolean;
+      };
+      "chc_save_centre": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_name_en": string; "p_name_te": string; "p_geo_unit_id": string; "p_managed_by_kind": string; "p_opened_on": string; "p_committee_formed_on": string; "p_committee_size": number; "p_committee_note": string; "p_status": string; "p_notes": string };
+        Returns: string[];
+      };
+      "chc_save_equipment": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_centre_id": string; "p_equipment_type": string; "p_label": string; "p_make": string; "p_model": string; "p_specification": string; "p_registration_no": string; "p_purchase_value": number; "p_purchased_on": string; "p_condition": string; "p_is_working": boolean; "p_not_working_reason": string; "p_not_working_note": string };
+        Returns: string[];
+      };
+      "chc_save_hire": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_centre_id": string; "p_equipment_id": string; "p_hire_date": string; "p_quantity": number; "p_charge_unit": string; "p_rate": number; "p_charges": number; "p_amount_received": number; "p_requester_name": string; "p_requester_village_id": string; "p_status": string; "p_notes": string };
+        Returns: string[];
+      };
+      "chc_save_maintenance": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_centre_id": string; "p_equipment_id": string; "p_kind": string; "p_started_on": string; "p_completed_on": string; "p_downtime_days": number; "p_cost": number; "p_description": string; "p_done_by": string };
+        Returns: string[];
+      };
+      "chc_save_rate": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_centre_id": string; "p_equipment_type": string; "p_charge_unit": string; "p_rate": number; "p_market_rate": number; "p_effective_from": string; "p_effective_to": string; "p_approved_note": string };
+        Returns: string[];
+      };
+      "chc_verify": {
+        Args: { "p_district_code": string; "p_item_type": string; "p_id": string };
+        Returns: string;
+      };
       "create_invitation": {
         Args: { "p_district_code": string; "p_email": string; "p_full_name": string; "p_role_id": string; "p_scope_geo_unit_id": string; "p_token_hash": string };
         Returns: unknown[];
@@ -976,6 +1032,70 @@ export type Database = {
       "geo_unit": {
         Args: { "p_district_code": string; "p_id": string };
         Returns: unknown[];
+      };
+      "ifc_achievements": {
+        Args: { "p_district_code": string; "p_cluster_id": string };
+        Returns: unknown[];
+      };
+      "ifc_add_area": {
+        Args: { "p_district_code": string; "p_cluster_id": string; "p_area_unit_id": string };
+        Returns: string;
+      };
+      "ifc_areas": {
+        Args: { "p_district_code": string; "p_cluster_id": string };
+        Returns: unknown[];
+      };
+      "ifc_clusters": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "ifc_history": {
+        Args: { "p_district_code": string; "p_cluster_id": string };
+        Returns: unknown[];
+      };
+      "ifc_lsc": {
+        Args: { "p_district_code": string; "p_cluster_id": string };
+        Returns: unknown[];
+      };
+      "ifc_lsc_services": {
+        Args: { "p_district_code": string; "p_cluster_id": string };
+        Returns: unknown[];
+      };
+      "ifc_overview": {
+        Args: { "p_district_code": string; "p_quarter_start": string };
+        Returns: Json;
+      };
+      "ifc_plan": {
+        Args: { "p_district_code": string; "p_cluster_id": string; "p_from": string; "p_to": string };
+        Returns: unknown[];
+      };
+      "ifc_remove": {
+        Args: { "p_district_code": string; "p_item_type": string; "p_id": string; "p_reason": string };
+        Returns: boolean;
+      };
+      "ifc_save_achievement": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_plan_line_id": string; "p_achieved_on": string; "p_value": number; "p_source_note": string; "p_notes": string };
+        Returns: string[];
+      };
+      "ifc_save_cluster": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_cluster_code": string; "p_name_en": string; "p_name_te": string; "p_phase": string; "p_geo_unit_id": string; "p_target_households": number; "p_covered_households": number; "p_covered_as_of": string; "p_covered_source": string; "p_notes": string };
+        Returns: string[];
+      };
+      "ifc_save_lsc": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_cluster_id": string; "p_name_en": string; "p_name_te": string; "p_status": string; "p_services": string; "p_location_unit_id": string; "p_location_note": string; "p_opened_on": string };
+        Returns: string[];
+      };
+      "ifc_save_lsc_service": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_lsc_id": string; "p_service": string; "p_served_on": string; "p_households_served": number; "p_value_inr": number; "p_description": string };
+        Returns: string[];
+      };
+      "ifc_save_plan_line": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_cluster_id": string; "p_activity_en": string; "p_activity_te": string; "p_category": string; "p_funding_source": string; "p_period_month": string; "p_target_value": number; "p_target_unit": string };
+        Returns: string[];
+      };
+      "ifc_verify": {
+        Args: { "p_district_code": string; "p_item_type": string; "p_id": string };
+        Returns: string;
       };
       "inst_get": {
         Args: { "p_district_code": string; "p_id": string };

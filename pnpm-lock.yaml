@@ -47,6 +47,9 @@ importers:
       '@serp/local-stack':
         specifier: workspace:*
         version: link:../../packages/local-stack
+      '@serp/module-chc':
+        specifier: workspace:*
+        version: link:../../modules/chc
       '@serp/module-content':
         specifier: workspace:*
         version: link:../../modules/content
@@ -65,6 +68,9 @@ importers:
       '@serp/module-identity':
         specifier: workspace:*
         version: link:../../modules/identity
+      '@serp/module-ifc':
+        specifier: workspace:*
+        version: link:../../modules/ifc
       '@serp/module-institutions':
         specifier: workspace:^
         version: link:../../modules/institutions
@@ -191,6 +197,16 @@ importers:
         specifier: 4.3.5
         version: 4.3.5
 
+  modules/chc:
+    dependencies:
+      '@serp/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@serp/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+
   modules/content:
     dependencies:
       '@serp/module-sdk':
@@ -242,6 +258,16 @@ importers:
         version: link:../../packages/config
 
   modules/identity:
+    dependencies:
+      '@serp/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@serp/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+
+  modules/ifc:
     dependencies:
       '@serp/module-sdk':
         specifier: workspace:*

@@ -1569,5 +1569,568 @@
       "wrongState": "Only a reported figure can be verified.",
       "unavailable": "The figures service is not available. Please try again."
     }
+  },
+  "chc": {
+    "nav": "CHCs",
+    "title": "Custom Hiring Centres",
+    "intro": "Centres that hire out farm machinery: their equipment, rate card, hire log and maintenance. Entries are reported by staff and verified by someone else.",
+    "tabsLabel": "Custom Hiring Centres sections",
+    "tabs": {
+      "overview": "Overview",
+      "centres": "Centres"
+    },
+    "breadcrumb": "Breadcrumb",
+    "backTo": "← Back to {section}",
+    "fields": {
+      "mandal": "Mandal"
+    },
+    "units": {
+      "rupees": "In rupees (₹)",
+      "rupeesPerUnit": "Rupees (₹) per unit"
+    },
+    "overview": {
+      "emptyTitle": "No centres registered yet",
+      "emptyBody": "Nothing is shown until a centre is registered here. Figures are never filled in for you.",
+      "centres": "Centres",
+      "centresSub": "{operational} operational · {verified} verified",
+      "working": "Equipment working",
+      "notWorking": "{n} not working",
+      "equipment": "Equipment",
+      "month": "Revenue this month",
+      "hiresSub": "{n} {count, plural, one {hire} other {hires}} · charges {charges}",
+      "year": "Revenue this financial year",
+      "yearSub": "Since {from} · {n} {count, plural, one {hire} other {hires}}",
+      "figuresNote": "Figures add up the entries in this register, reported and verified alike; each entry shows its trust level. Revenue is the amount received for completed hires.",
+      "byMandal": "Centres by mandal",
+      "reasons": "Why equipment is not working",
+      "allWorking": "No implement is marked as not working.",
+      "reasonsNote": "Each implement that is not working has a reason. A follow-up task per implement comes with the task module."
+    },
+    "centres": {
+      "title": "Centres",
+      "intro": "Every Custom Hiring Centre you can see. Open one for its equipment, rate card, hire log and maintenance.",
+      "new": "Register a centre",
+      "empty": "No centres yet",
+      "emptyHint": "Register the first centre with its mandal or village. Nothing is pre-filled.",
+      "caption": "{n} centres",
+      "equipmentCol": "Equipment (working / total)",
+      "workingOf": "{working} of {total}",
+      "hiresMonth": "Hires this month",
+      "revenueYear": "Revenue this financial year"
+    },
+    "filters": {
+      "label": "Filter the list",
+      "search": "Search by name or village",
+      "all": "All",
+      "someNotWorking": "Some not working",
+      "apply": "Apply",
+      "clear": "Clear filters",
+      "none": "Nothing matches these filters",
+      "noneHint": "Change or clear the filters to see more."
+    },
+    "record": {
+      "tabsLabel": "Centre record sections",
+      "tabs": {
+        "overview": "Overview",
+        "equipment": "Equipment",
+        "rates": "Rate card",
+        "hires": "Hire log",
+        "maintenance": "Maintenance",
+        "history": "History"
+      },
+      "details": "Details",
+      "edit": "Edit details",
+      "wholeMandal": "Whole mandal"
+    },
+    "centre": {
+      "fields": {
+        "name": "Centre name",
+        "mandal": "Mandal (LGD)",
+        "village": "Village (LGD, optional)",
+        "status": "Status",
+        "managedBy": "Run by",
+        "managedByHint": "The kind of institution. Linking the FPO or VO record comes with the Institution Registry.",
+        "openedOn": "Opened on",
+        "committee": "CHC committee",
+        "committeeHint": "Counts only: member names are not recorded here.",
+        "committeeFormedOn": "Committee formed on",
+        "committeeSize": "Number of members",
+        "committeeNote": "Committee reference",
+        "notes": "Notes"
+      }
+    },
+    "equipment": {
+      "intro": "Every implement of this centre, tractors included. Mark an implement as not working and say why.",
+      "add": "Add equipment",
+      "editTitle": "Change equipment",
+      "empty": "No equipment recorded",
+      "emptyHint": "Add each implement with its type, make and condition.",
+      "unitNote": "Linking an implement to a counted project unit comes with the project module.",
+      "fields": {
+        "type": "Equipment type",
+        "label": "Name",
+        "labelHint": "How staff tell implements apart, e.g. \"Tractor 1\".",
+        "make": "Make",
+        "model": "Model",
+        "makeModel": "Make and model",
+        "specification": "Specification",
+        "specificationHint": "For example horsepower or working width.",
+        "registrationNo": "Registration number",
+        "purchaseValue": "Purchase value",
+        "purchasedOn": "Purchased on",
+        "condition": "Condition",
+        "working": "Working?",
+        "reason": "Reason it is not working",
+        "reasonNote": "Details",
+        "hires": "Completed hires"
+      }
+    },
+    "rates": {
+      "intro": "Hire rates approved by the committee or board, per equipment type and unit, with the local market rate to compare.",
+      "add": "Add a rate",
+      "editTitle": "Change a rate",
+      "empty": "No rates recorded",
+      "emptyHint": "Add the approved rate for each equipment type and unit.",
+      "replaceNote": "A new rate ends the open-ended earlier rate for the same equipment type and unit on the day before it starts.",
+      "inForce": "In force today",
+      "open": "until replaced",
+      "perUnit": "{amount} per {unit}",
+      "aboveMarket": "Above market",
+      "atOrBelow": "At or below market",
+      "fields": {
+        "service": "Equipment and unit",
+        "unit": "Charged per",
+        "rate": "CHC rate",
+        "marketRate": "Local market rate",
+        "check": "Check",
+        "from": "Valid from",
+        "to": "Valid to",
+        "toHint": "Leave empty while the rate applies.",
+        "period": "Period",
+        "approvedNote": "Approved by",
+        "approvedNoteHint": "For example the committee or BoD resolution number and date."
+      }
+    },
+    "hires": {
+      "intro": "Hires entered by staff: date, implement, quantity, charges and the amount received. Public booking requests come in a later release.",
+      "add": "Record a hire",
+      "editTitle": "Change a hire",
+      "empty": "No hires recorded",
+      "emptyHint": "Record each hire after it is done.",
+      "totals": "Completed hires ({n})",
+      "privacyNote": "Only the hirer's name and village are kept. No phone number is recorded.",
+      "fields": {
+        "equipment": "Implement",
+        "date": "Date",
+        "status": "Status",
+        "quantity": "Quantity",
+        "unit": "Unit",
+        "rate": "Rate applied (₹ per unit)",
+        "rateHint": "Leave empty to use the rate in force on that date.",
+        "charges": "Charges (₹)",
+        "chargesHint": "Leave empty to use quantity × rate.",
+        "received": "Amount received (₹)",
+        "hirer": "Hirer",
+        "hirerHint": "Name and village only, both optional. Do not enter a phone number.",
+        "hirerName": "Hirer's name",
+        "hirerMandal": "Hirer's mandal",
+        "hirerVillage": "Hirer's village"
+      }
+    },
+    "maintenance": {
+      "intro": "Services and repairs of each implement, with cost and the days it was out of use.",
+      "add": "Record service or repair",
+      "editTitle": "Change service or repair",
+      "empty": "No service or repair recorded",
+      "emptyHint": "Record each service and repair with its cost.",
+      "inWorkshop": "Still in the workshop",
+      "days": "{n} {count, plural, one {day} other {days}}",
+      "fields": {
+        "kind": "Kind",
+        "cost": "Cost",
+        "startedOn": "Out of use from",
+        "completedOn": "Back in use on",
+        "completedHint": "Leave empty while it is still being repaired.",
+        "downtime": "Days out of use",
+        "downtimeHint": "Leave empty to count the days between the two dates.",
+        "description": "Work done",
+        "doneBy": "Done by",
+        "doneByHint": "Workshop or mechanic business; no personal phone numbers."
+      }
+    },
+    "vocab": {
+      "status": {
+        "proposed": "Proposed",
+        "operational": "Operational",
+        "not_operational": "Not operational",
+        "closed": "Closed"
+      },
+      "managedBy": {
+        "fpo": "FPO",
+        "vo": "Village Organisation",
+        "ms": "Mandal Samakhya",
+        "other": "Other"
+      },
+      "equipmentType": {
+        "tractor": "Tractor",
+        "power_tiller": "Power tiller",
+        "rotavator": "Rotavator",
+        "cultivator": "Cultivator",
+        "plough": "Plough",
+        "disc_harrow": "Disc harrow",
+        "seed_drill": "Seed drill",
+        "planter": "Planter",
+        "transplanter": "Transplanter",
+        "sprayer": "Sprayer",
+        "power_weeder": "Power weeder",
+        "reaper": "Reaper",
+        "harvester": "Harvester",
+        "thresher": "Thresher",
+        "trailer": "Trailer",
+        "other": "Other"
+      },
+      "condition": {
+        "new": "New",
+        "good": "Good",
+        "fair": "Fair",
+        "poor": "Poor"
+      },
+      "working": {
+        "yes": "Working",
+        "no": "Not working"
+      },
+      "reason": {
+        "repair_pending": "Repair pending",
+        "no_driver": "No trained driver",
+        "low_demand": "Low demand / not promoted",
+        "registration_pending": "Registration or insurance pending",
+        "no_shed": "No shed (security)",
+        "decision_pending": "Decision pending",
+        "other": "Other"
+      },
+      "unit": {
+        "hour": "hour",
+        "acre": "acre",
+        "day": "day",
+        "trip": "trip"
+      },
+      "perUnit": {
+        "hour": "Per hour",
+        "acre": "Per acre",
+        "day": "Per day",
+        "trip": "Per trip"
+      },
+      "qty": {
+        "hour": "{n} {count, plural, one {hour} other {hours}}",
+        "acre": "{n} {count, plural, one {acre} other {acres}}",
+        "day": "{n} {count, plural, one {day} other {days}}",
+        "trip": "{n} {count, plural, one {trip} other {trips}}"
+      },
+      "hireStatus": {
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      },
+      "maintenanceKind": {
+        "service": "Service",
+        "repair": "Repair"
+      }
+    },
+    "shared": {
+      "trustLabel": "Trust level",
+      "trust": {
+        "reference": "Reference",
+        "reported": "Reported",
+        "verified": "Verified",
+        "approved": "Approved",
+        "published": "Published"
+      },
+      "reportedBy": "Last change {date} by {name}; waiting for a verifier.",
+      "verifiedBy": "Verified {date} by {name}.",
+      "ownEntry": "You made the last change, so someone else verifies it.",
+      "verify": "Verify",
+      "verifyLabel": "Verify {title}",
+      "verifyFailed": "This could not be verified. Reload the page and try again.",
+      "edit": "Edit",
+      "editLabel": "Edit {title}",
+      "remove": "Remove",
+      "removeLabel": "Remove {title}",
+      "reason": "Why remove it?",
+      "confirmRemove": "Remove entry",
+      "actions": "Actions",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Saved. The entry is reported until someone else verifies it.",
+      "done": {
+        "verified": "Verified.",
+        "removed": "Removed. The reason is kept in the history."
+      },
+      "editResets": "This entry is verified. Saving a change puts it back to Reported, and someone checks it again.",
+      "reportedNote": "Saved entries are Reported. A verifier (not you) checks them on the record page.",
+      "linked": "Linked",
+      "notLinked": "Not linked yet",
+      "notLinkedHint": "The link to the FPO or VO record is added when the Institution Registry is in place.",
+      "itemType": {
+        "centre": "centre",
+        "equipment": "equipment",
+        "rate": "rate",
+        "hire": "hire",
+        "maintenance": "service or repair",
+        "cluster": "cluster",
+        "area": "area",
+        "plan_line": "plan line",
+        "achievement": "achievement",
+        "lsc": "LSC",
+        "lsc_service": "LSC service"
+      },
+      "history": {
+        "title": "History",
+        "empty": "No history yet",
+        "created": "Added {type}",
+        "edited": "Changed {type}",
+        "verified": "Verified {type}",
+        "removed": "Removed {type}",
+        "someone": "A staff member",
+        "fields": "Changed: {fields}",
+        "reason": "Reason"
+      },
+      "place": {
+        "noVillage": "— Whole mandal —",
+        "loading": "Loading villages…"
+      }
+    },
+    "validation": {
+      "required": "This is required.",
+      "tooLong": "This is too long.",
+      "tooLarge": "This number is too large.",
+      "number": "Enter a number.",
+      "wholeNumber": "Enter a whole number.",
+      "negative": "The value cannot be below zero.",
+      "positive": "Enter a number above zero.",
+      "decimals": "Use at most two decimal places (one for days).",
+      "date": "Enter a valid date.",
+      "month": "Enter a month.",
+      "future": "This date cannot be in the future.",
+      "dateOrder": "The end cannot be before the start.",
+      "reasonRequired": "Say why it is not working.",
+      "placeRequired": "Choose the mandal.",
+      "code": "Use letters, digits and / _ . - only.",
+      "coveredDate": "Give the date of the covered count.",
+      "coveredSource": "Say where the covered count comes from.",
+      "openedRequired": "An operational LSC needs the date it opened.",
+      "invalid": "Check this value."
+    },
+    "errors": {
+      "check": "Some entries need attention. See the messages next to the fields.",
+      "forbidden": "You are not allowed to do this here.",
+      "own_entry": "You cannot verify an entry you entered or last changed. Someone else verifies it.",
+      "stale": "Someone else changed this entry while you were editing. Reload the page and try again.",
+      "duplicate": "This already exists.",
+      "not_found": "This entry is not in your area or no longer exists.",
+      "already_verified": "This entry is already verified.",
+      "in_use": "This plan line has achievements. Remove those first.",
+      "rate_overlap": "The rate period overlaps another rate for this equipment type and unit.",
+      "no_rate": "No rate is in force for this implement and unit on that date. Enter the charges.",
+      "future": "A date cannot be in the future.",
+      "place": "Choose a place in your area of this district.",
+      "invalid": "Some values are not valid. Check the form.",
+      "unavailable": "This could not be saved just now. Please try again."
+    }
+  },
+  "ifc": {
+    "nav": "IFCs",
+    "title": "Integrated Farming Clusters",
+    "intro": "Clusters of households working on an integrated farming plan, their quarterly action plan, achievements and Livelihood Service Centre. Households are counted, not listed.",
+    "tabsLabel": "Integrated Farming Clusters sections",
+    "tabs": {
+      "overview": "Overview",
+      "clusters": "Clusters"
+    },
+    "overview": {
+      "emptyTitle": "No clusters registered yet",
+      "emptyBody": "Nothing is shown until a cluster is registered here. Targets and achievements are never filled in for you.",
+      "clusters": "Clusters",
+      "byPhase": "Phase I: {one} · Phase II: {two}",
+      "households": "Households covered / target",
+      "householdsSub": "Counts from {n} of {total} clusters",
+      "lscOperational": "LSCs operational",
+      "lscSub": "{premises} premises identified · {notStarted} not started",
+      "quarterProgress": "Plan progress this quarter",
+      "verifiedProgress": "Verified entries only: {pct}",
+      "countsNote": "Households are counts with their date and source, not household records. Progress averages each plan line's achieved ÷ target (at most 100% per line).",
+      "planVsAchievement": "Plan vs achievement, {quarter}",
+      "lines": "Plan lines",
+      "progress": "Progress",
+      "progressVerified": "Verified",
+      "noPlan": "No plan for this quarter",
+      "progressNote": "Achievements count towards the plan when entered; the Verified column counts only verified entries.",
+      "byMandal": "Clusters by mandal"
+    },
+    "clusters": {
+      "title": "Clusters",
+      "intro": "Every IFC cluster you can see. Open one for its action plan, achievements and LSC.",
+      "new": "Register a cluster",
+      "empty": "No clusters yet",
+      "emptyHint": "Register the first cluster with its code, phase and mandal. Nothing is pre-filled.",
+      "caption": "{n} clusters",
+      "householdsCol": "Households (covered / target)",
+      "quarterCol": "This quarter"
+    },
+    "record": {
+      "tabsLabel": "Cluster record sections",
+      "tabs": {
+        "overview": "Overview",
+        "plan": "Action plan",
+        "achievements": "Achievements",
+        "lsc": "LSC",
+        "history": "History"
+      },
+      "details": "Details",
+      "edit": "Edit details"
+    },
+    "cluster": {
+      "asOf": "As of {date}",
+      "anchorLater": "Assigned with the project module",
+      "fields": {
+        "code": "Cluster code",
+        "codeHint": "As used by SERP or the district; letters, digits and / _ . -",
+        "name": "Cluster name",
+        "phase": "Phase",
+        "mandal": "Primary mandal (LGD)",
+        "mandalHint": "Further mandals and villages are added on the cluster page.",
+        "fpo": "Linked FPO",
+        "anchor": "Anchor Person and CRPs",
+        "households": "Households",
+        "householdsHint": "Counts only, with the date and source of the covered count. No household names.",
+        "target": "Target households",
+        "covered": "Households covered",
+        "coveredAsOf": "Covered count as of",
+        "coveredSource": "Source of the covered count",
+        "coveredSourceHint": "For example the cluster register or the CRP report.",
+        "notes": "Notes"
+      }
+    },
+    "areas": {
+      "title": "Areas covered",
+      "intro": "The primary mandal is {mandal}. Add further mandals and the villages the cluster covers.",
+      "empty": "No further areas added",
+      "mandal": "Mandal",
+      "village": "Village (optional)",
+      "add": "Add area",
+      "level": {
+        "mandal": "Mandal",
+        "village": "Village"
+      }
+    },
+    "plan": {
+      "title": "Action plan, {quarter}",
+      "intro": "Activity × month targets with the funding source. Achievements recorded against a line count towards it.",
+      "add": "Add a plan line",
+      "editTitle": "Change a plan line",
+      "empty": "No plan lines for this quarter",
+      "emptyHint": "Add each activity with its monthly target and funding source.",
+      "gridCaption": "Achieved / target per activity and month",
+      "quarterCol": "Quarter",
+      "cell": "{done} / {target}",
+      "cellUnit": "{done} / {target} {unit}",
+      "linesTitle": "Plan lines",
+      "achieved": "Achieved",
+      "achievedVerified": "Verified",
+      "record": "Record achievement",
+      "recordLabel": "Record achievement for {title}",
+      "quarterNav": "Choose the quarter",
+      "previous": "← Previous quarter",
+      "next": "Next quarter →",
+      "note": "A plan line with achievements cannot be removed; remove its achievements first.",
+      "fields": {
+        "activity": "Activity",
+        "category": "Category",
+        "funding": "Funding source",
+        "fundingHint": "As written in the plan.",
+        "month": "Month",
+        "target": "Target",
+        "unit": "Unit"
+      }
+    },
+    "achievements": {
+      "intro": "Achievements against the action plan, each with its source. Someone other than the person who entered it verifies it.",
+      "add": "Record an achievement",
+      "editTitle": "Change an achievement",
+      "empty": "No achievements recorded",
+      "emptyHint": "Record achievements against the plan lines with their source.",
+      "needPlan": "Add plan lines first; an achievement is recorded against a plan line.",
+      "fields": {
+        "line": "Plan line",
+        "date": "Date",
+        "value": "Achieved",
+        "valueHint": "In the plan line's unit.",
+        "source": "Source",
+        "sourceHint": "Where the figure comes from, e.g. the CRP monthly report."
+      }
+    },
+    "lsc": {
+      "none": "No Livelihood Service Centre set up yet",
+      "noneHint": "Set up the cluster's LSC to record its status, services and location.",
+      "setup": "Set up the LSC",
+      "edit": "Edit LSC",
+      "fields": {
+        "name": "LSC name",
+        "status": "LSC status",
+        "openedOn": "Operational since",
+        "openedOnHint": "Required once the LSC is operational.",
+        "services": "Services offered",
+        "location": "Location",
+        "mandal": "Mandal",
+        "village": "Village (optional)",
+        "locationNote": "Premises",
+        "locationNoteHint": "For example the building used."
+      },
+      "log": {
+        "title": "Service log",
+        "intro": "Services the LSC provided, with the number of households served.",
+        "add": "Record a service",
+        "editTitle": "Change a service entry",
+        "empty": "No services recorded",
+        "service": "Service",
+        "date": "Date",
+        "households": "Households served",
+        "householdsHint": "A count; no names.",
+        "value": "Value (₹)",
+        "description": "What was provided"
+      }
+    },
+    "vocab": {
+      "phase": {
+        "I": "Phase I",
+        "II": "Phase II"
+      },
+      "category": {
+        "agri": "Agriculture",
+        "livestock": "Livestock",
+        "fishery": "Fishery",
+        "production": "Production",
+        "marketing": "Marketing",
+        "service": "Service",
+        "trading": "Trading",
+        "other": "Other"
+      },
+      "unit": {
+        "households": "households",
+        "number": "number",
+        "acres": "acres",
+        "tonnes": "tonnes"
+      },
+      "lscStatus": {
+        "not_started": "Not started",
+        "premises_identified": "Premises identified",
+        "operational": "Operational"
+      },
+      "service": {
+        "inputs": "Inputs",
+        "chc_booking": "CHC booking",
+        "advisory": "Advisory",
+        "aggregation": "Aggregation",
+        "market_linkage": "Market linkage"
+      }
+    }
   }
 }

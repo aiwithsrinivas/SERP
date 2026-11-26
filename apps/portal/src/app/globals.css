@@ -870,3 +870,82 @@ a.qa:hover {
 .steps li[data-state='done'] .step-n {
   background: color-mix(in srgb, var(--serp-success) 35%, transparent);
 }
+
+/* ---------- CHC and IFC (DESIGN_DIRECTION §5; slice 1) ---------- */
+.agri-kpi-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+.agri-kpi {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  align-content: start;
+}
+.agri-kpi-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--serp-muted);
+}
+.agri-kpi-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--serp-fg);
+}
+.agri-kpi-sub {
+  font-size: 13px;
+  color: var(--serp-muted);
+}
+.agri-meter {
+  display: block;
+  width: 100%;
+  min-width: 64px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--serp-border-subtle);
+  overflow: hidden;
+}
+.agri-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--serp-primary);
+}
+.dl-grid {
+  display: grid;
+  gap: 12px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.dl-grid dt {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--serp-muted);
+}
+.dl-grid dd {
+  margin-top: 2px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+}
+.filters {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  align-items: end;
+}
+[data-help-key='chc.centres'],
+[data-help-key='chc.centres'] .grid > *,
+[data-help-key='ifc.clusters'],
+[data-help-key='ifc.clusters'] .grid > * {
+  min-width: 0;
+}

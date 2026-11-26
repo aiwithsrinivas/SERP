@@ -11,6 +11,8 @@
     { "key": "institutions", "name_en": "Institution Registry", "kind": "domain", "is_core": false, "depends_on": ["core", "geography", "identity", "exchange"], "version": "0.1.0" },
     { "key": "exchange", "name_en": "Data Exchange", "kind": "platform", "is_core": false, "depends_on": ["core", "identity"], "version": "0.1.0" },
     { "key": "dashboard", "name_en": "Dashboards", "kind": "platform", "is_core": false, "depends_on": ["core", "identity"], "version": "0.1.0" },
-    { "key": "programmes", "name_en": "Programmes and aggregate figures", "kind": "domain", "is_core": false, "depends_on": ["core", "geography", "identity"], "version": "0.1.0" }
+    { "key": "programmes", "name_en": "Programmes and aggregate figures", "kind": "domain", "is_core": false, "depends_on": ["core", "geography", "identity"], "version": "0.1.0" },
+    { "key": "chc", "name_en": "Custom Hiring Centres", "kind": "operations", "is_core": false, "depends_on": ["core", "geography", "identity"], "version": "0.1.0" },
+    { "key": "ifc", "name_en": "Integrated Farming Clusters", "kind": "operations", "is_core": false, "depends_on": ["core", "geography", "identity"], "version": "0.1.0" }
   ]
 }

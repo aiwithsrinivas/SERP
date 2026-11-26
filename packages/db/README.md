@@ -26,3 +26,14 @@ transport and the local stand-in. The `@supabase/ssr` client factories live in `
 ## Tests
 
 `pnpm --filter @serp/db test` — env validation (publishable vs secret keys, legacy JWT roles).
+
+## Client-safe subpaths
+
+Client components must not import the package root (it carries the server env helpers and the bundle scan fails on the
+secret-key string). They import a subpath that depends on `zod` only:
+
+| Subpath | What |
+|---|---|
+| `@serp/db/website` | Website Manager vocabulary and result schemas (DATABASE_DESIGN §10.2) |
+| `@serp/db/chc` | CHC vocabulary (centre statuses, equipment types, reasons, charge units), the `portal.chc_*` catalogue entries (`chcRpc`, merged into `portalRpc`) and result schemas (DATABASE_DESIGN §14.4.1) |
+| `@serp/db/ifc` | IFC vocabulary (phases, activity categories, target units, LSC statuses and services), `ifcRpc` and result schemas, quarter helpers (DATABASE_DESIGN §14.5.1) |
