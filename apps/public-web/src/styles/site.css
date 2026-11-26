@@ -174,3 +174,5 @@
 .pd .byr-legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
 @media (max-width: 960px){.pd .byr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width: 760px){.pd .byr-grid{grid-template-columns:1fr}.pd .byr-lot{padding:18px}.pd .byr-cal{padding:14px 12px 10px}}
+/* Screen-reader text inside the filled calendar cells: a colour that contrasts with the cell (axe colour-contrast). */
+.pd .byr-cal td .sr-only { color: #fff; }
