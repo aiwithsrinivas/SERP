@@ -75,3 +75,12 @@ See the root `README.md` "Results of the last local run" for the exact commands 
   page, and beside *Menu* on phones, in place of *Am I eligible?*. It was a small link in the Government of AP strip.
 - *Am I eligible?* is still on the home hero (*Find a scheme for me*), the task tiles, the *Schemes* menu card and the
   footer. PUBLIC_WEBSITE_SITEMAP §4–5 and ADR-19 are updated.
+
+## Update 26-Nov-2026: AP emblem and SERP logo, phone menu fix
+
+- **Logos (OPEN_DECISIONS #46, decided by the owner):** the AP emblem is shown at the left of the header and in the
+  footer, the SERP logo in *Working under SERP* and in the footer, replacing the text marks.
+- **Phone menu:** the menu now opens directly under the *Menu* bar instead of a fixed 56 px from the top, so the bar no
+  longer covers menu items when the page has not been scrolled; the page behind the open menu no longer scrolls; the
+  duplicate *For buyers* button inside the open menu is removed (it is in the bar).
+- **For buyers on smaller laptops:** the menu-bar button now also shows between 1081 and 1280 px wide (it was hidden there).

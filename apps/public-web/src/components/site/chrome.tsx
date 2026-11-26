@@ -144,7 +144,7 @@ export async function SiteShell({ ctx, page, children }: { ctx: SiteContext; pag
       <header className="site-header">
         <div className="wrap hdr-in">
           <a className={cx('brand')} href={L('home')}>
-            <span className={cx('emblem', 'brand-mark')} aria-hidden="true">{c.t('markLabel')}</span>
+            <img className={cx('emblem')} src="/brand/ap-emblem.png" alt={c.t('emblemAlt')} width={68} height={68} decoding="async" />
             <span className={cx('brand-text')}>
               <span className="brand-en">{te ? `డీఆర్‌డీఏ ${district}` : `DRDA ${district}`}</span>
               {te ? <span className="brand-te" lang="en">DRDA {ctx.site.name_en}</span> : <TeLine te={`${c.te('brandSub')} · ${pick('te', ctx.site.name_en, ctx.site.name_te)}`} as="span" className="brand-te te" />}
@@ -157,7 +157,7 @@ export async function SiteShell({ ctx, page, children }: { ctx: SiteContext; pag
               <span className="serp-n">{c.t('serpName')}</span>
               <span className="serp-d">{c.t('serpFull')}</span>
             </span>
-            <span className="serp-mark" aria-hidden="true">SERP</span>
+            <img src="/brand/serp-logo.png" alt={c.t('serpLogoAlt')} width={58} height={58} decoding="async" />
             <span className={cx('sr-only')}> ({c.t('opensNewTab')})</span>
           </a>
         </div>
@@ -244,14 +244,14 @@ export async function SiteShell({ ctx, page, children }: { ctx: SiteContext; pag
         <Art name="hills-light" className="hills" />
         <div className="wrap ft-top">
           <div className="ft-brand">
-            <div className="ft-logos"><span className="ft-logo brand-mark brand-mark-ft" aria-hidden="true">{c.t('markLabel')}</span></div>
+            <div className="ft-logos"><span className="ft-logo"><img src="/brand/ap-emblem.png" alt={c.t('emblemAlt')} width={58} height={58} loading="lazy" decoding="async" /></span></div>
             <p className="ft-name">DRDA {ctx.site.name_en}</p>
             <p className="ft-te te" lang="te">{chromeTe.t('brandSub')} · {pick('te', ctx.site.name_en, ctx.site.name_te)}</p>
             <p className="ft-addr"><Icon name="pin" size={16} />
               <span>{drda?.address_en || drda?.address_te ? pick(locale, drda.address_en, drda.address_te) : f.t('addressPending')}<br />{f.t('state', { district })}</span>
             </p>
             {tel ? <p className="ft-addr"><Icon name="phone" size={16} /><span>{c.t('helpline')} <a href={`tel:${tel}`}>{tel}</a></span></p> : null}
-            <div className="ft-serp"><span className="serp-mark serp-mark-ft" aria-hidden="true">SERP</span><span>{f.t('serpLine')}</span></div>
+            <div className="ft-serp"><img src="/brand/serp-logo.png" alt={c.t('serpLogoAlt')} width={40} height={40} loading="lazy" decoding="async" /><span>{f.t('serpLine')}</span></div>
           </div>
           <nav className="ft-cols" aria-label={f.t('footerNav')}>
             {[

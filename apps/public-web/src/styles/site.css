@@ -29,7 +29,7 @@
   .pd .sc-art img, .pd .jr-mini img, .pd .slide .art { transition: none; }
 }
 
-/* Text marks in place of the AP emblem and the SERP logo until their use is approved (OPEN_DECISIONS #8, #46). */
+/* "DRDA" text tile, still used on the district list cards. The header and footer show the AP emblem and SERP logo (OPEN_DECISIONS #46). */
 .pd .brand-mark {
   display: grid; place-items: center; width: 68px; height: 68px; flex: none; border-radius: 18px;
   background: var(--forest-800); color: #fff; font-weight: 800; font-size: .8125rem; letter-spacing: .08em;

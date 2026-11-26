@@ -19,9 +19,24 @@ export function NavBehaviour() {
         li.querySelector('.nav-caret')?.setAttribute('aria-expanded', 'false');
       }
     };
+    const mBar = root.querySelector<HTMLElement>('.m-bar');
+    // The phone menu opens directly under the Menu bar wherever that bar is (it only sticks to the top after the
+    // header has scrolled away), so the bar never covers the menu. Divided by the A− A A+ zoom of the root.
+    const placePanel = () => {
+      const zoom = Number(root.style.zoom) || 1;
+      const bottom = mBar?.getBoundingClientRect().bottom ?? 56;
+      root.style.setProperty('--pd-nav-top', `${Math.max(0, Math.round(bottom / zoom))}px`);
+    };
     const setPhoneMenu = (open: boolean) => {
+      if (open) placePanel();
       root.classList.toggle('nav-open', open);
+      document.documentElement.classList.toggle('pd-lock', open);
       menuButton?.setAttribute('aria-expanded', String(open));
+    };
+    const onResize = () => {
+      if (!root.classList.contains('nav-open')) return;
+      if (mBar && getComputedStyle(mBar).display === 'none') setPhoneMenu(false); // back to the desktop layout
+      else placePanel();
     };
     const onClick = (event: MouseEvent) => {
       const target = event.target as Element | null;
@@ -53,9 +68,12 @@ export function NavBehaviour() {
     };
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
     return () => {
       document.removeEventListener('click', onClick);
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+      document.documentElement.classList.remove('pd-lock');
     };
   }, []);
   return null;
