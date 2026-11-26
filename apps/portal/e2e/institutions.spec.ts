@@ -47,13 +47,14 @@ async function upload(page: Page, d: string, template: string, name: string, row
   await page.getByRole('radio', { name: 'District register' }).check();
   await page.locator('#f-file').setInputFiles({ name, mimeType: 'text/csv', buffer: csv(rows) });
   await page.getByRole('button', { exact: true, name: X.new.upload }).click();
-  await expect(page.getByRole('heading', { level: 2, name: X.map.title })).toBeVisible();
+  // Parsing runs in a server action; the first call compiles it in `next dev`.
+  await expect(page.getByRole('heading', { level: 2, name: X.map.title })).toBeVisible({ timeout: 90_000 });
   return page.url().split('/').at(-1)!.split('?')[0]!;
 }
 
 async function validate(page: Page) {
   await page.getByRole('button', { exact: true, name: X.map.submit }).click();
-  await expect(page.getByRole('status').filter({ hasText: X.done.validated })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: X.done.validated })).toBeVisible({ timeout: 90_000 });
 }
 
 async function addInstitution(page: Page, d: string, typeName: string, name: string, officialCode: string, opts: { otherThan?: string; parent?: string } = {}) {
