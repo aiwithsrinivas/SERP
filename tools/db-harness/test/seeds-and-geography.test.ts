@@ -51,10 +51,12 @@ const count = async (sql: string, params: unknown[] = []) =>
 
 async function snapshotCounts() {
   const tables = ['core.modules', 'core.districts', 'core.delegation_policies', 'geo.geo_units', 'iam.permissions',
-    'iam.roles', 'iam.role_permissions', 'audit.events'];
+    'iam.roles', 'iam.role_permissions', 'audit.events',
+    'config.indicators', 'proj.programmes', 'config.dashboards', 'config.dashboard_widgets', 'proj.aggregate_reports'];
   const out: Record<string, number> = {};
   for (const t of tables) out[t] = await count(`select count(*) as n from ${t}`);
   out['row_versions'] = await count('select sum(row_version) as n from geo.geo_units');
+  out['figure_row_versions'] = await count('select sum(row_version) as n from proj.aggregate_reports');
   return out;
 }
 

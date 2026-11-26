@@ -881,8 +881,40 @@ export type Database = {
         Args: { "p_token_hash": string; "p_user_id": string; "p_full_name"?: string };
         Returns: string;
       };
+      "aggregate_create": {
+        Args: { "p_district_code": string; "p_indicator_code": string; "p_programme_code": string; "p_sector_code": string; "p_value": number; "p_target_value": number; "p_achieved_value": number; "p_as_of": string; "p_period_label": string; "p_source_note_en": string; "p_source_note_te": string };
+        Returns: string;
+      };
+      "aggregate_reports": {
+        Args: { "p_district_code": string; "p_scope": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "aggregate_verify": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number };
+        Returns: string;
+      };
       "create_invitation": {
         Args: { "p_district_code": string; "p_email": string; "p_full_name": string; "p_role_id": string; "p_scope_geo_unit_id": string; "p_token_hash": string };
+        Returns: unknown[];
+      };
+      "dashboard_home": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "dashboard_indicators": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
+      };
+      "dashboard_page": {
+        Args: { "p_district_code": string; "p_template": string };
+        Returns: Json;
+      };
+      "dashboard_programmes": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
+      };
+      "dashboard_values": {
+        Args: { "p_district_code": string };
         Returns: unknown[];
       };
       "district_geo": {

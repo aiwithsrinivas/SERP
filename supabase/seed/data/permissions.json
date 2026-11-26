@@ -34,6 +34,10 @@
     { "code": "inst.institution.verify", "module_key": "institutions", "action": "verify", "description": "Verify an institution record or registration (reported -> verified), never one's own last change." },
     { "code": "exchange.import.read", "module_key": "exchange", "action": "read", "description": "See the district's import batches in the Data Exchange Centre: files, counts, errors, conflicts and results." },
     { "code": "exchange.import.run", "module_key": "exchange", "action": "import", "description": "Upload an approved export file, map its columns, validate, match and decide conflicts (nothing is written to the registry)." },
-    { "code": "exchange.import.commit", "module_key": "exchange", "action": "approve", "description": "Commit a validated batch into the registry, or roll it back while untouched. Above exchange.commit.self_max_rows rows the uploader needs a second person." }
+    { "code": "exchange.import.commit", "module_key": "exchange", "action": "approve", "description": "Commit a validated batch into the registry, or roll it back while untouched. Above exchange.commit.self_max_rows rows the uploader needs a second person." },
+    { "code": "dashboard.district.view", "module_key": "dashboard", "action": "read", "description": "Get the District overview dashboard (PD template, ROLE_PERMISSION_MATRIX §5) as the district home. Which dashboard a user gets is chosen by this permission, never by role name." },
+    { "code": "proj.aggregate.read", "module_key": "programmes", "action": "read", "description": "See aggregate figures (reference, reported and verified) of the district and the state reference figures, with their source and trust level." },
+    { "code": "proj.aggregate.create", "module_key": "programmes", "action": "create", "description": "Record a reported aggregate figure for the district, with its source (never pre-filled)." },
+    { "code": "proj.aggregate.verify", "module_key": "programmes", "action": "verify", "description": "Verify a reported aggregate figure (reported -> verified). Not your own figure (separation of duties)." }
   ]
 }

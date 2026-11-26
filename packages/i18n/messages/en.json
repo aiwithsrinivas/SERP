@@ -171,7 +171,108 @@
     "welcome": "Welcome, {name}",
     "emptyTitle": "No modules are enabled yet",
     "emptyBody": "This district workspace is ready. Dashboard figures appear once modules such as institutions, livelihoods and field operations are enabled and their data is approved. No figures are shown until then.",
-    "next": "What you can do now"
+    "next": "What you can do now",
+    "overview": {
+      "subtitle": "{district} · every figure shows its trust level, source and date",
+      "trustLegend": "Reference = published by SERP, not yet verified by the district. Reported = entered by the DRDA. Verified = checked against its source by a second person.",
+      "kpis": "Key figures",
+      "state": "State: {value}",
+      "ofTarget": "of {target}",
+      "pctOf": "{pct} of {label}",
+      "viewSource": "Source row",
+      "viewSourceOf": "Source row of {name}",
+      "awaitingTile": "Awaiting DRDA data",
+      "sourcesDisagree": "SERP sources disagree",
+      "alsoShown": "{source} shows {value}",
+      "needsReconciliation": "Needs reconciliation",
+      "definition": "What this counts",
+      "noData": "No figures for {district} yet."
+    },
+    "awaiting": {
+      "title": "Awaiting DRDA data for {district}",
+      "body": "The captured SERP reference data has no figures for this district, and figures of another district are never borrowed. Tiles fill in as the DRDA records or imports its own figures; each shows its trust level and source.",
+      "record": "Record a figure",
+      "open": "Open aggregate figures",
+      "stateNote": "State reference figures are shown for context only."
+    },
+    "trust": {
+      "reference": "Reference",
+      "reported": "Reported",
+      "verified": "Verified",
+      "approved": "Approved",
+      "published": "Published"
+    },
+    "trustTitle": "Trust level",
+    "sources": {
+      "serp_pd_dashboard": "SERP dashboard",
+      "serp_public_site": "SERP website",
+      "portal": "DRDA entry",
+      "register": "Register"
+    },
+    "badge": "{trust} · {source} · {date}",
+    "widgets": {
+      "targets_board": {
+        "title": "Strategic targets",
+        "intro": "Identified vs achieved for every programme in the registry."
+      },
+      "livelihood_sectors": {
+        "title": "Livelihood activities by sector",
+        "intro": "Members identified and grounded in each sector."
+      },
+      "entrepreneur_split": {
+        "title": "Women entrepreneurs",
+        "intro": "Farm and non-farm enterprises; new and existing entrepreneurs."
+      },
+      "credit_linkages": {
+        "title": "Credit linkages",
+        "intro": "Target, achieved and recovery per fund source, in ₹ crore."
+      },
+      "fnhw": {
+        "title": "Food, nutrition, health & WASH",
+        "intro": "Registered units per intervention."
+      }
+    },
+    "table": {
+      "programme": "Programme",
+      "sector": "Sector",
+      "fund": "Fund source",
+      "intervention": "Intervention",
+      "progress": "Progress",
+      "source": "Source",
+      "state": "State",
+      "recovery": "Recovery",
+      "kind": "Kind",
+      "none": "No figure yet"
+    },
+    "board": {
+      "tabs": "Target group",
+      "tab": "{label} ({n})",
+      "sortLabel": "Sort",
+      "sort": {
+        "lowest": "Lowest progress first",
+        "largest": "Largest first",
+        "name": "A–Z"
+      },
+      "viewAll": "View all {n} targets",
+      "states": {
+        "not_active": "Not active here",
+        "not_started": "Not started",
+        "in_progress": "In progress",
+        "met": "Target met"
+      },
+      "summary": "{n} programmes · {withFigure} with a figure",
+      "notStarted": "{n} identified, nothing achieved",
+      "notActive": "{n} with none identified",
+      "noFigures": "No figures for these programmes yet."
+    },
+    "entrepreneurs": {
+      "farm": "Farm",
+      "nonfarm": "Non-farm",
+      "new": "New entrepreneurs",
+      "existing": "Existing entrepreneurs",
+      "bySector": "By sector",
+      "enterprises": "Enterprises"
+    }
   },
   "geography": {
     "title": "District & geography",
@@ -1316,6 +1417,157 @@
       "decision": "This decision is not possible for this row.",
       "invalid": "Check the values and try again.",
       "unavailable": "The service is not available right now. Try again."
+    }
+  },
+  "programmes": {
+    "nav": {
+      "targets": "Strategic targets",
+      "figures": "Aggregate figures"
+    },
+    "categories": {
+      "strategic_target": {
+        "farm": "Farm",
+        "nonfarm": "Non-farm"
+      },
+      "credit": {
+        "fund_source": "Credit fund sources"
+      }
+    },
+    "indicatorCategories": {
+      "cbo": "Community institutions",
+      "entrepreneurs": "Women entrepreneurs",
+      "livelihoods": "Livelihoods",
+      "strategic_targets": "Strategic targets",
+      "credit": "Credit & finance",
+      "fnhw": "FNHW"
+    },
+    "sectors": {
+      "agriculture": "Agriculture",
+      "apiculture": "Apiculture",
+      "fisheries": "Fisheries",
+      "horticulture": "Horticulture",
+      "livestock": "Livestock",
+      "sericulture": "Sericulture",
+      "manufacturing": "Manufacturing",
+      "services": "Services",
+      "trading": "Trading"
+    },
+    "units": {
+      "count": "count",
+      "percent": "%",
+      "inr_crore": "₹ crore",
+      "crore": "crore"
+    },
+    "targets": {
+      "title": "Strategic targets",
+      "intro": "Identified vs achieved for the farm and non-farm programmes of the registry. Each row shows its trust level and source; open a row for its source record."
+    },
+    "figures": {
+      "title": "Aggregate figures",
+      "intro": "Count-level figures by indicator and programme, each with its source and trust level. SERP reference figures are read-only; the DRDA records reported figures and a second person verifies them.",
+      "filters": "Filters",
+      "scope": "Showing",
+      "scopes": {
+        "district": "This district",
+        "state": "State",
+        "all": "District and state"
+      },
+      "category": "Indicator group",
+      "allCategories": "All groups",
+      "trust": "Trust level",
+      "allTrust": "All levels",
+      "apply": "Apply",
+      "reset": "Clear filters",
+      "count": "{n} figures",
+      "empty": "No figures match these filters.",
+      "emptyDistrict": "No figures recorded for {district} yet.",
+      "record": "Record a figure",
+      "columns": {
+        "indicator": "Indicator",
+        "breakdown": "Programme / sector",
+        "value": "Value",
+        "asOf": "As of",
+        "source": "Source",
+        "trust": "Trust"
+      },
+      "open": "Open",
+      "quality": {
+        "sources_disagree": "SERP sources disagree",
+        "needs_reconciliation": "Needs reconciliation"
+      },
+      "detail": {
+        "back": "All figures",
+        "value": "Value",
+        "unit": "Unit",
+        "asOf": "As of",
+        "period": "Period",
+        "captured": "Captured or entered on",
+        "sourceSystem": "Source system",
+        "sourceNote": "Source",
+        "quality": "Data quality",
+        "definition": "Definition",
+        "definitionNote": "Note on the definition",
+        "recorded": "Recorded",
+        "verifiedBy": "Verified",
+        "geography": "Geography",
+        "stateScope": "State (all districts)",
+        "districtScope": "{district}, district level",
+        "system": "Loaded from the source (no person)",
+        "others": "Other figures for the same indicator",
+        "referenceReadOnly": "Reference figures are read-only. They are shown as SERP published them on the capture date, until the district's own verified figure takes their place on the dashboard.",
+        "ownFigure": "You recorded this figure, so another person with the verify right must check it.",
+        "verifyTitle": "Verify this figure",
+        "verifyBody": "Check the value against its source first. Verifying records your name and the time, and cannot be undone here.",
+        "verify": "Verify",
+        "isVerified": "This figure is verified.",
+        "noVerify": "A person with the verify right checks this figure.",
+        "notFound": "This figure does not exist or is not in your scope."
+      },
+      "new": {
+        "title": "Record a figure",
+        "intro": "Enter a figure from an approved source. It is saved as Reported, and another person verifies it. Nothing is filled in for you.",
+        "step1": "1. Choose the indicator",
+        "indicator": "Indicator",
+        "choose": "Choose…",
+        "continue": "Continue",
+        "step2": "2. Enter the figure",
+        "change": "Change indicator",
+        "programme": "Programme",
+        "sector": "Sector",
+        "value": "Value",
+        "unitHint": "Unit: {unit}",
+        "asOf": "As of",
+        "asOfHint": "The date the value describes; not in the future.",
+        "period": "Period",
+        "periodHint": "Optional, e.g. \"Cumulative to Oct 2026\".",
+        "source": "Source",
+        "sourceHint": "Where the figure comes from: system or document and its date (required).",
+        "save": "Save as reported",
+        "note": "Saved figures cannot be edited. A wrong figure is corrected by recording a new one.",
+        "noRight": "You cannot record figures in this district."
+      },
+      "done": {
+        "created": "Figure recorded as Reported.",
+        "verified": "Figure verified."
+      }
+    },
+    "validation": {
+      "required": "Required",
+      "number": "Enter a number of 0 or more",
+      "whole": "Enter a whole number",
+      "percent": "A percentage is at most 100",
+      "date": "Enter a valid date",
+      "future": "The date cannot be in the future",
+      "tooLong": "Too long",
+      "invalid": "Not valid"
+    },
+    "errors": {
+      "forbidden": "You do not have permission to do this.",
+      "ownFigure": "You recorded this figure, so someone else must verify it.",
+      "stale": "This figure changed in the meantime. The page now shows the latest version.",
+      "invalid": "The figure does not match its indicator (value, programme or sector). Check it and try again.",
+      "wrongState": "Only a reported figure can be verified.",
+      "unavailable": "The figures service is not available. Please try again."
     }
   }
 }

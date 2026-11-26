@@ -13,7 +13,9 @@ insert into core.modules (key, name_en, kind, is_core, depends_on, version) valu
   ('content', 'Public website content', 'public', false, array['core', 'geography', 'identity']::text[], '0.1.0'),
   ('analytics', 'Published figures', 'platform', false, array['core', 'geography']::text[], '0.1.0'),
   ('institutions', 'Institution Registry', 'domain', false, array['core', 'geography', 'identity', 'exchange']::text[], '0.1.0'),
-  ('exchange', 'Data Exchange', 'platform', false, array['core', 'identity']::text[], '0.1.0')
+  ('exchange', 'Data Exchange', 'platform', false, array['core', 'identity']::text[], '0.1.0'),
+  ('dashboard', 'Dashboards', 'platform', false, array['core', 'identity']::text[], '0.1.0'),
+  ('programmes', 'Programmes and aggregate figures', 'domain', false, array['core', 'geography', 'identity']::text[], '0.1.0')
 on conflict (key) do update
   set name_en = excluded.name_en, kind = excluded.kind, is_core = excluded.is_core,
       depends_on = excluded.depends_on, version = excluded.version
@@ -54,7 +56,11 @@ insert into iam.permissions (code, module_key, action, description) values
   ('inst.institution.verify', 'institutions', 'verify', 'Verify an institution record or registration (reported -> verified), never one''s own last change.'),
   ('exchange.import.read', 'exchange', 'read', 'See the district''s import batches in the Data Exchange Centre: files, counts, errors, conflicts and results.'),
   ('exchange.import.run', 'exchange', 'import', 'Upload an approved export file, map its columns, validate, match and decide conflicts (nothing is written to the registry).'),
-  ('exchange.import.commit', 'exchange', 'approve', 'Commit a validated batch into the registry, or roll it back while untouched. Above exchange.commit.self_max_rows rows the uploader needs a second person.')
+  ('exchange.import.commit', 'exchange', 'approve', 'Commit a validated batch into the registry, or roll it back while untouched. Above exchange.commit.self_max_rows rows the uploader needs a second person.'),
+  ('dashboard.district.view', 'dashboard', 'read', 'Get the District overview dashboard (PD template, ROLE_PERMISSION_MATRIX §5) as the district home. Which dashboard a user gets is chosen by this permission, never by role name.'),
+  ('proj.aggregate.read', 'programmes', 'read', 'See aggregate figures (reference, reported and verified) of the district and the state reference figures, with their source and trust level.'),
+  ('proj.aggregate.create', 'programmes', 'create', 'Record a reported aggregate figure for the district, with its source (never pre-filled).'),
+  ('proj.aggregate.verify', 'programmes', 'verify', 'Verify a reported aggregate figure (reported -> verified). Not your own figure (separation of duties).')
 on conflict (code) do update
   set module_key = excluded.module_key, action = excluded.action, description = excluded.description
   where (iam.permissions.module_key, iam.permissions.action, iam.permissions.description)
@@ -108,6 +114,10 @@ select r.id, v.permission_code
     ('state_admin', 'exchange.import.read'),
     ('state_admin', 'exchange.import.run'),
     ('state_admin', 'exchange.import.commit'),
+    ('state_admin', 'dashboard.district.view'),
+    ('state_admin', 'proj.aggregate.read'),
+    ('state_admin', 'proj.aggregate.create'),
+    ('state_admin', 'proj.aggregate.verify'),
     ('project_director', 'core.district.read'),
     ('project_director', 'geo.unit.read'),
     ('project_director', 'iam.user.read'),
@@ -120,6 +130,9 @@ select r.id, v.permission_code
     ('project_director', 'inst.institution.verify'),
     ('project_director', 'exchange.import.read'),
     ('project_director', 'exchange.import.commit'),
+    ('project_director', 'dashboard.district.view'),
+    ('project_director', 'proj.aggregate.read'),
+    ('project_director', 'proj.aggregate.verify'),
     ('district_admin', 'core.district.read'),
     ('district_admin', 'core.district.update'),
     ('district_admin', 'core.module.enable'),
@@ -145,6 +158,8 @@ select r.id, v.permission_code
     ('district_admin', 'exchange.import.read'),
     ('district_admin', 'exchange.import.run'),
     ('district_admin', 'exchange.import.commit'),
+    ('district_admin', 'proj.aggregate.read'),
+    ('district_admin', 'proj.aggregate.create'),
     ('dpm', 'core.district.read'),
     ('dpm', 'geo.unit.read'),
     ('dpm', 'iam.user.read'),
@@ -159,6 +174,9 @@ select r.id, v.permission_code
     ('dpm', 'inst.institution.verify'),
     ('dpm', 'exchange.import.read'),
     ('dpm', 'exchange.import.run'),
+    ('dpm', 'proj.aggregate.read'),
+    ('dpm', 'proj.aggregate.create'),
+    ('dpm', 'proj.aggregate.verify'),
     ('module_admin', 'core.district.read'),
     ('module_admin', 'geo.unit.read'),
     ('module_admin', 'content.page.read'),
@@ -170,6 +188,9 @@ select r.id, v.permission_code
     ('module_admin', 'inst.institution.update'),
     ('module_admin', 'exchange.import.read'),
     ('module_admin', 'exchange.import.run'),
+    ('module_admin', 'proj.aggregate.read'),
+    ('module_admin', 'proj.aggregate.create'),
+    ('module_admin', 'proj.aggregate.verify'),
     ('apm', 'core.district.read'),
     ('apm', 'geo.unit.read'),
     ('apm', 'iam.user.read'),
@@ -181,6 +202,7 @@ select r.id, v.permission_code
     ('apm', 'inst.institution.create'),
     ('apm', 'inst.institution.update'),
     ('apm', 'inst.institution.verify'),
+    ('apm', 'proj.aggregate.read'),
     ('district_coordinator', 'core.district.read'),
     ('district_coordinator', 'geo.unit.read'),
     ('district_coordinator', 'content.page.read'),
@@ -189,6 +211,7 @@ select r.id, v.permission_code
     ('district_coordinator', 'inst.institution.read'),
     ('district_coordinator', 'inst.institution.create'),
     ('district_coordinator', 'inst.institution.update'),
+    ('district_coordinator', 'proj.aggregate.read'),
     ('content_editor', 'core.district.read'),
     ('content_editor', 'geo.unit.read'),
     ('content_editor', 'content.page.read'),
@@ -247,8 +270,8 @@ begin
   then
     raise exception 'seed: platform settings incomplete';
   end if;
-  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics', 'institutions', 'exchange']::text[])) <> 9
-     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'inst.institution.read', 'inst.institution.create', 'inst.institution.update', 'inst.institution.verify', 'exchange.import.read', 'exchange.import.run', 'exchange.import.commit']::text[])) <> 34
+  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics', 'institutions', 'exchange', 'dashboard', 'programmes']::text[])) <> 11
+     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'inst.institution.read', 'inst.institution.create', 'inst.institution.update', 'inst.institution.verify', 'exchange.import.read', 'exchange.import.run', 'exchange.import.commit', 'dashboard.district.view', 'proj.aggregate.read', 'proj.aggregate.create', 'proj.aggregate.verify']::text[])) <> 38
      or (select count(*) from iam.roles where district_id is null and key = any (array['platform_super_admin', 'state_admin', 'project_director', 'district_admin', 'dpm', 'module_admin', 'apm', 'district_coordinator', 'content_editor', 'ifc_anchor', 'crp', 'partner_user', 'viewer']::text[])) <> 13
   then
     raise exception 'seed: platform catalogue incomplete';

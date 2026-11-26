@@ -9,6 +9,7 @@
     "./website": "./src/website.ts",
     "./institutions": "./src/institutions.ts",
     "./exchange": "./src/exchange.ts",
+    "./dashboard": "./src/dashboard.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

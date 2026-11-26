@@ -53,6 +53,9 @@ importers:
       '@serp/module-core':
         specifier: workspace:*
         version: link:../../modules/core
+      '@serp/module-dashboard':
+        specifier: workspace:*
+        version: link:../../modules/dashboard
       '@serp/module-exchange':
         specifier: workspace:^
         version: link:../../modules/exchange
@@ -65,6 +68,9 @@ importers:
       '@serp/module-institutions':
         specifier: workspace:^
         version: link:../../modules/institutions
+      '@serp/module-programmes':
+        specifier: workspace:*
+        version: link:../../modules/programmes
       '@serp/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
@@ -205,6 +211,16 @@ importers:
         specifier: workspace:*
         version: link:../../packages/config
 
+  modules/dashboard:
+    dependencies:
+      '@serp/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@serp/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+
   modules/exchange:
     dependencies:
       '@serp/module-sdk':
@@ -236,6 +252,16 @@ importers:
         version: link:../../packages/config
 
   modules/institutions:
+    dependencies:
+      '@serp/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@serp/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+
+  modules/programmes:
     dependencies:
       '@serp/module-sdk':
         specifier: workspace:*

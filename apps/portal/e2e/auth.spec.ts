@@ -1,6 +1,6 @@
 import { ORIGIN } from './port';
 import { expect, test } from '@playwright/test';
-import { en, english, freshCode, outbox, rememberPassword, signIn, signInPassword, users } from './helpers';
+import { en, english, freshCode, outbox, rememberPassword, rememberTotp, signIn, signInPassword, users } from './helpers';
 
 test.describe('sign-in, two-step verification, reset, off-boarding', () => {
   test('wrong password is refused with a generic message', async ({ page }) => {
@@ -23,7 +23,8 @@ test.describe('sign-in, two-step verification, reset, off-boarding', () => {
     await page.getByLabel(en.auth.mfa.code).fill(await freshCode(u.totpSecret!));
     await page.getByRole('button', { name: en.auth.mfa.verify }).click();
     await expect(page).toHaveURL(new RegExp(`/d/${u.districtCode}$`));
-    await expect(page.getByRole('heading', { name: en.dashboard.emptyTitle })).toBeVisible();
+    // The PD's home is the role default dashboard chosen by permission (PD dashboard slice 1).
+    await expect(page.locator('[data-dashboard="district_overview"]')).toBeVisible();
   });
 
   test('two-step is optional (OPEN_DECISIONS #45): PD2 signs in with a password, turns it on in My account, then is challenged', async ({ page }) => {
@@ -40,6 +41,7 @@ test.describe('sign-in, two-step verification, reset, off-boarding', () => {
     await page.getByLabel(en.auth.mfa.code).fill(await freshCode(secret));
     await page.getByRole('button', { name: en.auth.mfa.verify }).click();
     await expect(page).not.toHaveURL(/\/mfa/);
+    rememberTotp('pd2', secret); // later specs (dashboard.spec) sign pd2 in with this factor
     await page.goto('/me');
     await expect(page.getByTestId('two-step-status')).toHaveText(en.me.twoStepStatus.on);
     await page.getByRole('main').getByRole('button', { name: en.common.signOut }).click();

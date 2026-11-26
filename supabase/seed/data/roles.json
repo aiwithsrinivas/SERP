@@ -14,7 +14,8 @@
         "iam.user.read", "iam.user.invite", "iam.user.update", "iam.assignment.read", "iam.assignment.manage", "iam.role.manage",
         "audit.event.read",
         "content.page.read", "content.page.approve", "content.publish", "analytics.figure.read", "analytics.figure.publish",
-        "inst.institution.read", "exchange.import.read", "exchange.import.run", "exchange.import.commit"
+        "inst.institution.read", "exchange.import.read", "exchange.import.run", "exchange.import.commit",
+        "dashboard.district.view", "proj.aggregate.read", "proj.aggregate.create", "proj.aggregate.verify"
       ]
     },
     {
@@ -22,7 +23,8 @@
       "permissions": [
         "core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read", "audit.event.read",
         "content.page.read", "content.page.approve", "analytics.figure.read",
-        "inst.institution.read", "inst.institution.verify", "exchange.import.read", "exchange.import.commit"
+        "inst.institution.read", "inst.institution.verify", "exchange.import.read", "exchange.import.commit",
+        "dashboard.district.view", "proj.aggregate.read", "proj.aggregate.verify"
       ]
     },
     {
@@ -33,7 +35,8 @@
         "iam.user.read", "iam.user.invite", "iam.user.update", "iam.assignment.read", "iam.assignment.manage", "iam.role.manage",
         "audit.event.read",
         "content.page.read", "content.page.create", "content.page.update", "content.publish", "analytics.figure.read", "analytics.figure.publish",
-        "inst.institution.read", "inst.institution.create", "inst.institution.update", "exchange.import.read", "exchange.import.run", "exchange.import.commit"
+        "inst.institution.read", "inst.institution.create", "inst.institution.update", "exchange.import.read", "exchange.import.run", "exchange.import.commit",
+        "proj.aggregate.read", "proj.aggregate.create"
       ]
     },
     {
@@ -41,7 +44,8 @@
       "permissions": [
         "core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read",
         "content.page.read", "content.page.create", "content.page.update", "analytics.figure.read",
-        "inst.institution.read", "inst.institution.create", "inst.institution.update", "inst.institution.verify", "exchange.import.read", "exchange.import.run"
+        "inst.institution.read", "inst.institution.create", "inst.institution.update", "inst.institution.verify", "exchange.import.read", "exchange.import.run",
+        "proj.aggregate.read", "proj.aggregate.create", "proj.aggregate.verify"
       ]
     },
     {
@@ -49,7 +53,8 @@
       "permissions": [
         "core.district.read", "geo.unit.read",
         "content.page.read", "content.page.create", "content.page.update", "analytics.figure.read",
-        "inst.institution.read", "inst.institution.create", "inst.institution.update", "exchange.import.read", "exchange.import.run"
+        "inst.institution.read", "inst.institution.create", "inst.institution.update", "exchange.import.read", "exchange.import.run",
+        "proj.aggregate.read", "proj.aggregate.create", "proj.aggregate.verify"
       ]
     },
     {
@@ -57,7 +62,8 @@
       "permissions": [
         "core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read",
         "content.page.read", "content.page.create", "analytics.figure.read",
-        "inst.institution.read", "inst.institution.create", "inst.institution.update", "inst.institution.verify"
+        "inst.institution.read", "inst.institution.create", "inst.institution.update", "inst.institution.verify",
+        "proj.aggregate.read"
       ]
     },
     {
@@ -65,7 +71,8 @@
       "permissions": [
         "core.district.read", "geo.unit.read",
         "content.page.read", "content.page.create", "analytics.figure.read",
-        "inst.institution.read", "inst.institution.create", "inst.institution.update"
+        "inst.institution.read", "inst.institution.create", "inst.institution.update",
+        "proj.aggregate.read"
       ]
     },
     {

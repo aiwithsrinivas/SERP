@@ -139,6 +139,23 @@ until the settings registry delegates them (OPEN_DECISIONS #56). The item histor
 events of items the user may read, from the audit log; it is not the Audit log screen, which still needs
 `audit.event.read` (OPEN_DECISIONS #54).
 
+**PD dashboard and aggregate figures** (PD dashboard slice 1, roadmap 7a, DATABASE_DESIGN §14.1.1; seeded in
+`supabase/seed/data/permissions.json` and the role bundles in `roles.json`). Checked in the database (`authz.can` over
+the figure's district and geography, plus the guard `proj.tg_aggregate_guard`), never by role name:
+
+| Code | What it allows | Default holders (scope) |
+|---|---|---|
+| `dashboard.district.view` | Get the **District overview** (PD template, §5) as the district home. The home is chosen by this permission (`config.dashboards.view_permission`), never by role | PD (D), State Admin (S) |
+| `proj.aggregate.read` | See the aggregate figures of the district (reference, reported, verified) with their source and trust level, the strategic-targets board, and the **state** reference figures as context | State Admin (S), District Admin, PD, DPM, Module Admin (D); APM, District Coordinator (G: district-level figures need a district-wide scope, so they see the state context only) |
+| `proj.aggregate.create` | Record a **reported** figure for the district, with its source (never pre-filled). State-wide figures only with a state-level assignment | State Admin (S), District Admin, DPM, Module Admin (D) |
+| `proj.aggregate.verify` | Move a reported figure to **verified** after checking it against its source. Never your own figure (separation of duties, §4; enforced in the database) | State Admin (S), PD, DPM, Module Admin (D) |
+
+SERP **reference** figures are read-only for everyone, the Super Admin included (they change only with a new capture). The
+indicator, programme and dashboard registries (`config.indicators`, `proj.programmes`, `config.dashboards`) are readable
+by every member and written by the Super Admin only until the registry screens (Phase 6) delegate them to the State
+Admin ("Programmes, schemes & targets: M (S)"). Every other role keeps the honest empty dashboard until its template is
+built (§5 table); `dashboard.role_default.manage` (Customise) is not used yet.
+
 The Super Admin holds everything (`platform.full_control`). Partner users and viewers hold none. The public site itself
 holds no permission: it runs as `anon` and reads only published rows of site-enabled districts through `public_site.*`
 (ADR-24). Switching a district's public site on (`core.settings public_site.enabled`) is a platform setting: Super Admin
