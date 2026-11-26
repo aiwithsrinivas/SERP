@@ -7,6 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./website": "./src/website.ts",
+    "./institutions": "./src/institutions.ts",
+    "./exchange": "./src/exchange.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

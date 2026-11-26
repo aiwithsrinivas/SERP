@@ -28,6 +28,7 @@ const config: NextConfig = {
   transpilePackages: [
     '@serp/i18n', '@serp/design-tokens', '@serp/auth', '@serp/db', '@serp/module-sdk',
     '@serp/module-core', '@serp/module-geography', '@serp/module-identity', '@serp/module-content',
+    '@serp/module-institutions', '@serp/module-exchange',
     ...(isProductionBuild ? [] : ['@serp/local-stack']),
   ],
   // PGlite loads its WASM and data files at runtime; it must not be bundled.
@@ -35,8 +36,9 @@ const config: NextConfig = {
   turbopack: isProductionBuild
     ? { resolveAlias: { '@serp/local-stack': './src/server/local-stack-disabled.ts' } }
     : {},
-  // Enables forbidden() / app/forbidden.tsx for the access-denied state.
-  experimental: { authInterrupts: true },
+  // authInterrupts: forbidden() / app/forbidden.tsx. serverActions.bodySizeLimit: the Data Exchange upload (5 MiB file +
+  // form overhead); the action checks the configured limit again before parsing (DATABASE_DESIGN §9.1).
+  experimental: { authInterrupts: true, serverActions: { bodySizeLimit: '6mb' } },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

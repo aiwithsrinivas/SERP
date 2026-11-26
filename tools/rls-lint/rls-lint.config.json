@@ -9,7 +9,9 @@
     "portal",
     "content",
     "analytics",
-    "public_site"
+    "public_site",
+    "inst",
+    "exchange"
   ],
   "anonReadable": {
     "core.districts": "public sites resolve pilot/live districts (display columns only)",
@@ -25,7 +27,8 @@
   },
   "auditExempt": {
     "audit.events": "is the audit log itself (append-only)",
-    "authz.user_scopes": "derived cache rebuilt by trigger; every input table is audited"
+    "authz.user_scopes": "derived cache rebuilt by trigger; every input table is audited",
+    "exchange.import_rows": "staging work data of an import batch; every registry change is audited on the target table and every batch step on exchange.import_batches"
   },
   "districtConfigTables": {
     "core.district_domains": "district configuration, no geography",

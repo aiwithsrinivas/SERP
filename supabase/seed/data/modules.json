@@ -7,6 +7,8 @@
     { "key": "audit", "name_en": "Audit", "kind": "platform", "is_core": true, "depends_on": ["core"], "version": "0.1.0" },
     { "key": "platform-control", "name_en": "Platform control", "kind": "platform", "is_core": true, "depends_on": ["core", "identity"], "version": "0.1.0" },
     { "key": "content", "name_en": "Public website content", "kind": "public", "is_core": false, "depends_on": ["core", "geography", "identity"], "version": "0.1.0" },
-    { "key": "analytics", "name_en": "Published figures", "kind": "platform", "is_core": false, "depends_on": ["core", "geography"], "version": "0.1.0" }
+    { "key": "analytics", "name_en": "Published figures", "kind": "platform", "is_core": false, "depends_on": ["core", "geography"], "version": "0.1.0" },
+    { "key": "institutions", "name_en": "Institution Registry", "kind": "domain", "is_core": false, "depends_on": ["core", "geography", "identity", "exchange"], "version": "0.1.0" },
+    { "key": "exchange", "name_en": "Data Exchange", "kind": "platform", "is_core": false, "depends_on": ["core", "identity"], "version": "0.1.0" }
   ]
 }

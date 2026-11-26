@@ -144,6 +144,29 @@ holds no permission: it runs as `anon` and reads only published rows of site-ena
 (ADR-24). Switching a district's public site on (`core.settings public_site.enabled`) is a platform setting: Super Admin
 only until the settings registry delegates it.
 
+**Community institutions and the Data Exchange Centre** (Institution Registry slice 1, DATABASE_DESIGN §4.5 and §9.1;
+seeded in `supabase/seed/data/permissions.json` and the role bundles in `roles.json`). Checked in the database
+(`authz.can` over the record's district and geography; reading also reaches the institutions *above* one's scope with
+`authz.can_reach`, so an APM sees the MS of their mandal and the ZS), never by role name:
+
+| Code | What it allows | Default holders (scope) |
+|---|---|---|
+| `inst.institution.read` | See the district's institutions (SHG, VO, CLF, MS, ZS, FPO, FPG): profile, registrations, federation links, counts, history | State Admin (S); District Admin, PD, DPM, Module Admin (D); APM, District Coordinator, IFC Anchor, CRP (G) |
+| `inst.institution.create` | Add an institution in scope (it starts reported) | District Admin, DPM, Module Admin (D); APM, District Coordinator, CRP (G) |
+| `inst.institution.update` | Edit institutions in scope: profile, place, parent, counts, registrations. A change sends a verified record back to reported | District Admin, DPM, Module Admin (D); APM, District Coordinator, CRP (G) |
+| `inst.institution.verify` | Verify a record or registration (reported → verified), **never one's own last change** | PD, DPM (D); APM (G) |
+| `exchange.import.read` | See the district's import batches: files, counts, errors, conflicts, results | State Admin (S); District Admin, PD, DPM, Module Admin (D) |
+| `exchange.import.run` | Upload an approved export file, map, validate, match and decide conflicts (nothing reaches the registry) | State Admin (S); District Admin, DPM, Module Admin (D) |
+| `exchange.import.commit` | Commit a validated batch into the registry, or roll it back while untouched. A batch that writes more than `core.settings exchange.commit.self_max_rows` (200) rows must be committed by someone other than the uploader (§4) | State Admin (S); District Admin, PD (D) |
+
+This follows the §3 rows: *Community institutions* (State Admin R; District Admin R C U I; PD R V A; DPM R C U V; APM
+R C U V (G); District Coordinator R C U (G); Module Admin R C U; IFC Anchor R (G); CRP R C U (G)) and *Data Exchange
+Centre* (State Admin R I M; District Admin R I; PD R A = commit; DPM R I; Module Admin R I). Export (`X`) and the
+module-only scope of Module Admins and District Coordinators (`module_keys`) are not used in slice 1; the CRP's "own
+records only" (`O`) is not enforced yet: a CRP edits any record of their villages (OPEN_DECISIONS #61). The Super Admin
+holds everything (`platform.full_control`). Partner users, viewers and the public website editor hold none of these codes.
+The *Institutions* menu entry needs `inst.institution.read`; *Data Exchange* needs `exchange.import.read`.
+
 `R*` = restricted fields are masked in lists and revealed on the detail page, with an audit event.
 `†` = CRPs may *submit* success stories, photos and product details. These go through the `content_publish` workflow and are never published directly.
 
@@ -151,9 +174,9 @@ only until the settings registry delegates it.
 
 | Rule | Enforcement |
 |---|---|
-| A submitter cannot verify or approve their own report or record | `wf.transition` RPC |
+| A submitter cannot verify or approve their own report or record | `wf.transition` RPC; institution records and registrations: `inst.tg_trust_guard` refuses verifying one's own last change (slice 1) |
 | The verifier and approver must be different users for `achievement_verify` | Workflow definition flag `distinct_actors` |
-| An importer cannot approve their own import commit above N rows (configurable) | `import_commit` workflow |
+| An importer cannot approve their own import commit above N rows (configurable) | `inst.exchange_commit` (and every target commit function): above `core.settings exchange.commit.self_max_rows` (default 200) written rows the uploader cannot commit (slice 1, 27-Nov-2026) |
 | Role grants are limited to lower levels and the granter's own scope | `iam.grant_role` RPC |
 | Platform Super Admin has full control. Every action is audited, deletes go to the recycle bin, and destructive actions need typed confirmation. | `iam` + `core.recycle_bin` + audit. Optional policy switch `super_admin.business_data_write = request_only` if SERP requires it later. |
 

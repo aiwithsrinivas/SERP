@@ -30,6 +30,26 @@
       "key": "public_site.grievance_url",
       "value": null,
       "description": "Link to the State grievance portal (PGRS) shown in the Need help band and footer. null until the Platform Super Admin sets the approved URL; the site then says the link is being added. https URL or null."
+    },
+    {
+      "key": "inst.completeness.low_threshold",
+      "value": 70,
+      "description": "Profile completeness (%) below which an institution record counts as incomplete in the Institution Registry overview, lists and data-quality flags (DATABASE_DESIGN §4.5). Integer 0-100."
+    },
+    {
+      "key": "exchange.import.max_rows",
+      "value": 5000,
+      "description": "Most data rows one import file may have (DATABASE_DESIGN §9.1). Integer; the portal never accepts more than 5000."
+    },
+    {
+      "key": "exchange.import.max_bytes",
+      "value": 5242880,
+      "description": "Largest import file in bytes (DATABASE_DESIGN §9.1). Integer; the portal never accepts more than 5 MiB."
+    },
+    {
+      "key": "exchange.commit.self_max_rows",
+      "value": 200,
+      "description": "Separation of duties (ROLE_PERMISSION_MATRIX §4): a batch that writes more rows than this must be committed by someone other than the uploader. Integer."
     }
   ]
 }

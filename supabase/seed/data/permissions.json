@@ -27,6 +27,13 @@
     { "code": "content.page.approve", "module_key": "content", "action": "approve", "description": "Approve public-site content for publication (OPEN_DECISIONS #15: the PD approves)." },
     { "code": "content.publish", "module_key": "content", "action": "publish", "description": "Publish approved public-site content, edit published content, or withdraw it (OPEN_DECISIONS #15: the District Admin publishes)." },
     { "code": "analytics.figure.read", "module_key": "analytics", "action": "read", "description": "See published figures of the district in the portal, including withdrawn ones." },
-    { "code": "analytics.figure.publish", "module_key": "analytics", "action": "publish", "description": "Publish a verified and approved figure as an immutable snapshot for the public site, or withdraw one with a reason." }
+    { "code": "analytics.figure.publish", "module_key": "analytics", "action": "publish", "description": "Publish a verified and approved figure as an immutable snapshot for the public site, or withdraw one with a reason." },
+    { "code": "inst.institution.read", "module_key": "institutions", "action": "read", "description": "See the district's community institutions (SHG, VO, CLF, MS, ZS, FPO, FPG) in scope: profiles, registrations, federation links, counts and history." },
+    { "code": "inst.institution.create", "module_key": "institutions", "action": "create", "description": "Add an institution of the district in scope (reported until verified)." },
+    { "code": "inst.institution.update", "module_key": "institutions", "action": "update", "description": "Edit institutions in scope: profile, place, parent link, counts and registrations. A change sends a verified record back to reported." },
+    { "code": "inst.institution.verify", "module_key": "institutions", "action": "verify", "description": "Verify an institution record or registration (reported -> verified), never one's own last change." },
+    { "code": "exchange.import.read", "module_key": "exchange", "action": "read", "description": "See the district's import batches in the Data Exchange Centre: files, counts, errors, conflicts and results." },
+    { "code": "exchange.import.run", "module_key": "exchange", "action": "import", "description": "Upload an approved export file, map its columns, validate, match and decide conflicts (nothing is written to the registry)." },
+    { "code": "exchange.import.commit", "module_key": "exchange", "action": "approve", "description": "Commit a validated batch into the registry, or roll it back while untouched. Above exchange.commit.self_max_rows rows the uploader needs a second person." }
   ]
 }
