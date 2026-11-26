@@ -7,6 +7,8 @@
     { "key": "audit", "name_en": "Audit", "kind": "platform", "is_core": true, "depends_on": ["core"], "version": "0.1.0" },
     { "key": "platform-control", "name_en": "Platform control", "kind": "platform", "is_core": true, "depends_on": ["core", "identity"], "version": "0.1.0" },
     { "key": "content", "name_en": "Public website content", "kind": "public", "is_core": false, "depends_on": ["core", "geography", "identity"], "version": "0.1.0" },
-    { "key": "analytics", "name_en": "Published figures", "kind": "platform", "is_core": false, "depends_on": ["core", "geography"], "version": "0.1.0" }
+    { "key": "analytics", "name_en": "Published figures", "kind": "platform", "is_core": false, "depends_on": ["core", "geography"], "version": "0.1.0" },
+    { "key": "chc", "name_en": "Custom Hiring Centres", "kind": "operations", "is_core": false, "depends_on": ["core", "geography", "identity"], "version": "0.1.0" },
+    { "key": "ifc", "name_en": "Integrated Farming Clusters", "kind": "operations", "is_core": false, "depends_on": ["core", "geography", "identity"], "version": "0.1.0" }
   ]
 }

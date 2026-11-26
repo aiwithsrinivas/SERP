@@ -27,6 +27,14 @@
     { "code": "content.page.approve", "module_key": "content", "action": "approve", "description": "Approve public-site content for publication (OPEN_DECISIONS #15: the PD approves)." },
     { "code": "content.publish", "module_key": "content", "action": "publish", "description": "Publish approved public-site content, edit published content, or withdraw it (OPEN_DECISIONS #15: the District Admin publishes)." },
     { "code": "analytics.figure.read", "module_key": "analytics", "action": "read", "description": "See published figures of the district in the portal, including withdrawn ones." },
-    { "code": "analytics.figure.publish", "module_key": "analytics", "action": "publish", "description": "Publish a verified and approved figure as an immutable snapshot for the public site, or withdraw one with a reason." }
+    { "code": "analytics.figure.publish", "module_key": "analytics", "action": "publish", "description": "Publish a verified and approved figure as an immutable snapshot for the public site, or withdraw one with a reason." },
+    { "code": "chc.centre.read", "module_key": "chc", "action": "read", "description": "See Custom Hiring Centres and their equipment, rate cards, hire log and maintenance within your scope (DATABASE_DESIGN §14.4.1)." },
+    { "code": "chc.centre.create", "module_key": "chc", "action": "create", "description": "Register a new Custom Hiring Centre within your scope." },
+    { "code": "chc.centre.update", "module_key": "chc", "action": "update", "description": "Change a centre and keep its registers: equipment, rate card, hire log and maintenance (add, correct, remove with a reason)." },
+    { "code": "chc.centre.verify", "module_key": "chc", "action": "verify", "description": "Verify CHC entries entered by someone else (trust ladder reported -> verified, ADR-08)." },
+    { "code": "ifc.cluster.read", "module_key": "ifc", "action": "read", "description": "See Integrated Farming Clusters, their areas, action plan, achievements, LSC and LSC service log within your scope (DATABASE_DESIGN §14.5.1)." },
+    { "code": "ifc.cluster.create", "module_key": "ifc", "action": "create", "description": "Register a new IFC cluster within your scope." },
+    { "code": "ifc.cluster.update", "module_key": "ifc", "action": "update", "description": "Change a cluster and keep its registers: areas, action plan, achievements, LSC and service log (add, correct, remove with a reason)." },
+    { "code": "ifc.cluster.verify", "module_key": "ifc", "action": "verify", "description": "Verify IFC entries entered by someone else (trust ladder reported -> verified, ADR-08)." }
   ]
 }

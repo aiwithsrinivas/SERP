@@ -11,7 +11,9 @@ insert into core.modules (key, name_en, kind, is_core, depends_on, version) valu
   ('audit', 'Audit', 'platform', true, array['core']::text[], '0.1.0'),
   ('platform-control', 'Platform control', 'platform', true, array['core', 'identity']::text[], '0.1.0'),
   ('content', 'Public website content', 'public', false, array['core', 'geography', 'identity']::text[], '0.1.0'),
-  ('analytics', 'Published figures', 'platform', false, array['core', 'geography']::text[], '0.1.0')
+  ('analytics', 'Published figures', 'platform', false, array['core', 'geography']::text[], '0.1.0'),
+  ('chc', 'Custom Hiring Centres', 'operations', false, array['core', 'geography', 'identity']::text[], '0.1.0'),
+  ('ifc', 'Integrated Farming Clusters', 'operations', false, array['core', 'geography', 'identity']::text[], '0.1.0')
 on conflict (key) do update
   set name_en = excluded.name_en, kind = excluded.kind, is_core = excluded.is_core,
       depends_on = excluded.depends_on, version = excluded.version
@@ -45,7 +47,15 @@ insert into iam.permissions (code, module_key, action, description) values
   ('content.page.approve', 'content', 'approve', 'Approve public-site content for publication (OPEN_DECISIONS #15: the PD approves).'),
   ('content.publish', 'content', 'publish', 'Publish approved public-site content, edit published content, or withdraw it (OPEN_DECISIONS #15: the District Admin publishes).'),
   ('analytics.figure.read', 'analytics', 'read', 'See published figures of the district in the portal, including withdrawn ones.'),
-  ('analytics.figure.publish', 'analytics', 'publish', 'Publish a verified and approved figure as an immutable snapshot for the public site, or withdraw one with a reason.')
+  ('analytics.figure.publish', 'analytics', 'publish', 'Publish a verified and approved figure as an immutable snapshot for the public site, or withdraw one with a reason.'),
+  ('chc.centre.read', 'chc', 'read', 'See Custom Hiring Centres and their equipment, rate cards, hire log and maintenance within your scope (DATABASE_DESIGN §14.4.1).'),
+  ('chc.centre.create', 'chc', 'create', 'Register a new Custom Hiring Centre within your scope.'),
+  ('chc.centre.update', 'chc', 'update', 'Change a centre and keep its registers: equipment, rate card, hire log and maintenance (add, correct, remove with a reason).'),
+  ('chc.centre.verify', 'chc', 'verify', 'Verify CHC entries entered by someone else (trust ladder reported -> verified, ADR-08).'),
+  ('ifc.cluster.read', 'ifc', 'read', 'See Integrated Farming Clusters, their areas, action plan, achievements, LSC and LSC service log within your scope (DATABASE_DESIGN §14.5.1).'),
+  ('ifc.cluster.create', 'ifc', 'create', 'Register a new IFC cluster within your scope.'),
+  ('ifc.cluster.update', 'ifc', 'update', 'Change a cluster and keep its registers: areas, action plan, achievements, LSC and service log (add, correct, remove with a reason).'),
+  ('ifc.cluster.verify', 'ifc', 'verify', 'Verify IFC entries entered by someone else (trust ladder reported -> verified, ADR-08).')
 on conflict (code) do update
   set module_key = excluded.module_key, action = excluded.action, description = excluded.description
   where (iam.permissions.module_key, iam.permissions.action, iam.permissions.description)
@@ -95,6 +105,8 @@ select r.id, v.permission_code
     ('state_admin', 'content.publish'),
     ('state_admin', 'analytics.figure.read'),
     ('state_admin', 'analytics.figure.publish'),
+    ('state_admin', 'chc.centre.read'),
+    ('state_admin', 'ifc.cluster.read'),
     ('project_director', 'core.district.read'),
     ('project_director', 'geo.unit.read'),
     ('project_director', 'iam.user.read'),
@@ -103,6 +115,10 @@ select r.id, v.permission_code
     ('project_director', 'content.page.read'),
     ('project_director', 'content.page.approve'),
     ('project_director', 'analytics.figure.read'),
+    ('project_director', 'chc.centre.read'),
+    ('project_director', 'chc.centre.verify'),
+    ('project_director', 'ifc.cluster.read'),
+    ('project_director', 'ifc.cluster.verify'),
     ('district_admin', 'core.district.read'),
     ('district_admin', 'core.district.update'),
     ('district_admin', 'core.module.enable'),
@@ -122,6 +138,8 @@ select r.id, v.permission_code
     ('district_admin', 'content.publish'),
     ('district_admin', 'analytics.figure.read'),
     ('district_admin', 'analytics.figure.publish'),
+    ('district_admin', 'chc.centre.read'),
+    ('district_admin', 'ifc.cluster.read'),
     ('dpm', 'core.district.read'),
     ('dpm', 'geo.unit.read'),
     ('dpm', 'iam.user.read'),
@@ -130,12 +148,28 @@ select r.id, v.permission_code
     ('dpm', 'content.page.create'),
     ('dpm', 'content.page.update'),
     ('dpm', 'analytics.figure.read'),
+    ('dpm', 'chc.centre.read'),
+    ('dpm', 'chc.centre.create'),
+    ('dpm', 'chc.centre.update'),
+    ('dpm', 'chc.centre.verify'),
+    ('dpm', 'ifc.cluster.read'),
+    ('dpm', 'ifc.cluster.create'),
+    ('dpm', 'ifc.cluster.update'),
+    ('dpm', 'ifc.cluster.verify'),
     ('module_admin', 'core.district.read'),
     ('module_admin', 'geo.unit.read'),
     ('module_admin', 'content.page.read'),
     ('module_admin', 'content.page.create'),
     ('module_admin', 'content.page.update'),
     ('module_admin', 'analytics.figure.read'),
+    ('module_admin', 'chc.centre.read'),
+    ('module_admin', 'chc.centre.create'),
+    ('module_admin', 'chc.centre.update'),
+    ('module_admin', 'chc.centre.verify'),
+    ('module_admin', 'ifc.cluster.read'),
+    ('module_admin', 'ifc.cluster.create'),
+    ('module_admin', 'ifc.cluster.update'),
+    ('module_admin', 'ifc.cluster.verify'),
     ('apm', 'core.district.read'),
     ('apm', 'geo.unit.read'),
     ('apm', 'iam.user.read'),
@@ -143,11 +177,21 @@ select r.id, v.permission_code
     ('apm', 'content.page.read'),
     ('apm', 'content.page.create'),
     ('apm', 'analytics.figure.read'),
+    ('apm', 'chc.centre.read'),
+    ('apm', 'chc.centre.update'),
+    ('apm', 'chc.centre.verify'),
+    ('apm', 'ifc.cluster.read'),
+    ('apm', 'ifc.cluster.update'),
+    ('apm', 'ifc.cluster.verify'),
     ('district_coordinator', 'core.district.read'),
     ('district_coordinator', 'geo.unit.read'),
     ('district_coordinator', 'content.page.read'),
     ('district_coordinator', 'content.page.create'),
     ('district_coordinator', 'analytics.figure.read'),
+    ('district_coordinator', 'chc.centre.read'),
+    ('district_coordinator', 'chc.centre.update'),
+    ('district_coordinator', 'ifc.cluster.read'),
+    ('district_coordinator', 'ifc.cluster.update'),
     ('content_editor', 'core.district.read'),
     ('content_editor', 'geo.unit.read'),
     ('content_editor', 'content.page.read'),
@@ -158,10 +202,18 @@ select r.id, v.permission_code
     ('ifc_anchor', 'geo.unit.read'),
     ('ifc_anchor', 'content.page.read'),
     ('ifc_anchor', 'content.page.create'),
+    ('ifc_anchor', 'chc.centre.read'),
+    ('ifc_anchor', 'chc.centre.create'),
+    ('ifc_anchor', 'chc.centre.update'),
+    ('ifc_anchor', 'ifc.cluster.read'),
+    ('ifc_anchor', 'ifc.cluster.create'),
+    ('ifc_anchor', 'ifc.cluster.update'),
     ('crp', 'core.district.read'),
     ('crp', 'geo.unit.read'),
     ('crp', 'content.page.read'),
     ('crp', 'content.page.create'),
+    ('crp', 'chc.centre.read'),
+    ('crp', 'ifc.cluster.read'),
     ('viewer', 'core.district.read'),
     ('viewer', 'geo.unit.read')
   ) as v(role_key, permission_code)
@@ -198,8 +250,8 @@ begin
   then
     raise exception 'seed: platform settings incomplete';
   end if;
-  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics']::text[])) <> 7
-     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish']::text[])) <> 27
+  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics', 'chc', 'ifc']::text[])) <> 9
+     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'chc.centre.read', 'chc.centre.create', 'chc.centre.update', 'chc.centre.verify', 'ifc.cluster.read', 'ifc.cluster.create', 'ifc.cluster.update', 'ifc.cluster.verify']::text[])) <> 35
      or (select count(*) from iam.roles where district_id is null and key = any (array['platform_super_admin', 'state_admin', 'project_director', 'district_admin', 'dpm', 'module_admin', 'apm', 'district_coordinator', 'content_editor', 'ifc_anchor', 'crp', 'partner_user', 'viewer']::text[])) <> 13
   then
     raise exception 'seed: platform catalogue incomplete';

@@ -9,7 +9,9 @@
     "portal",
     "content",
     "analytics",
-    "public_site"
+    "public_site",
+    "chc",
+    "ifc"
   ],
   "anonReadable": {
     "core.districts": "public sites resolve pilot/live districts (display columns only)",
