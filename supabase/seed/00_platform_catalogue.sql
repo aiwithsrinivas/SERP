@@ -11,7 +11,9 @@ insert into core.modules (key, name_en, kind, is_core, depends_on, version) valu
   ('audit', 'Audit', 'platform', true, array['core']::text[], '0.1.0'),
   ('platform-control', 'Platform control', 'platform', true, array['core', 'identity']::text[], '0.1.0'),
   ('content', 'Public website content', 'public', false, array['core', 'geography', 'identity']::text[], '0.1.0'),
-  ('analytics', 'Published figures', 'platform', false, array['core', 'geography']::text[], '0.1.0')
+  ('analytics', 'Published figures', 'platform', false, array['core', 'geography']::text[], '0.1.0'),
+  ('institutions', 'Institution Registry', 'domain', false, array['core', 'geography', 'identity', 'exchange']::text[], '0.1.0'),
+  ('exchange', 'Data Exchange', 'platform', false, array['core', 'identity']::text[], '0.1.0')
 on conflict (key) do update
   set name_en = excluded.name_en, kind = excluded.kind, is_core = excluded.is_core,
       depends_on = excluded.depends_on, version = excluded.version
@@ -45,7 +47,14 @@ insert into iam.permissions (code, module_key, action, description) values
   ('content.page.approve', 'content', 'approve', 'Approve public-site content for publication (OPEN_DECISIONS #15: the PD approves).'),
   ('content.publish', 'content', 'publish', 'Publish approved public-site content, edit published content, or withdraw it (OPEN_DECISIONS #15: the District Admin publishes).'),
   ('analytics.figure.read', 'analytics', 'read', 'See published figures of the district in the portal, including withdrawn ones.'),
-  ('analytics.figure.publish', 'analytics', 'publish', 'Publish a verified and approved figure as an immutable snapshot for the public site, or withdraw one with a reason.')
+  ('analytics.figure.publish', 'analytics', 'publish', 'Publish a verified and approved figure as an immutable snapshot for the public site, or withdraw one with a reason.'),
+  ('inst.institution.read', 'institutions', 'read', 'See the district''s community institutions (SHG, VO, CLF, MS, ZS, FPO, FPG) in scope: profiles, registrations, federation links, counts and history.'),
+  ('inst.institution.create', 'institutions', 'create', 'Add an institution of the district in scope (reported until verified).'),
+  ('inst.institution.update', 'institutions', 'update', 'Edit institutions in scope: profile, place, parent link, counts and registrations. A change sends a verified record back to reported.'),
+  ('inst.institution.verify', 'institutions', 'verify', 'Verify an institution record or registration (reported -> verified), never one''s own last change.'),
+  ('exchange.import.read', 'exchange', 'read', 'See the district''s import batches in the Data Exchange Centre: files, counts, errors, conflicts and results.'),
+  ('exchange.import.run', 'exchange', 'import', 'Upload an approved export file, map its columns, validate, match and decide conflicts (nothing is written to the registry).'),
+  ('exchange.import.commit', 'exchange', 'approve', 'Commit a validated batch into the registry, or roll it back while untouched. Above exchange.commit.self_max_rows rows the uploader needs a second person.')
 on conflict (code) do update
   set module_key = excluded.module_key, action = excluded.action, description = excluded.description
   where (iam.permissions.module_key, iam.permissions.action, iam.permissions.description)
@@ -95,6 +104,10 @@ select r.id, v.permission_code
     ('state_admin', 'content.publish'),
     ('state_admin', 'analytics.figure.read'),
     ('state_admin', 'analytics.figure.publish'),
+    ('state_admin', 'inst.institution.read'),
+    ('state_admin', 'exchange.import.read'),
+    ('state_admin', 'exchange.import.run'),
+    ('state_admin', 'exchange.import.commit'),
     ('project_director', 'core.district.read'),
     ('project_director', 'geo.unit.read'),
     ('project_director', 'iam.user.read'),
@@ -103,6 +116,10 @@ select r.id, v.permission_code
     ('project_director', 'content.page.read'),
     ('project_director', 'content.page.approve'),
     ('project_director', 'analytics.figure.read'),
+    ('project_director', 'inst.institution.read'),
+    ('project_director', 'inst.institution.verify'),
+    ('project_director', 'exchange.import.read'),
+    ('project_director', 'exchange.import.commit'),
     ('district_admin', 'core.district.read'),
     ('district_admin', 'core.district.update'),
     ('district_admin', 'core.module.enable'),
@@ -122,6 +139,12 @@ select r.id, v.permission_code
     ('district_admin', 'content.publish'),
     ('district_admin', 'analytics.figure.read'),
     ('district_admin', 'analytics.figure.publish'),
+    ('district_admin', 'inst.institution.read'),
+    ('district_admin', 'inst.institution.create'),
+    ('district_admin', 'inst.institution.update'),
+    ('district_admin', 'exchange.import.read'),
+    ('district_admin', 'exchange.import.run'),
+    ('district_admin', 'exchange.import.commit'),
     ('dpm', 'core.district.read'),
     ('dpm', 'geo.unit.read'),
     ('dpm', 'iam.user.read'),
@@ -130,12 +153,23 @@ select r.id, v.permission_code
     ('dpm', 'content.page.create'),
     ('dpm', 'content.page.update'),
     ('dpm', 'analytics.figure.read'),
+    ('dpm', 'inst.institution.read'),
+    ('dpm', 'inst.institution.create'),
+    ('dpm', 'inst.institution.update'),
+    ('dpm', 'inst.institution.verify'),
+    ('dpm', 'exchange.import.read'),
+    ('dpm', 'exchange.import.run'),
     ('module_admin', 'core.district.read'),
     ('module_admin', 'geo.unit.read'),
     ('module_admin', 'content.page.read'),
     ('module_admin', 'content.page.create'),
     ('module_admin', 'content.page.update'),
     ('module_admin', 'analytics.figure.read'),
+    ('module_admin', 'inst.institution.read'),
+    ('module_admin', 'inst.institution.create'),
+    ('module_admin', 'inst.institution.update'),
+    ('module_admin', 'exchange.import.read'),
+    ('module_admin', 'exchange.import.run'),
     ('apm', 'core.district.read'),
     ('apm', 'geo.unit.read'),
     ('apm', 'iam.user.read'),
@@ -143,11 +177,18 @@ select r.id, v.permission_code
     ('apm', 'content.page.read'),
     ('apm', 'content.page.create'),
     ('apm', 'analytics.figure.read'),
+    ('apm', 'inst.institution.read'),
+    ('apm', 'inst.institution.create'),
+    ('apm', 'inst.institution.update'),
+    ('apm', 'inst.institution.verify'),
     ('district_coordinator', 'core.district.read'),
     ('district_coordinator', 'geo.unit.read'),
     ('district_coordinator', 'content.page.read'),
     ('district_coordinator', 'content.page.create'),
     ('district_coordinator', 'analytics.figure.read'),
+    ('district_coordinator', 'inst.institution.read'),
+    ('district_coordinator', 'inst.institution.create'),
+    ('district_coordinator', 'inst.institution.update'),
     ('content_editor', 'core.district.read'),
     ('content_editor', 'geo.unit.read'),
     ('content_editor', 'content.page.read'),
@@ -158,10 +199,14 @@ select r.id, v.permission_code
     ('ifc_anchor', 'geo.unit.read'),
     ('ifc_anchor', 'content.page.read'),
     ('ifc_anchor', 'content.page.create'),
+    ('ifc_anchor', 'inst.institution.read'),
     ('crp', 'core.district.read'),
     ('crp', 'geo.unit.read'),
     ('crp', 'content.page.read'),
     ('crp', 'content.page.create'),
+    ('crp', 'inst.institution.read'),
+    ('crp', 'inst.institution.create'),
+    ('crp', 'inst.institution.update'),
     ('viewer', 'core.district.read'),
     ('viewer', 'geo.unit.read')
   ) as v(role_key, permission_code)
@@ -175,7 +220,11 @@ insert into core.settings (key, district_id, value, description) values
   ('auth.reset.ttl_minutes', null, '60'::jsonb, 'Minutes a password-reset link of the local stand-in stays valid (ADR-22). Supabase Auth uses its own link expiry.'),
   ('public_site.enabled', null, 'false'::jsonb, 'Whether the district''s public website is switched on (DATABASE_DESIGN §10.1, ADR-24). Platform default off; a district override switches one site on (seeded for the districts listed in districts.json public_site). Boolean.'),
   ('public_site.helpline', null, '"1902"'::jsonb, 'Helpline number shown on every public page (PUBLIC_WEBSITE_SITEMAP §1-2). The site claims nothing else about it (e.g. toll-free) until confirmed. String of digits.'),
-  ('public_site.grievance_url', null, 'null'::jsonb, 'Link to the State grievance portal (PGRS) shown in the Need help band and footer. null until the Platform Super Admin sets the approved URL; the site then says the link is being added. https URL or null.')
+  ('public_site.grievance_url', null, 'null'::jsonb, 'Link to the State grievance portal (PGRS) shown in the Need help band and footer. null until the Platform Super Admin sets the approved URL; the site then says the link is being added. https URL or null.'),
+  ('inst.completeness.low_threshold', null, '70'::jsonb, 'Profile completeness (%) below which an institution record counts as incomplete in the Institution Registry overview, lists and data-quality flags (DATABASE_DESIGN §4.5). Integer 0-100.'),
+  ('exchange.import.max_rows', null, '5000'::jsonb, 'Most data rows one import file may have (DATABASE_DESIGN §9.1). Integer; the portal never accepts more than 5000.'),
+  ('exchange.import.max_bytes', null, '5242880'::jsonb, 'Largest import file in bytes (DATABASE_DESIGN §9.1). Integer; the portal never accepts more than 5 MiB.'),
+  ('exchange.commit.self_max_rows', null, '200'::jsonb, 'Separation of duties (ROLE_PERMISSION_MATRIX §4): a batch that writes more rows than this must be committed by someone other than the uploader. Integer.')
 on conflict on constraint settings_key_district_uniq do nothing;
 
 insert into core.delegation_policies (capability, grantee_role_id, district_id, effect, limits, reason)
@@ -194,12 +243,12 @@ on conflict on constraint delegation_policies_uniq do nothing;
 
 do $$
 begin
-  if (select count(*) from core.settings where district_id is null and key = any (array['iam.invitation.ttl_hours', 'auth.signin.backoff', 'auth.reset.ttl_minutes', 'public_site.enabled', 'public_site.helpline', 'public_site.grievance_url']::text[])) <> 6
+  if (select count(*) from core.settings where district_id is null and key = any (array['iam.invitation.ttl_hours', 'auth.signin.backoff', 'auth.reset.ttl_minutes', 'public_site.enabled', 'public_site.helpline', 'public_site.grievance_url', 'inst.completeness.low_threshold', 'exchange.import.max_rows', 'exchange.import.max_bytes', 'exchange.commit.self_max_rows']::text[])) <> 10
   then
     raise exception 'seed: platform settings incomplete';
   end if;
-  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics']::text[])) <> 7
-     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish']::text[])) <> 27
+  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics', 'institutions', 'exchange']::text[])) <> 9
+     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'inst.institution.read', 'inst.institution.create', 'inst.institution.update', 'inst.institution.verify', 'exchange.import.read', 'exchange.import.run', 'exchange.import.commit']::text[])) <> 34
      or (select count(*) from iam.roles where district_id is null and key = any (array['platform_super_admin', 'state_admin', 'project_director', 'district_admin', 'dpm', 'module_admin', 'apm', 'district_coordinator', 'content_editor', 'ifc_anchor', 'crp', 'partner_user', 'viewer']::text[])) <> 13
   then
     raise exception 'seed: platform catalogue incomplete';

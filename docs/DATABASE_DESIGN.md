@@ -18,7 +18,7 @@ Domain schemas keep ownership clear and make RLS review manageable.
 | `geo` | geo_units (hierarchy), boundaries | yes |
 | `iam` | profiles, roles, permissions, assignments | yes (restricted) |
 | `authz` | security-definer helper functions, derived scope table | **no** (functions only) |
-| `inst` | Institution Registry: ZS, MS, VO, SHG, FPO, FPG, CLF; persons, memberships, registrations, documents, meetings | yes |
+| `inst` | Institution Registry: ZS, MS, VO, SHG, FPO, FPG, CLF; persons, memberships, registrations, documents, meetings | **no** in slice 1 (staff: `portal.inst_*` functions, §4.5) |
 | `prog` | *Superseded by `proj` (ADR-17).* Conceptual origin only (§5); not created | no |
 | `liv` | livelihood activities, enterprises, assets | yes |
 | `agri` | farmers, farms, crop cycles | yes |
@@ -36,7 +36,7 @@ Domain schemas keep ownership clear and make RLS review manageable.
 | `config` | forms, workflows, dashboards, menus, indicators metadata | yes (admin) |
 | `data` | form submissions (metadata-driven payloads) | yes |
 | `wf` | workflow instances and events | yes |
-| `exchange` | external systems, import templates, batches, rows, matches | yes (admin) |
+| `exchange` | external systems, import templates, batches, rows, matches | **no** in slice 1 (staff: `portal.exchange_*` functions, §9.1) |
 | `content` | pages, posts, media, documents, offices, people, products, enquiries | **no** (public site: `public_site.*` functions; staff: `portal.*` functions, §10.1) |
 | `analytics` | indicator values, rollups, published figures | **no** (read via `public_site.figures` and portal functions, §10.1) |
 | `public_site` | security-invoker read functions for the public district sites (no tables) | yes (`anon` only) |
@@ -365,6 +365,70 @@ Which tabs show, and their fields, come from the institution-type configuration.
 
 **Pilot depth (OPEN_DECISIONS #10).** Member-level person records may start as counts only until SERP approves member-level PII. The model supports both.
 
+### 4.5 Institution Registry slice 1 (as migrated, 27-Nov-2026)
+
+Migrations: `supabase/migrations/20261127100100_inst_registry.sql` (types, tables, rule triggers, RLS, type seed),
+`20261127100200_inst_exchange.sql` (the Data Exchange target functions and the seven import templates) and
+`20261127100300_portal_institutions_rpc.sql` (the staff surface). Pilot depth per OPEN_DECISIONS #10: **SHG-level records
+and counts with an as-of date; no person rows**. Not in this slice (next steps, §4.2 ERD): `persons`, `memberships`,
+`office_bearers`, `document_types`, `documents` (no uploads yet), `meetings`, `crps`; `bank_accounts` are never stored with
+account numbers (CLAUDE.md compliance). Schema `inst` is **not exposed** through the API in slice 1: the portal reaches it
+only through the security-invoker `portal.inst_*` functions (ADR-22), like `content` (§10.2).
+
+Every district table has the standard columns of §2 (with `import_batch_id` → `exchange.import_batches`), RLS with
+select/insert/update policies and no delete policy, the housekeeping, audit and `geo.tg_set_geo_path` triggers and
+`COMMENT ON` for the table and every column. **Read** uses `authz.can_reach('inst.institution.read', district_id,
+geo_path)` so a user also sees the institutions placed *above* their scope (the federation chain: an APM sees the MS of
+their mandal and the ZS); **writes** use `authz.can` (own scope only). Rule triggers are **security invoker**: statements of
+API roles are checked against RLS and permissions; statements inside the security-definer import functions run as their
+owner and are checked by those functions (`current_user`).
+
+| Table | Key columns (besides the standard columns of §2) | Rules |
+|---|---|---|
+| `inst.institution_types` | `code` (PK), `name_en/te`, `plural_en/te`, `short_en/te`, `sort_order`, `member_kinds` text[], `parent_types` jsonb `[{type, link_kind}]`, `geo_levels` text[] (lowest first), `details_kind` (`shg`·`fpo`·null), `registration_types` text[], `completeness_rules` text[] | Platform configuration (no district): members read (`authz.is_member()`), Super Admin writes (`authz.has_full_control()`). Seeded insert-if-missing by the migration: ZS · MS · CLF · VO · SHG · FPO · FPG (Telugu names are working translations, OPEN_DECISIONS #60). A new type is a row, not code |
+| `inst.institutions` | `type_code` (fixed), `geo_unit_id` (NOT NULL), `official_code` (unique per district + type among live rows, case-insensitive), `name_en`, `name_te`, `formed_on`, `status` (`active`·`dormant`·`dissolved`·`merged`), `profile_completeness` 0–100, `verified_by`, `verified_at` | `inst.tg_institution_rules`: type active and fixed, district fixed, place a current unit of the district **at a level the type allows** (and visible to the caller), formation date not in the future, completeness computed. `inst.tg_institution_after`: a moved record moves its registrations, details and links and recomputes link flags |
+| `inst.institution_links` | `parent_id`, `child_id`, `link_kind` (`member_of`·`promoted_by`·`supported_by`), `valid_from`, `valid_to` (exclusive; null = current), `geo_mismatch`, `note` | `inst.tg_link_rules`: parent, child, kind and start fixed; **same district only** (23514); allowed by the child type's `parent_types` (23514); district and geography from the child; a `member_of` child outside its parent's geography is **flagged** (`geo_mismatch`), not blocked. One current `member_of` per child (unique index); re-federation closes the old link (history kept) |
+| `inst.registrations` | `institution_id` (fixed), `registration_type` (in the type's `registration_types`; one live row per type), `authority`, `number` (never a bank account), `registered_on` (not future), `valid_until` (≥ registered), `compliance_status` (`compliant`·`due`·`overdue`·`unknown`), `note`, `verified_by/at` | `inst.tg_child_inherit`: district and geography from the institution |
+| `inst.shg_details` | `institution_id` (one live row; type `details_kind = shg`), `members_count` 0–1000 + `members_as_of` (required with a count, not future), `grade`, `meeting_frequency`, `bank_linked` (yes/no only), `verified_by/at` | Counts only, no names. A details change sends a verified institution back to reported (`inst.tg_child_after`) |
+| `inst.fpo_details` | `institution_id` (one live row; `details_kind = fpo`), `legal_form`, `shareholders_count`, `women_shareholders_count` (≤ all), `shareholders_as_of` (required with a count), `share_capital_inr`, `commodities` text[] (≤ 20), `ceo_in_place`, `turnover_inr` + `turnover_fy` (`YYYY-YY`), `verified_by/at` | Counts only, no shareholder names |
+
+**Trust ladder** (`inst.tg_trust_guard` on institutions, registrations and both details tables): rows start `reported`;
+`reported → verified` needs `inst.institution.verify`, no data change in the same step and a **different user than the
+last editor** (separation of duties, ROLE_PERMISSION_MATRIX §4); any later data change needs `inst.institution.update` and
+sends a verified row back to `reported` (`verified_by/at` cleared). `approved`/`published` are not used in slice 1
+(public profiles come later, §4.3). Verifying an institution verifies its details row with it.
+
+**Profile completeness** = the share of the type's `completeness_rules` that are met (`name_te`, `official_code`,
+`formed_on`, `geo_lowest` = placed at the first level of `geo_levels`, `parent`, `registration`, `details`), computed by
+`inst.compute_completeness` and refreshed by triggers when links, registrations or details change. The overview threshold
+is `core.settings inst.completeness.low_threshold` (platform default 70).
+
+**Staff functions** (schema `portal`, security invoker, `authenticated` only; the one security-definer helper is
+`inst.record_history`, schema `inst`, not exposed, which reads `audit.events` for a record the caller can read):
+
+| Function | What it does |
+|---|---|
+| `inst_types()` | Active types (configuration) in pyramid order |
+| `inst_overview(code)` | jsonb: counts per type (total, active, verified, average completeness, below threshold, without code, without parent), SHG members and FPO shareholders **as reported**, counts per mandal and at district level, data-quality flags (geography mismatches, missing parent, missing code, incomplete, unverified, possible duplicates by name + place) and `can` (create/update/verify district-wide, import, import read) |
+| `inst_list(code, type, mandal_id, status, completeness, trust, search, limit, offset)` | One page (1–200, default 50) with place, mandal, current parent, count and its date, member institutions, geography flag and the total count; search escapes LIKE wildcards |
+| `inst_get(code, id)` | jsonb record: profile, trust (who verified, whether the last change is the caller's own), place and mandal, current parents, members per type, details, registrations count, `can.update/verify` over the record |
+| `inst_links(code, id)` · `inst_registrations(code, id)` · `inst_parent_options(code, type, geo_unit_id, search)` · `inst_history(code, id)` | Federation tab (current and ended links) · registrations with trust · valid parents (allowed types, same district, active or dormant, those containing the place first) · history events (created, imported, edited with field names, verified, unverified, closed, deleted) |
+| `inst_save(code, id, row_version, type, geo_unit_id, official_code, name_en, name_te, formed_on, status, parent_id, details)` | Insert or update; a new parent closes the current link; details as a JSON object (SHG or FPO fields). `row_version` mismatch = 40001 |
+| `inst_save_registration(code, institution_id, id, row_version, type, authority, number, registered_on, valid_until, compliance_status, note, remove)` | Add, edit or remove (soft delete) a registration |
+| `inst_verify(code, item, id, action)` | `institution` or `registration`, `verify` or `unverify` (needs `inst.institution.verify`; the guard refuses one's own last change) |
+
+**Import target** (`20261127100200_inst_exchange.sql`, security definer, each checking `exchange.import.run` or
+`exchange.import.commit` over the batch district first, because matching must see the whole district and a committer such
+as the PD writes records without holding `inst.institution.create`): `inst.exchange_stage` (duplicates in the file, place
+by LGD code, short code or name at an allowed level, dates, counts with their as-of date, parent by official code among
+the allowed parent types; match by official code, else name + place; action `insert` · `update` (fills only, or a newer
+dated count) · `unchanged` · `conflict` (replaces a value, several candidates, or the record is verified) · `error`),
+`inst.exchange_commit` (refuses undecided conflicts, records changed since validation (40001) and an over-limit self-commit;
+inserts with `source_system` = the batch's external system and trust `reported`; updates only the listed fields; stores
+what rollback restores) and `inst.exchange_rollback` (only while untouched, else 55000). One template per type
+(`inst.zs` … `inst.fpg`) is built from the type configuration; column labels are generic until the SERP export headers
+are known (OPEN_DECISIONS #62).
+
 ---
 
 ## 5. Generic Intervention Model (the core of "all schemes")
@@ -674,6 +738,51 @@ One task model for the whole platform (module `work`, ARCHITECTURE #30). It repl
 
 **Never silently overwrite.** An update to a record that came from a different `source_system`, or that was changed manually after import, becomes a **conflict** that needs explicit review. Rollback is allowed only while no later batch or manual edit has touched the rows.
 
+### 9.1 Data Exchange slice 1 (as migrated, 27-Nov-2026)
+
+Migrations: `supabase/migrations/20261127100000_exchange_framework.sql` (tables, guards, value parsing, RLS, two external
+systems) and `20261127100400_portal_exchange_rpc.sql` (the staff surface). Schema `exchange` is **not exposed** through
+the API: staff use the security-invoker `portal.exchange_*` functions. `exchange.matches` and `exchange.reconciliations`
+(table above) are folded into `exchange.import_rows` (`candidates`, `changes`, `committed_action`, `undo`) and the batch
+`counts` in this slice.
+
+**Generic by design.** The framework owns batches, staged rows and value checks against a template's column dictionary.
+A target module registers templates with three functions of its own (`stage_function`, `commit_function`,
+`rollback_function`, each `(batch_id uuid) returns jsonb`); the framework calls them through `exchange.dispatch` (the
+function reference is a `regprocedure` from `exchange.templates`, which only the Super Admin can write; the batch id is a
+bound parameter). CHC, IFC and other modules add templates without changing the framework.
+
+| Table | Key columns | Rules |
+|---|---|---|
+| `exchange.external_systems` | `code` (PK), `name_en/te`, `exchange_mode` (`file_upload`·`api`·`manual`), `description_en/te`, `sort_order`, `record_status` | Platform configuration (members read, Super Admin writes). Seeded: `serp_mis_export` (a file supplied by SERP), `district_register` (a DRDA spreadsheet). Labels only: no connection to any system (CLAUDE.md principle 8) |
+| `exchange.templates` | `code` (PK, `<module>.<entity>`), `module_key`, `target`, `name_en/te`, `description_en/te`, `columns` jsonb (dictionary: `key`, `type` text·code·date·integer·decimal·choice·geo_mandal·geo_village·parent_code, `label_en/te`, `required`, `max`, `max_value`, `choices`, `aliases`, `help_en/te`; checked by `exchange.valid_columns`), `params` jsonb, `read_permission`, `stage_function`, `commit_function`, `rollback_function` (regprocedure), `sort_order`, `record_status` | Platform configuration (members read, Super Admin writes); modules seed their templates in their migrations |
+| `exchange.import_batches` | standard columns (district level, no geography) + `template_code`, `external_system`, `file_name`, `file_kind` (`xlsx`·`csv`), `file_sha256`, `file_bytes`, `sheet_name`, `headers` jsonb, `mapping` jsonb, `status` (`uploaded`·`validated`·`committed`·`rolled_back`·`discarded`), `row_count`, `counts` jsonb, `staged_at/by`, `committed_at/by`, `rolled_back_at/by`, `rollback_reason`, `discarded_at/by` | `exchange.tg_batch_guard`: starts `uploaded` with an active template and source; file, template, source and district fixed; uploaded → validated (→ uploaded) → committed → rolled_back, or discarded; committing and rolling back need `exchange.import.commit`, other steps `exchange.import.run`; a rollback needs a reason; stamps from the session only. RLS: read with `exchange.import.read`, `.run` or `.commit`; insert with `.run`; update with `.run` or `.commit` |
+| `exchange.import_rows` | standard columns (`geo_unit_id` = the row's resolved place) + `batch_id`, `row_no`, `raw` (header → cell), `mapped` (column key → normalised value), `errors` `[{column, code}]`, `match_kind` (`none`·`official_code`·`name_geo`·`ambiguous`), `match_target_id`, `match_row_version`, `match_label`, `candidates`, `changes` `[{field, from, to, kind fill·replace·newer}]`, `action`, `decision` (`update`·`skip`·`insert`), `committed_action`, `target_id`, `target_row_version`, `undo` | `exchange.tg_row_inherit`: district from the batch; batch, row number and cells fixed; rows only added to an uploaded batch; API roles cannot change rows of a closed batch. No audit trigger (staging work data; every registry change is audited on the target table and every batch step on the batch, `tools/rls-lint` exception) |
+
+**Value checks** (`exchange.apply_mapping`, invoker): mapping applied, values normalised by type (`exchange.parse_date`:
+`YYYY-MM-DD` or day-first `DD/MM/YYYY`, `DD-MM-YYYY`, `DD.MM.YYYY`; `exchange.parse_int` / `parse_decimal` ignore spaces and
+thousands separators; choices by code), generic errors `required`, `too_long`, `date`, `integer`, `range`, `decimal`,
+`choice`. `exchange.norm_name` is the matching key of a name (case, spaces and punctuation ignored; Telugu letters kept),
+mirrored in the portal for header suggestions.
+
+**Staff functions** (schema `portal`, security invoker, `authenticated` only):
+
+| Function | What it does |
+|---|---|
+| `exchange_overview(code)` | jsonb: what the caller may do district-wide (read, run, commit), limits from `core.settings` (`exchange.import.max_rows` 5000, `exchange.import.max_bytes` 5 MiB, `exchange.commit.self_max_rows` 200) and batches per status |
+| `exchange_templates(code)` · `exchange_sources()` | Active templates with their dictionaries (`usable` = the caller holds the template's read permission district-wide) · active sources |
+| `exchange_batches(code, id)` · `exchange_rows(code, batch, action, limit, offset)` | Batch history (latest 200) or one batch with who uploaded, validated, committed, rolled back · staged rows (filter by action or `undecided`) |
+| `exchange_upload(code, template, source, file_name, kind, sha256, bytes, sheet, headers, rows)` | Starts a batch from the file the portal parsed on the server (headers: 1–100 distinct names; rows: text cells ≤ 1000 characters; limits from settings). Needs `exchange.import.run` |
+| `exchange_map(code, batch, mapping)` | Stores the mapping (required columns mapped, each header once), runs `apply_mapping` and the template's stage function; batch `validated` with counts. Repeatable until commit |
+| `exchange_decide(code, batch, row, decision)` | `update` (matched rows) · `skip` · `insert` (ambiguous rows) · `clear`; row null + skip = every undecided conflict |
+| `exchange_commit(code, batch)` | Template commit function, batch `committed`, `import_commit` audit event |
+| `exchange_rollback(code, batch, reason)` | Template rollback function (only while untouched), batch `rolled_back`, `import_rollback` audit event |
+| `exchange_discard(code, batch)` | Uploaded or validated batch → `discarded`; nothing written |
+
+**The portal side**: the file is parsed in a server action (size and kind first, an xlsx zip-bomb guard of 50 MiB
+uncompressed, the first worksheet via `read-excel-file` 9.3.14 (MIT) or UTF-8 CSV, 5000 rows, 100 columns, 1000 characters
+per cell; Zod), and downloads (template `.xlsx`/`.csv`, problems `.csv`) escape every cell against formula injection.
+
 ---
 
 ## 10. Content and public data
@@ -800,7 +909,7 @@ Row changes are written by a generic trigger attached to every business table. A
 `geo`: geo_units (all 28 districts, mandals, clusters, villages, habitations; LGD codes) · unit_lineage · lgd_sync_batches · place_requests (manual additions and corrections) · boundaries (Phase 7)
 `iam`: profiles · staff_profiles · staff_assignments · roles · permissions · role_permissions · user_assignments · invitations (migrated, §3.3)
 `authz`: user_scopes (derived) + functions
-`inst`: institution_types · institutions · institution_links · persons · memberships · office_bearers · registrations · document_types · documents · bank_accounts · meetings · shg_details · fpo_details · crps
+`inst`: institution_types · institutions · institution_links · registrations · shg_details · fpo_details (migrated, §4.5) · persons · memberships · office_bearers · document_types · documents · bank_accounts · meetings · crps
 `prog`: superseded (ADR-17). scheme_categories → `config.categories` · schemes → `proj.programmes` · scheme_stages → project-type stages · scheme_district_settings → `proj.programme_districts` · targets → `proj.targets` · participations → `proj.units` · participation_events → `proj.events` · aggregate_reports → `proj.aggregate_reports`
 `credit`: fund_sources · mcps · linkages · recovery_snapshots
 `liv`: livelihood_activities · enterprises · enterprise_assets
@@ -818,7 +927,7 @@ Row changes are written by a generic trigger attached to every business table. A
 `config`: form_definitions · form_versions · workflow_definitions · dashboards · dashboard_widgets · menus · indicators · categories · notification_templates
 `data`: form_submissions
 `wf`: instances · events
-`exchange`: external_systems · templates · import_batches · import_rows · matches · reconciliations
+`exchange`: external_systems · templates · import_batches · import_rows (migrated, §9.1) · matches · reconciliations
 `content`: pages · page_translations · posts · media · documents · offices · people (migrated, §10.1) · galleries · products · enquiries
 `analytics`: published_figures (migrated, §10.1) · indicator_values · (materialised rollup views)
 `public_site` (functions only, exposed to `anon`): §10.1

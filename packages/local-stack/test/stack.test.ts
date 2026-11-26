@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateInviteToken, hashInviteToken, invitationLink, needsTwoStep, type CookieJar } from '@serp/auth';
 import {
-  geoRowSchema, historyRowSchema, myContextSchema, officeRowSchema, queueRowSchema, savedItemSchema, siteListRowSchema, siteSchema,
+  geoRowSchema, historyRowSchema, myContextSchema, officeRowSchema, queueRowSchema, savedInstitutionSchema, savedItemSchema, siteListRowSchema, siteSchema,
   staffRowSchema, websiteOverviewSchema,
 } from '@serp/db';
 import { currentTotp, TOTP_PERIOD_SECONDS } from '../src/crypto';
@@ -302,5 +302,46 @@ describe('Website Manager (DATABASE_DESIGN §10.2): published in the portal = vi
     const pd2 = await signIn('pd2', false);
     expect(await stack.rpc(pd2, 'website_offices', { p_district_code: users.dpm1!.districtCode!, p_id: null })).toEqual([]);
     expect(await stack.rpc(pd2, 'website_overview', { p_district_code: users.dpm1!.districtCode! })).toBeNull();
+  });
+});
+
+describe('Institution Registry and Data Exchange (DATABASE_DESIGN §4.5, §9.1) through the string-argument transport', () => {
+  it('DPM adds an MS and uploads a VO file; PD commits; the imported VO is linked; another district sees nothing', async () => {
+    const district = users.dpm1!.districtCode!;
+    const tag = Date.now().toString(36);
+    const dpm = await signIn('dpm1');
+    const mandals = geoRowSchema.array().parse(await stack.rpc(dpm, 'district_geo', { p_district_code: district, p_parent_id: null }));
+    const mandal = mandals[0]!;
+    const ms = savedInstitutionSchema.parse((await stack.rpc(dpm, 'inst_save', {
+      p_district_code: district, p_id: null, p_row_version: null, p_type_code: 'ms', p_geo_unit_id: mandal.id, p_official_code: `T-MS-${tag}`,
+      p_name_en: `Transport MS ${tag}`, p_name_te: null, p_formed_on: '2015-04-05', p_status: 'active', p_parent_id: null, p_details: null,
+    }) as unknown[])[0]);
+    const batch = String(await stack.rpc(dpm, 'exchange_upload', {
+      p_district_code: district, p_template_code: 'inst.vo', p_external_system: 'district_register', p_file_name: 'vos.csv', p_file_kind: 'csv',
+      p_file_sha256: 'ab'.repeat(32), p_file_bytes: '120', p_sheet_name: null,
+      p_headers: JSON.stringify(['Code', 'Name', 'Mandal', 'MS code']),
+      p_rows: JSON.stringify([[`T-VO-${tag}`, `Transport VO ${tag}`, mandal.name_en, `T-MS-${tag}`]]),
+    }));
+    const counts = await stack.rpc(dpm, 'exchange_map', {
+      p_district_code: district, p_batch_id: batch, p_mapping: JSON.stringify({ official_code: 'Code', name_en: 'Name', mandal: 'Mandal', parent_code: 'MS code' }),
+    });
+    expect(counts).toEqual({ insert: 1 });
+    await expect(stack.rpc(dpm, 'exchange_commit', { p_district_code: district, p_batch_id: batch })).rejects.toMatchObject({ code: '42501' });
+    const pd = await signIn('pd1');
+    expect(await stack.rpc(pd, 'exchange_commit', { p_district_code: district, p_batch_id: batch })).toEqual({ inserted: 1, updated: 0, skipped: 0 });
+    const vos = await stack.rpc(pd, 'inst_list', {
+      p_district_code: district, p_type_code: 'vo', p_mandal_id: null, p_status: null, p_completeness: null, p_trust: null,
+      p_search: `Transport VO ${tag}`, p_limit: '10', p_offset: '0',
+    }) as { id: string; parent_id: string }[];
+    expect(vos).toHaveLength(1);
+    expect(vos[0]!.parent_id).toBe(ms.saved_id);
+    // The PD committed (wrote) the record, so the PD cannot verify it; the DPM can.
+    await expect(stack.rpc(pd, 'inst_verify', { p_district_code: district, p_item: 'institution', p_id: vos[0]!.id, p_action: 'verify' }))
+      .rejects.toMatchObject({ code: '42501' });
+    expect(await stack.rpc(dpm, 'inst_verify', { p_district_code: district, p_item: 'institution', p_id: vos[0]!.id, p_action: 'verify' }))
+      .toBe('verified');
+    const pd2 = await signIn('pd2', false);
+    expect(await stack.rpc(pd2, 'inst_get', { p_district_code: district, p_id: vos[0]!.id })).toBeNull();
+    expect(await stack.rpc(pd2, 'exchange_batches', { p_district_code: district, p_id: null })).toEqual([]);
   });
 });

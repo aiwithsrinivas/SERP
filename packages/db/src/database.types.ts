@@ -897,9 +897,97 @@ export type Database = {
         Args: { "p_district_code": string };
         Returns: unknown[];
       };
+      "exchange_batches": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "exchange_commit": {
+        Args: { "p_district_code": string; "p_batch_id": string };
+        Returns: Json;
+      };
+      "exchange_decide": {
+        Args: { "p_district_code": string; "p_batch_id": string; "p_row_id": string; "p_decision": string };
+        Returns: number;
+      };
+      "exchange_discard": {
+        Args: { "p_district_code": string; "p_batch_id": string };
+        Returns: string;
+      };
+      "exchange_map": {
+        Args: { "p_district_code": string; "p_batch_id": string; "p_mapping": string };
+        Returns: Json;
+      };
+      "exchange_overview": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "exchange_rollback": {
+        Args: { "p_district_code": string; "p_batch_id": string; "p_reason": string };
+        Returns: Json;
+      };
+      "exchange_rows": {
+        Args: { "p_district_code": string; "p_batch_id": string; "p_action": string; "p_limit": number; "p_offset": number };
+        Returns: unknown[];
+      };
+      "exchange_sources": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
+      };
+      "exchange_templates": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "exchange_upload": {
+        Args: { "p_district_code": string; "p_template_code": string; "p_external_system": string; "p_file_name": string; "p_file_kind": string; "p_file_sha256": string; "p_file_bytes": number; "p_sheet_name": string; "p_headers": string; "p_rows": string };
+        Returns: string;
+      };
       "geo_unit": {
         Args: { "p_district_code": string; "p_id": string };
         Returns: unknown[];
+      };
+      "inst_get": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: Json;
+      };
+      "inst_history": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "inst_links": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "inst_list": {
+        Args: { "p_district_code": string; "p_type_code": string; "p_mandal_id": string; "p_status": string; "p_completeness": string; "p_trust": string; "p_search": string; "p_limit": number; "p_offset": number };
+        Returns: unknown[];
+      };
+      "inst_overview": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "inst_parent_options": {
+        Args: { "p_district_code": string; "p_type_code": string; "p_geo_unit_id": string; "p_search": string };
+        Returns: unknown[];
+      };
+      "inst_registrations": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "inst_save": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_type_code": string; "p_geo_unit_id": string; "p_official_code": string; "p_name_en": string; "p_name_te": string; "p_formed_on": string; "p_status": string; "p_parent_id": string; "p_details": string };
+        Returns: unknown[];
+      };
+      "inst_save_registration": {
+        Args: { "p_district_code": string; "p_institution_id": string; "p_id": string; "p_row_version": number; "p_registration_type": string; "p_authority": string; "p_number": string; "p_registered_on": string; "p_valid_until": string; "p_compliance_status": string; "p_note": string; "p_remove": boolean };
+        Returns: string;
+      };
+      "inst_types": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
+      };
+      "inst_verify": {
+        Args: { "p_district_code": string; "p_item": string; "p_id": string; "p_action": string };
+        Returns: string;
       };
       "invitation_preview": {
         Args: { "p_token_hash": string };

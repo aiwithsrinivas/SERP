@@ -13,14 +13,16 @@
         "geo.unit.read", "geo.unit.create", "geo.unit.update",
         "iam.user.read", "iam.user.invite", "iam.user.update", "iam.assignment.read", "iam.assignment.manage", "iam.role.manage",
         "audit.event.read",
-        "content.page.read", "content.page.approve", "content.publish", "analytics.figure.read", "analytics.figure.publish"
+        "content.page.read", "content.page.approve", "content.publish", "analytics.figure.read", "analytics.figure.publish",
+        "inst.institution.read", "exchange.import.read", "exchange.import.run", "exchange.import.commit"
       ]
     },
     {
       "key": "project_director", "name_en": "Project Director", "level": 80, "idle_timeout_minutes": 30,
       "permissions": [
         "core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read", "audit.event.read",
-        "content.page.read", "content.page.approve", "analytics.figure.read"
+        "content.page.read", "content.page.approve", "analytics.figure.read",
+        "inst.institution.read", "inst.institution.verify", "exchange.import.read", "exchange.import.commit"
       ]
     },
     {
@@ -30,35 +32,40 @@
         "geo.unit.read", "geo.unit.update",
         "iam.user.read", "iam.user.invite", "iam.user.update", "iam.assignment.read", "iam.assignment.manage", "iam.role.manage",
         "audit.event.read",
-        "content.page.read", "content.page.create", "content.page.update", "content.publish", "analytics.figure.read", "analytics.figure.publish"
+        "content.page.read", "content.page.create", "content.page.update", "content.publish", "analytics.figure.read", "analytics.figure.publish",
+        "inst.institution.read", "inst.institution.create", "inst.institution.update", "exchange.import.read", "exchange.import.run", "exchange.import.commit"
       ]
     },
     {
       "key": "dpm", "name_en": "District Project Manager", "level": 60,
       "permissions": [
         "core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read",
-        "content.page.read", "content.page.create", "content.page.update", "analytics.figure.read"
+        "content.page.read", "content.page.create", "content.page.update", "analytics.figure.read",
+        "inst.institution.read", "inst.institution.create", "inst.institution.update", "inst.institution.verify", "exchange.import.read", "exchange.import.run"
       ]
     },
     {
       "key": "module_admin", "name_en": "Module Admin", "level": 55,
       "permissions": [
         "core.district.read", "geo.unit.read",
-        "content.page.read", "content.page.create", "content.page.update", "analytics.figure.read"
+        "content.page.read", "content.page.create", "content.page.update", "analytics.figure.read",
+        "inst.institution.read", "inst.institution.create", "inst.institution.update", "exchange.import.read", "exchange.import.run"
       ]
     },
     {
       "key": "apm", "name_en": "Assistant Project Manager", "level": 50,
       "permissions": [
         "core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read",
-        "content.page.read", "content.page.create", "analytics.figure.read"
+        "content.page.read", "content.page.create", "analytics.figure.read",
+        "inst.institution.read", "inst.institution.create", "inst.institution.update", "inst.institution.verify"
       ]
     },
     {
       "key": "district_coordinator", "name_en": "District Coordinator", "level": 50,
       "permissions": [
         "core.district.read", "geo.unit.read",
-        "content.page.read", "content.page.create", "analytics.figure.read"
+        "content.page.read", "content.page.create", "analytics.figure.read",
+        "inst.institution.read", "inst.institution.create", "inst.institution.update"
       ]
     },
     {
@@ -72,14 +79,16 @@
       "key": "ifc_anchor", "name_en": "IFC Anchor Person", "level": 30,
       "permissions": [
         "core.district.read", "geo.unit.read",
-        "content.page.read", "content.page.create"
+        "content.page.read", "content.page.create",
+        "inst.institution.read"
       ]
     },
     {
       "key": "crp", "name_en": "Community Resource Person", "level": 20,
       "permissions": [
         "core.district.read", "geo.unit.read",
-        "content.page.read", "content.page.create"
+        "content.page.read", "content.page.create",
+        "inst.institution.read", "inst.institution.create", "inst.institution.update"
       ]
     },
     {
