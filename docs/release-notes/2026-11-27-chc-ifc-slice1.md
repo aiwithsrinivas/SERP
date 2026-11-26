@@ -47,14 +47,20 @@
   `portalRpc`, Zod result schemas, quarter helpers); types regenerated.
 - New module packages `@serp/module-chc` and `@serp/module-ifc` (icons `tractor` and `sprout` added to the SDK and the
   portal icon set).
-- `apps/portal`: routes `src/app/(app)/d/[district]/chc/**` and `ifc/**`, actions `src/app/actions/{chc,ifc,agri-places}.ts`,
+- `apps/portal`: routes `src/app/(app)/d/[district]/chc/**` and `ifc/**`, actions `src/app/actions/{chc,ifc}.ts`, the village lookup for the place pickers as a GET route handler `src/app/(app)/d/[district]/places/route.ts` (not a server action, so a slow lookup never queues with a save; geo RLS decides),
   data access `src/server/{chc,ifc,agri-places}.ts`, components `src/components/agri/*`, Zod `src/lib/agri-forms.ts`, view
   rules `src/lib/agri-view.ts`, CSS for KPI tiles and meters in `globals.css`.
 - `tools/rls-lint`: `chc` and `ifc` added to the linted schemas.
 
 ## Results (this machine)
 
-RESULTS_PLACEHOLDER
+- `pnpm verify`: exit 0 (typecheck 17/17; lint + literal scan PASS; 218 unit tests in 11 packages, portal 48 of them; seed and
+  types check ok; pgTAP Files=16, Tests=995, Passed=995, of which `150_chc` 114 and `151_ifc` 80; rls-lint 0 violations over 35
+  tables incl. 11 new; both builds; bundle-scan PASS; public-web JS budget PASS).
+- Portal e2e (`E2E_PORTAL_PORT=3121 E2E_PUBLIC_PORT=3122`, `apps/portal` `pnpm e2e`): 36 passed (7 new in
+  `e2e/chc-ifc.spec.ts`: CHC registers + verify + reset, APM / District Admin / other-district scope, IFC plan +
+  achievements + LSC, and axe on 27 screens × desktop/phone × en/te). The public-web e2e was not rerun (no public-web change).
+- Screenshots: `.local/portal-shots/chc-ifc/` (27 screens × desktop/phone × en/te = 108 files, local only).
 
 ## Not verified / not built (next)
 

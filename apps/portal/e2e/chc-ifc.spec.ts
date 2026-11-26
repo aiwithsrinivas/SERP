@@ -58,6 +58,7 @@ async function registerCentre(page: Page, d: string, name: string, mandal: strin
   await bi(page, C.centre.fields.name, 'English').fill(name);
   await bi(page, C.centre.fields.name, 'Telugu').fill('పరీక్ష కేంద్రం');
   await byLabel(page, C.centre.fields.mandal).selectOption({ label: mandal });
+  await expect(page.getByText(C.shared.place.loading)).toHaveCount(0); // villages of that mandal loaded
   await byLabel(page, C.centre.fields.managedBy).selectOption('fpo');
   await byLabel(page, C.centre.fields.openedOn).fill(daysAgo(300));
   await byLabel(page, C.centre.fields.committeeSize).fill('7');
@@ -205,11 +206,13 @@ test('APM works in their own mandal only; District Admin reads; another district
   await expect(da.page.getByRole('button', { name: /^Verify/ })).toHaveCount(0);
   expect((await da.page.goto(`${da.d}/chc/centres/new`))?.status()).toBe(403);
 
-  // A user of one pilot opening the other pilot's CHC / IFC sections: access denied.
-  const pd2 = await as(browser, 'pd2');
-  expect((await pd2.page.goto(`${dpm.d}/chc`))?.status()).toBe(403);
-  expect((await pd2.page.goto(`${dpm.d}/ifc/clusters`))?.status()).toBe(403);
-  await expect(pd2.page.getByRole('heading', { name: en.common.accessDeniedTitle })).toBeVisible();
+  // Users of one pilot opening the other pilot's CHC / IFC sections: access denied. (pd2 itself is not signed in here:
+  // auth.spec may have turned on two-step verification for that demo user.)
+  const other = users().pd2!.districtCode!;
+  expect((await dpm.page.goto(`/d/${other}/chc`))?.status()).toBe(403);
+  expect((await apm.page.goto(`/d/${other}/ifc/clusters`))?.status()).toBe(403);
+  expect((await da.page.goto(`/d/${other}/chc/centres`))?.status()).toBe(403);
+  await expect(da.page.getByRole('heading', { name: en.common.accessDeniedTitle })).toBeVisible();
 });
 
 test('DPM keeps a cluster\'s plan, achievements and LSC; the PD verifies; APM records in own mandal', async ({ browser }) => {

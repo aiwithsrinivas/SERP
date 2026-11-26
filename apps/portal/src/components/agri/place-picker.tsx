@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { loadVillagesAction } from '@/app/actions/agri-places';
 
 export interface PlaceOption {
   id: string;
@@ -21,12 +20,28 @@ export function PlacePicker({ district, mandals, mandalId, villageId, villages, 
   const [mandal, setMandal] = useState(mandalId ?? '');
   const [list, setList] = useState<PlaceOption[]>(villages);
   const [village, setVillage] = useState(villageId ?? '');
-  const [loading, start] = useTransition();
+  const [loading, setLoading] = useState(false);
+  const latest = useRef('');
+  // A plain GET (route handler), not a server action: it never queues behind or in front of the form's save.
   const change = (next: string) => {
     setMandal(next);
     setVillage('');
     setList([]);
-    if (next) start(async () => setList(await loadVillagesAction(district, next)));
+    latest.current = next;
+    if (!next) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    fetch(`/d/${encodeURIComponent(district)}/places?mandal=${encodeURIComponent(next)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? (r.json() as Promise<PlaceOption[]>) : []))
+      .catch(() => [] as PlaceOption[])
+      .then((rows) => {
+        if (latest.current === next) {
+          setList(rows);
+          setLoading(false);
+        }
+      });
   };
   return (
     <div className="grid gap-4 sm:grid-cols-2">
