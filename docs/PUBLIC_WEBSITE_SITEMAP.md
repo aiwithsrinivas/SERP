@@ -51,7 +51,7 @@ Inner pages have **no KPI tiles, progress bars or status counts**; this is check
 - **Never:** cart, online payment, ratings or reviews, stock counts, or member names. Listings appear only with the producer group's consent and district approval. The prototype stores only the enquirer's initial and quantity, and the PD gets a "New product enquiry" notification.
 
 **For buyers (ADR-19, DISTRICT_PROJECTS_AND_SERVICES §2.10):**
-- **Entry points:** a distinct **"For buyers"** link in the Government of AP strip on **every page** (like a staff-login link, but there is no login behind it; marked as the current page on the hub), a call-to-action band on the home page, and *Livelihoods → Buy and hire*. Mega menus still open on hover.
+- **Entry points:** a highlighted **"For buyers"** button at the end of the main menu bar (and beside *Menu* on phones) on **every page**, marked as the current page on the hub (moved from the Government of AP strip on 26-Nov-2026 at the owner’s request, so buyers see it clearly), a call-to-action band on the home page, and *Livelihoods → Buy and hire*. Mega menus still open on hover.
 - **Identity hidden until a match:** no producer name, mandal, village or producer count on the hub, lot pages, old source routes or product pages (checked automatically in the prototype tests against every LGD mandal and village and every registry name). The location is the district only; the level is a per-district setting (`mkt.buyer.reveal_level`, default `district`, or `state`).
 - **Quantity rule:** expected lots show a **range in tonnes** ("120–180 t expected"); stock in hand shows **exact tonnes** ("In stock now: 12 t").
 - **Plain words:** seasons are written out ("January to March, from Jan 2027"); the calendar uses month abbreviations with full names for screen readers. A crop named in the district's SERP letter carries a *SERP letter* mark; everything else is *Sample* until confirmed.
@@ -86,14 +86,14 @@ Inner pages have **no KPI tiles, progress bars or status counts**; this is check
 - **Documents:** reports & documents show an honest empty state until approved documents are published.
 
 **On phones (≤ 760 px):**
-- **Top strip:** Government of AP · language · **For buyers** · helpline 1902 (text size moves into the browser's own zoom).
+- **Top strip:** Government of AP · language · helpline 1902 (text size moves into the browser's own zoom).
 - **Header:** emblem + DRDA name; the SERP logo shrinks to an icon on the right.
-- **Sticky bar:** *Menu* (`aria-expanded`, Esc closes it and returns focus) · *Am I eligible?* · search. The menu is one list; items with sub-menus open in place with a chevron.
+- **Sticky bar:** *Menu* (`aria-expanded`, Esc closes it and returns focus) · **For buyers** · search. The menu is one list; items with sub-menus open in place with a chevron.
 - **Journey:** the terraces become a vertical trail of six small terraces; the step panel opens under the chosen step.
 - **Elsewhere:** task tiles become 2 columns; cards and forms stack; the footer becomes two columns.
 - **No chat widget or trackers** are drawn by default (the optional contact widget stays off unless the district switches it on).
 
-**Primary navigation (8 items):** *Home* · *About ▾* · *Schemes ▾* · *Start a Business ▾* · *Livelihoods ▾* · *Projects* · *Updates ▾* · *Contact*, plus an *Am I eligible?* button. Items with ▾ open a mega menu on hover, on keyboard focus (caret button, Esc closes) or on tap: each link has a tinted icon tile and a one-line description. *Schemes* is a wide menu: *By who you are* (from the audience list) + *All schemes*, *By what you need* (from the scheme categories), and a dark *Not sure which scheme is for you? → Am I eligible?* card. Menus are generated from configuration and the district's data, not written per district.
+**Primary navigation (8 items):** *Home* · *About ▾* · *Schemes ▾* · *Start a Business ▾* · *Livelihoods ▾* · *Projects* · *Updates ▾* · *Contact*, plus a highlighted **For buyers** button (26-Nov-2026; *Am I eligible?* stays in the hero, the task tiles, the *Schemes* menu card and the footer). Items with ▾ open a mega menu on hover, on keyboard focus (caret button, Esc closes) or on tap: each link has a tinted icon tile and a one-line description. *Schemes* is a wide menu: *By who you are* (from the audience list) + *All schemes*, *By what you need* (from the scheme categories), and a dark *Not sure which scheme is for you? → Am I eligible?* card. Menus are generated from configuration and the district's data, not written per district.
 
 **Optional pages, off by default.** A district can switch these on in *Site design*; they keep the same simple template:
 

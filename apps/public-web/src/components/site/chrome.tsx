@@ -134,11 +134,6 @@ export async function SiteShell({ ctx, page, children }: { ctx: SiteContext; pag
                 <a href={sitePath(ctx.base, 'en', page)} lang="en" hrefLang="en" aria-current={te ? undefined : 'true'} className="pd-lang">English</a>
               </div>
             </li>
-            <li>
-              <a className="buyer-link" href={L('for-buyers')} aria-current={page === 'for-buyers' ? 'page' : undefined}>
-                <Icon name="package" size={16} /><span>{c.t('forBuyers')}</span>
-              </a>
-            </li>
             {tel ? (
               <li><a className="helpline" href={`tel:${tel}`}><Icon name="phone" size={16} /><span className="hide-sm">{c.t('helpline')}</span><strong>{tel}</strong></a></li>
             ) : null}
@@ -173,7 +168,7 @@ export async function SiteShell({ ctx, page, children }: { ctx: SiteContext; pag
           <button className="m-btn m-menu" type="button" aria-expanded="false" aria-controls="site-nav" data-pd-menu="">
             <Icon name="menu" size={20} /><span>{c.t('menu')}</span>
           </button>
-          <a className="m-btn" href={L('schemes', 'ps-finder')}><Icon name="checkCircle" size={18} /><span>{c.t('eligible')}</span></a>
+          <a className="m-btn" href={L('for-buyers')} aria-current={page === 'for-buyers' ? 'page' : undefined}><Icon name="package" size={18} /><span>{c.t('forBuyers')}</span></a>
         </div>
       </div>
       <nav className="site-nav" id="site-nav" aria-label={c.t('mainNav')}>
@@ -219,7 +214,7 @@ export async function SiteShell({ ctx, page, children }: { ctx: SiteContext; pag
               );
             })}
           </ul>
-          <a className="nav-cta" href={L('schemes', 'ps-finder')}><Icon name="checkCircle" size={18} />{c.t('eligible')}</a>
+          <a className="nav-cta" href={L('for-buyers')} aria-current={page === 'for-buyers' ? 'page' : undefined}><Icon name="package" size={18} />{c.t('forBuyers')}</a>
         </div>
       </nav>
 

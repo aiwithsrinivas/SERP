@@ -68,3 +68,10 @@ See the root `README.md` "Results of the last local run" for the exact commands 
   high-contrast modes, the publish → revalidate hook (OPEN_DECISIONS #51), Storybook stories.
 - Telugu text is a working translation pending native-speaker review (OPEN_DECISIONS #53).
 - New open decisions: #46–#53.
+
+## Update 26-Nov-2026: "For buyers" in the menu bar
+
+- At the owner's request, **For buyers** is now a highlighted (gold) button at the end of the main menu bar on every
+  page, and beside *Menu* on phones, in place of *Am I eligible?*. It was a small link in the Government of AP strip.
+- *Am I eligible?* is still on the home hero (*Find a scheme for me*), the task tiles, the *Schemes* menu card and the
+  footer. PUBLIC_WEBSITE_SITEMAP §4–5 and ADR-19 are updated.
