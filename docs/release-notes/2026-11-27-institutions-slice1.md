@@ -57,6 +57,10 @@
   147 assertions, 141 with 149); rls-lint 0 violations on 34 tables; both builds; bundle-scan PASS; public-web JS budget PASS).
 - `playwright test e2e/institutions.spec.ts` (ports 3111/3112): 6 passed (two role flows; axe on 18 screens × desktop/phone
   × en/te).
+- Whole portal suite (`playwright test`, ports 3111/3112, machine shared with two other builds): 35 tests; across the
+  runs every test passed, but no single full run was clean: timing failures under load (a dev-server recompile aborting a
+  navigation, TOTP sign-ins stalling on `/mfa`) hit `access.spec.ts` and the institutions APM test; the affected files
+  then passed in isolation (`access.spec.ts` 4/4; `access` + `institutions` 9/10 then 4/4).
 - Screenshots: `.local/portal-shots/institutions/` (18 screens × desktop/phone × en/te = 72 files, local only).
 
 ## Not verified / not built (next)
