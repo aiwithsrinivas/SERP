@@ -46,6 +46,14 @@
     { "code": "ifc.cluster.read", "module_key": "ifc", "action": "read", "description": "See Integrated Farming Clusters, their areas, action plan, achievements, LSC and LSC service log within your scope (DATABASE_DESIGN §14.5.1)." },
     { "code": "ifc.cluster.create", "module_key": "ifc", "action": "create", "description": "Register a new IFC cluster within your scope." },
     { "code": "ifc.cluster.update", "module_key": "ifc", "action": "update", "description": "Change a cluster and keep its registers: areas, action plan, achievements, LSC and service log (add, correct, remove with a reason)." },
-    { "code": "ifc.cluster.verify", "module_key": "ifc", "action": "verify", "description": "Verify IFC entries entered by someone else (trust ladder reported -> verified, ADR-08)." }
+    { "code": "ifc.cluster.verify", "module_key": "ifc", "action": "verify", "description": "Verify IFC entries entered by someone else (trust ladder reported -> verified, ADR-08)." },
+    { "code": "proj.project.read", "module_key": "projects", "action": "read", "description": "See the district's projects within your scope (district-wide projects too): legs, milestones, timeline, assignments and links (DATABASE_DESIGN §14.1.2)." },
+    { "code": "proj.project.create", "module_key": "projects", "action": "create", "description": "Create a project from a published project-type template within your scope." },
+    { "code": "proj.project.update", "module_key": "projects", "action": "update", "description": "Change a project's details, assignments, links and milestone delay reasons. Stages move only through events." },
+    { "code": "proj.unit.read", "module_key": "projects", "action": "read", "description": "See the units of projects (sites, facilities, assets, individual enterprises) located within your scope, and the women-entrepreneur pipeline." },
+    { "code": "proj.unit.create", "module_key": "projects", "action": "create", "description": "Add a unit (e.g. an entrepreneur's enterprise) to a project within your scope." },
+    { "code": "proj.unit.update", "module_key": "projects", "action": "update", "description": "Change a unit's details and links and its milestone delay reasons within your scope." },
+    { "code": "proj.event.create", "module_key": "projects", "action": "create", "description": "Record a tracking event (status change, progress update, issue, handover) for a project or unit within your scope. Without proj.event.review it waits for review." },
+    { "code": "proj.event.review", "module_key": "projects", "action": "verify", "description": "Accept or return pending tracking events within your scope (never your own); your own events are accepted automatically." }
   ]
 }

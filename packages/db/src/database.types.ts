@@ -1157,6 +1157,86 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
+      "proj_add_link": {
+        Args: { "p_district_code": string; "p_project_id": string; "p_unit_id": string; "p_object_type": string; "p_object_id": string; "p_role": string; "p_members_covered": number; "p_note": string };
+        Returns: string[];
+      };
+      "proj_assignments": {
+        Args: { "p_district_code": string; "p_project_id": string };
+        Returns: unknown[];
+      };
+      "proj_end_link": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: boolean;
+      };
+      "proj_events": {
+        Args: { "p_district_code": string; "p_project_id": string; "p_unit_id": string };
+        Returns: unknown[];
+      };
+      "proj_legs": {
+        Args: { "p_district_code": string; "p_project_id": string };
+        Returns: unknown[];
+      };
+      "proj_links": {
+        Args: { "p_district_code": string; "p_project_id": string; "p_unit_id": string };
+        Returns: unknown[];
+      };
+      "proj_milestones": {
+        Args: { "p_district_code": string; "p_project_id": string; "p_unit_id": string };
+        Returns: unknown[];
+      };
+      "proj_overview": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "proj_pipeline": {
+        Args: { "p_district_code": string; "p_type_code": string; "p_mandal_id": string };
+        Returns: Json;
+      };
+      "proj_projects": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "proj_record_event": {
+        Args: { "p_district_code": string; "p_project_id": string; "p_unit_id": string; "p_leg_id": string; "p_kind": string; "p_to_stage": string; "p_occurred_on": string; "p_note": string; "p_reason_code": string; "p_quantities": Json; "p_to_leg_id": string; "p_client_uuid": string };
+        Returns: unknown[];
+      };
+      "proj_review_event": {
+        Args: { "p_district_code": string; "p_id": string; "p_decision": string; "p_note": string };
+        Returns: string;
+      };
+      "proj_review_queue": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "proj_save_assignment": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_project_id": string; "p_leg_id": string; "p_unit_id": string; "p_assignee_user_id": string; "p_role": string; "p_valid_from": string; "p_valid_to": string; "p_note": string };
+        Returns: string[];
+      };
+      "proj_save_project": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_project_type_id": string; "p_programme_id": string; "p_name_en": string; "p_name_te": string; "p_geo_unit_id": string; "p_description": string; "p_source_reference": string; "p_sanctioned_on": string; "p_start_date": string; "p_sanctioned_amount": number; "p_details": Json; "p_owner_user_id": string };
+        Returns: string[];
+      };
+      "proj_save_unit": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_project_id": string; "p_unit_kind": string; "p_label": string; "p_geo_unit_id": string; "p_sector_code": string; "p_activity_en": string; "p_activity_te": string; "p_is_new_enterprise": boolean; "p_investment_amount": number; "p_credit_amount": number; "p_credit_programme_id": string; "p_start_date": string; "p_shg_institution_id": string };
+        Returns: string[];
+      };
+      "proj_set_delay_reason": {
+        Args: { "p_district_code": string; "p_milestone_id": string; "p_reason_code": string; "p_note": string };
+        Returns: boolean;
+      };
+      "proj_types": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "proj_units": {
+        Args: { "p_district_code": string; "p_project_id": string; "p_id": string; "p_type_code": string };
+        Returns: unknown[];
+      };
+      "proj_vocab": {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       "revoke_invitation": {
         Args: { "p_invitation_id": string };
         Returns: boolean;
