@@ -46,6 +46,12 @@
     { "code": "ifc.cluster.read", "module_key": "ifc", "action": "read", "description": "See Integrated Farming Clusters, their areas, action plan, achievements, LSC and LSC service log within your scope (DATABASE_DESIGN §14.5.1)." },
     { "code": "ifc.cluster.create", "module_key": "ifc", "action": "create", "description": "Register a new IFC cluster within your scope." },
     { "code": "ifc.cluster.update", "module_key": "ifc", "action": "update", "description": "Change a cluster and keep its registers: areas, action plan, achievements, LSC and service log (add, correct, remove with a reason)." },
-    { "code": "ifc.cluster.verify", "module_key": "ifc", "action": "verify", "description": "Verify IFC entries entered by someone else (trust ladder reported -> verified, ADR-08)." }
+    { "code": "ifc.cluster.verify", "module_key": "ifc", "action": "verify", "description": "Verify IFC entries entered by someone else (trust ladder reported -> verified, ADR-08)." },
+    { "code": "proj.programme.read", "module_key": "schemes", "action": "read", "description": "See the scheme catalogue (state master) and which schemes the district runs, with their stages and district settings." },
+    { "code": "proj.programme.manage", "module_key": "schemes", "action": "admin", "description": "Add or change schemes in the state catalogue (CORE_FOUNDATION §12). Delegable (programme.catalogue.manage): needs a delegation allow; the Super Admin always may." },
+    { "code": "proj.programme_district.manage", "module_key": "schemes", "action": "admin", "description": "Enable or disable a scheme for the district and set its local labels. Delegable (programme.enable): needs a delegation allow." },
+    { "code": "proj.target.read", "module_key": "schemes", "action": "read", "description": "See scheme targets of the district and of your own mandal, with achievement from figures or units (never typed)." },
+    { "code": "proj.target.set", "module_key": "schemes", "action": "update", "description": "Set or change a scheme target for the district or a mandal, with its source (never pre-filled). Delegable (target.set): needs a delegation allow." },
+    { "code": "proj.target.verify", "module_key": "schemes", "action": "verify", "description": "Verify a reported target (reported -> verified). Never a target you set or last changed (separation of duties)." }
   ]
 }

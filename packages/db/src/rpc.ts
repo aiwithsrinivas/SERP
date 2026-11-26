@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { dashboardRpc } from './dashboard';
 import { chcRpc } from './chc';
 import { ifcRpc } from './ifc';
+import { schemesRpc } from './schemes';
 
 /**
  * The portal's data contract (ADR-22): the SQL functions in schema `portal` (migration
@@ -121,6 +122,8 @@ export const portalRpc = {
   // CHC and IFC slice 1 (migration 20261127200100_portal_chc_ifc_rpc.sql; DATABASE_DESIGN §14.4.1, §14.5.1).
   ...chcRpc,
   ...ifcRpc,
+  // Scheme catalogue and targets slice 1 (migration 20261128200100_portal_schemes_rpc.sql; DATABASE_DESIGN §14.1.3).
+  ...schemesRpc,
 } as const;
 
 export type PortalRpcName = keyof typeof portalRpc;

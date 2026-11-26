@@ -125,9 +125,9 @@ select throws_ok($$insert into core.district_modules (district_id, module_key) v
 
 -- ===== core.delegation_policies ===============================================================
 select tests.authenticate_as('state');
-select is((select count(*) from core.delegation_policies where district_id is null), 7::bigint, 'State Admin: reads the all-district delegation rows');
+select is((select count(*) from core.delegation_policies where district_id is null and capability in ('district.create', 'module.enable', 'user.manage', 'role.create')), 7::bigint, 'State Admin: reads the all-district delegation rows (foundation capabilities)');
 select tests.authenticate_as('da_a');
-select is((select count(*) from core.delegation_policies), 8::bigint, 'DA A: reads all-district rows + A''s exception');
+select is((select count(*) from core.delegation_policies where capability in ('district.create', 'module.enable', 'user.manage', 'role.create')), 8::bigint, 'DA A: reads all-district rows + A''s exception (foundation capabilities)');
 select tests.authenticate_as('da_b');
 select is((select count(*) from core.delegation_policies where district_id = tests.id('A')), 0::bigint, 'DA B: a district exception does not leak to another district');
 select tests.authenticate_as('pd_a');

@@ -16,7 +16,8 @@
         "content.page.read", "content.page.approve", "content.publish", "analytics.figure.read", "analytics.figure.publish",
         "inst.institution.read", "exchange.import.read", "exchange.import.run", "exchange.import.commit",
         "dashboard.district.view", "proj.aggregate.read", "proj.aggregate.create", "proj.aggregate.verify",
-        "chc.centre.read", "ifc.cluster.read"
+        "chc.centre.read", "ifc.cluster.read",
+        "proj.programme.read", "proj.programme.manage", "proj.programme_district.manage", "proj.target.read", "proj.target.set", "proj.target.verify"
       ]
     },
     {
@@ -26,7 +27,8 @@
         "content.page.read", "content.page.approve", "analytics.figure.read",
         "inst.institution.read", "inst.institution.verify", "exchange.import.read", "exchange.import.commit",
         "dashboard.district.view", "proj.aggregate.read", "proj.aggregate.verify",
-        "chc.centre.read", "chc.centre.verify", "ifc.cluster.read", "ifc.cluster.verify"
+        "chc.centre.read", "chc.centre.verify", "ifc.cluster.read", "ifc.cluster.verify",
+        "proj.programme.read", "proj.target.read", "proj.target.verify"
       ]
     },
     {
@@ -39,7 +41,8 @@
         "content.page.read", "content.page.create", "content.page.update", "content.publish", "analytics.figure.read", "analytics.figure.publish",
         "inst.institution.read", "inst.institution.create", "inst.institution.update", "exchange.import.read", "exchange.import.run", "exchange.import.commit",
         "proj.aggregate.read", "proj.aggregate.create",
-        "chc.centre.read", "ifc.cluster.read"
+        "chc.centre.read", "ifc.cluster.read",
+        "proj.programme.read", "proj.programme_district.manage", "proj.target.read", "proj.target.set"
       ]
     },
     {
@@ -49,7 +52,8 @@
         "content.page.read", "content.page.create", "content.page.update", "analytics.figure.read",
         "inst.institution.read", "inst.institution.create", "inst.institution.update", "inst.institution.verify", "exchange.import.read", "exchange.import.run",
         "proj.aggregate.read", "proj.aggregate.create", "proj.aggregate.verify",
-        "chc.centre.read", "chc.centre.create", "chc.centre.update", "chc.centre.verify", "ifc.cluster.read", "ifc.cluster.create", "ifc.cluster.update", "ifc.cluster.verify"
+        "chc.centre.read", "chc.centre.create", "chc.centre.update", "chc.centre.verify", "ifc.cluster.read", "ifc.cluster.create", "ifc.cluster.update", "ifc.cluster.verify",
+        "proj.programme.read", "proj.target.read", "proj.target.set", "proj.target.verify"
       ]
     },
     {
@@ -59,7 +63,8 @@
         "content.page.read", "content.page.create", "content.page.update", "analytics.figure.read",
         "inst.institution.read", "inst.institution.create", "inst.institution.update", "exchange.import.read", "exchange.import.run",
         "proj.aggregate.read", "proj.aggregate.create", "proj.aggregate.verify",
-        "chc.centre.read", "chc.centre.create", "chc.centre.update", "chc.centre.verify", "ifc.cluster.read", "ifc.cluster.create", "ifc.cluster.update", "ifc.cluster.verify"
+        "chc.centre.read", "chc.centre.create", "chc.centre.update", "chc.centre.verify", "ifc.cluster.read", "ifc.cluster.create", "ifc.cluster.update", "ifc.cluster.verify",
+        "proj.programme.read", "proj.target.read", "proj.target.set", "proj.target.verify"
       ]
     },
     {
@@ -69,7 +74,8 @@
         "content.page.read", "content.page.create", "analytics.figure.read",
         "inst.institution.read", "inst.institution.create", "inst.institution.update", "inst.institution.verify",
         "proj.aggregate.read",
-        "chc.centre.read", "chc.centre.update", "chc.centre.verify", "ifc.cluster.read", "ifc.cluster.update", "ifc.cluster.verify"
+        "chc.centre.read", "chc.centre.update", "chc.centre.verify", "ifc.cluster.read", "ifc.cluster.update", "ifc.cluster.verify",
+        "proj.programme.read", "proj.target.read"
       ]
     },
     {
@@ -79,7 +85,8 @@
         "content.page.read", "content.page.create", "analytics.figure.read",
         "inst.institution.read", "inst.institution.create", "inst.institution.update",
         "proj.aggregate.read",
-        "chc.centre.read", "chc.centre.update", "ifc.cluster.read", "ifc.cluster.update"
+        "chc.centre.read", "chc.centre.update", "ifc.cluster.read", "ifc.cluster.update",
+        "proj.programme.read", "proj.target.read"
       ]
     },
     {
@@ -95,7 +102,8 @@
         "core.district.read", "geo.unit.read",
         "content.page.read", "content.page.create",
         "inst.institution.read",
-        "chc.centre.read", "chc.centre.create", "chc.centre.update", "ifc.cluster.read", "ifc.cluster.create", "ifc.cluster.update"
+        "chc.centre.read", "chc.centre.create", "chc.centre.update", "ifc.cluster.read", "ifc.cluster.create", "ifc.cluster.update",
+        "proj.programme.read", "proj.target.read"
       ]
     },
     {
@@ -104,7 +112,8 @@
         "core.district.read", "geo.unit.read",
         "content.page.read", "content.page.create",
         "inst.institution.read", "inst.institution.create", "inst.institution.update",
-        "chc.centre.read", "ifc.cluster.read"
+        "chc.centre.read", "ifc.cluster.read",
+        "proj.programme.read", "proj.target.read"
       ]
     },
     {

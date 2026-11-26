@@ -2158,5 +2158,280 @@
         "market_linkage": "Market linkage"
       }
     }
+  },
+  "schemes": {
+    "nav": {
+      "catalogue": "Schemes",
+      "state": "Scheme catalogue (state)"
+    },
+    "notSupplied": "Not supplied by SERP yet",
+    "nameTbc": "Full name to be confirmed with SERP",
+    "run": {
+      "enabled": "Runs in this district",
+      "disabled": "Disabled here",
+      "none": "Not run here"
+    },
+    "beneficiary": {
+      "member": "SHG members",
+      "shg": "Self Help Groups",
+      "vo": "Village Organisations",
+      "fpo": "FPOs",
+      "enterprise": "Enterprises",
+      "farmer": "Farmers",
+      "household": "Households"
+    },
+    "sources": {
+      "units": "Project units"
+    },
+    "period": {
+      "year": "Financial year {fy}",
+      "quarter": "{fy} · Q{q} ({months})",
+      "months": {
+        "q1": "Apr–Jun",
+        "q2": "Jul–Sep",
+        "q3": "Oct–Dec",
+        "q4": "Jan–Mar"
+      },
+      "yearNav": "Financial year",
+      "quarterNav": "Quarter",
+      "wholeYear": "Whole year",
+      "q": "Q{q}",
+      "qLong": "Q{q} ({months})"
+    },
+    "place": {
+      "district": "{district} (whole district)",
+      "mandal": "Mandal"
+    },
+    "catalogue": {
+      "title": "Schemes",
+      "intro": "Every scheme of the state catalogue and whether this district runs it. Facts SERP has not supplied yet are marked as such; nothing is guessed.",
+      "stateView": "State catalogue",
+      "summary": "{n, plural, one {# scheme} other {# schemes}} in the catalogue · {enabled} run in {district}",
+      "filters": "Filter schemes",
+      "search": "Search by name",
+      "category": "Category",
+      "allCategories": "All categories",
+      "sector": "Sector",
+      "allSectors": "All sectors",
+      "beneficiary": "Who it reaches",
+      "allBeneficiaries": "Everyone",
+      "run": "In this district",
+      "runOptions": {
+        "all": "All schemes",
+        "enabled": "Run in {district}",
+        "not_enabled": "Not run in {district}"
+      },
+      "apply": "Apply",
+      "reset": "Clear filters",
+      "listTitle": "Schemes",
+      "count": "{n, plural, one {# scheme} other {# schemes}}",
+      "emptyAll": "The scheme catalogue is empty.",
+      "empty": "No scheme matches these filters.",
+      "columns": {
+        "scheme": "Scheme",
+        "category": "Category",
+        "sector": "Sector",
+        "beneficiary": "Who it reaches",
+        "district": "This district",
+        "targets": "Targets"
+      },
+      "form": {
+        "code": "Code",
+        "codeHint": "Lower-case words joined by dots, e.g. farm.new_scheme. It can never change.",
+        "category": "Category",
+        "choose": "Choose…",
+        "name": "Name",
+        "nameTeHint": "Only as supplied by SERP.",
+        "fullName": "Full name (English)",
+        "nameConfirmed": "Name confirmed with SERP",
+        "nameConfirmedNo": "No, still to be confirmed",
+        "nameConfirmedYes": "Yes, confirmed",
+        "sector": "Sector",
+        "beneficiary": "Who it reaches",
+        "notSupplied": "Not supplied by SERP yet",
+        "funding": "Funding source (English)",
+        "measure": "Measure",
+        "measureHint": "The figure that gives this scheme's achievement and the unit of its targets.",
+        "noMeasure": "No measure yet",
+        "eligibility": "Eligibility summary",
+        "factsSource": "Source of these facts (English)",
+        "factsSourceHint": "The SERP letter, circular or page and its date. Required when any fact is filled in.",
+        "note": "This is the state master: every district sees the change. Enter only what SERP has supplied; leave the rest empty.",
+        "save": "Save changes",
+        "add": "Add scheme"
+      }
+    },
+    "record": {
+      "title": "Scheme",
+      "back": "All schemes",
+      "stateName": "State name: {name}",
+      "editCatalogue": "Edit in the state catalogue",
+      "facts": "About this scheme",
+      "code": "Code",
+      "fullName": "Full name",
+      "nameNote": "Name",
+      "sector": "Sector",
+      "beneficiary": "Who it reaches",
+      "funding": "Funding source",
+      "eligibility": "Eligibility",
+      "factsSource": "Source of these facts",
+      "measure": "Measure (achievement and target unit)",
+      "noMeasure": "No measure is set yet, so no target can be set.",
+      "stages": "Stages",
+      "countsAsAchievement": "(counts as achievement)",
+      "stagesNote": "The outlined stage counts as achievement."
+    },
+    "district": {
+      "title": "In {district}",
+      "status": "Status",
+      "localName": "Local name",
+      "note": "Reason",
+      "changed": "Last changed",
+      "achievementSource": "Achievement comes from",
+      "sources": {
+        "aggregate": "Aggregate figures (SERP reference or the district's own)",
+        "units": "Project units (counted, never typed)"
+      },
+      "readOnly": "Set by the District Admin or the State Admin.",
+      "statusLabel": "Does the district run this scheme?",
+      "statusOption": {
+        "enabled": "Yes, it runs here",
+        "disabled": "No, not run here"
+      },
+      "localNameHint": "Only if the district uses another name. Leave empty to show the state name.",
+      "noteHint": "For example the letter that starts or stops the scheme in the district.",
+      "save": "Save"
+    },
+    "targets": {
+      "title": "Targets and achievement",
+      "intro": "Targets are set by the DRDA with their source and checked by a second person. Achievement is never typed: it comes from the scheme's figures (or, later, from counted project units), each with its trust level.",
+      "noFigureAccess": "Achievement figures are shown to staff who read the district's figures district-wide.",
+      "set": "Set a target",
+      "enableFirst": "Enable the scheme for the district first.",
+      "caption": "Target and achievement by place, {period}",
+      "columns": {
+        "place": "Place",
+        "target": "Target",
+        "targetTrust": "Target status",
+        "achieved": "Achieved",
+        "progress": "Progress",
+        "source": "Achievement source"
+      },
+      "openTarget": "{value}: target of {place}",
+      "noTarget": "No target",
+      "unitsDiffer": "Different units, not compared",
+      "noAchievement": "No figure for this period",
+      "backToScheme": "Back to the scheme",
+      "new": {
+        "title": "Set a target",
+        "intro": "Step 1: the period and the place. Step 2: the target and where it comes from. Nothing is filled in for you.",
+        "step1": "1. Period and place",
+        "step2": "2. Target",
+        "change": "Change",
+        "year": "Financial year",
+        "quarter": "Quarter",
+        "place": "Place",
+        "choose": "Choose…",
+        "mandals": "Mandals",
+        "continue": "Continue",
+        "exists": "A target for this place and period exists already.",
+        "openExisting": "Open it to change it",
+        "measure": "Measured as: {measure} ({unit})"
+      },
+      "form": {
+        "value": "Target",
+        "valueHint": "In {unit}, as in the letter or plan.",
+        "source": "Source",
+        "sourceHint": "The letter, action plan or decision that fixes this target, with its date.",
+        "note": "A new or changed target is Reported until a second person verifies it.",
+        "save": "Save target",
+        "change": "Save the change"
+      },
+      "detail": {
+        "title": "Target",
+        "notFound": "This target does not exist or is not in your scope.",
+        "heading": "{scheme}: {place}",
+        "value": "Target",
+        "place": "Place",
+        "period": "Period",
+        "source": "Source",
+        "set": "Set by",
+        "changed": "Last changed by",
+        "verified": "Verified by",
+        "someone": "A colleague",
+        "achieved": "Achieved (computed)",
+        "verifyTitle": "Verify this target",
+        "isVerified": "This target is verified.",
+        "ownTarget": "You set or last changed this target, so another person with the verify right must check it.",
+        "verifyBody": "Check the target against its source first. Verifying records your name and the time.",
+        "noVerify": "A person with the verify right checks this target.",
+        "verify": "Verify",
+        "changeTitle": "Change this target",
+        "changeBody": "Type the corrected target and its source. The target goes back to Reported until someone else verifies it."
+      }
+    },
+    "state": {
+      "title": "Scheme catalogue (state master)",
+      "intro": "The schemes every district works with. Codes are permanent; names and facts change here for every district at once.",
+      "add": "Add a scheme",
+      "statewide": "Changes here apply to every district.",
+      "readOnly": "Set by the Super Admin. You can read the catalogue; changing it needs a delegation from the Super Admin.",
+      "columns": {
+        "code": "Code",
+        "measure": "Measure",
+        "stages": "Stages",
+        "facts": "Facts supplied",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "factsOf": "{n} of {of}",
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "edit": "Edit",
+      "editOf": "Edit {name}",
+      "back": "Back to the state catalogue",
+      "addTitle": "Add a scheme",
+      "addIntro": "A new scheme, mission or fund line is a catalogue row, not a new screen. Enter only what SERP has supplied.",
+      "editTitle": "Edit a scheme",
+      "editHeading": "Edit {name}"
+    },
+    "board": {
+      "target": "District target {fy}"
+    },
+    "done": {
+      "enabled": "The scheme now runs in this district.",
+      "disabled": "The scheme is disabled for this district. Its targets and history are kept.",
+      "saved": "Catalogue saved.",
+      "added": "Scheme added to the catalogue.",
+      "set": "Target saved as Reported.",
+      "changed": "Target changed. It is Reported again until someone verifies it.",
+      "verified": "Target verified."
+    },
+    "errors": {
+      "forbidden": "You do not have the right to do this here.",
+      "ownTarget": "You set or last changed this target, so someone else must verify it.",
+      "stale": "Someone changed this in the meantime. The page now shows the latest version.",
+      "exists": "A target for this place and period exists already. Change it instead.",
+      "codeTaken": "A scheme with this code exists already.",
+      "notEnabled": "Enable the scheme for the district first.",
+      "noMeasure": "This scheme has no measure yet, so no target can be set.",
+      "wrongState": "Only a Reported target can be verified.",
+      "factsSource": "Catalogue facts need their source.",
+      "invalid": "Some values are not valid. Check the marked fields.",
+      "unavailable": "The service is not available just now. Try again."
+    },
+    "validation": {
+      "invalid": "This value is not valid.",
+      "required": "This is required.",
+      "tooLong": "This is too long.",
+      "number": "Enter a number, zero or more.",
+      "whole": "Enter a whole number.",
+      "percent": "A percentage is at most 100.",
+      "code": "Use lower-case words joined by dots, e.g. farm.new_scheme.",
+      "codeTaken": "A scheme with this code exists already.",
+      "factsSource": "Give the source of the facts you entered."
+    }
   }
 }

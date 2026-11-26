@@ -21,7 +21,7 @@ select is(
   0::bigint, 'no other role bundles a platform.* permission');
 select is((select count(*) from iam.permissions p left join core.modules m on m.key = p.module_key where m.key is null),
   0::bigint, 'every permission belongs to a registered module');
-select is((select count(*) from core.delegation_policies where district_id is null), 7::bigint, '7 seeded all-district delegation defaults');
+select is((select count(*) from core.delegation_policies where district_id is null and capability in ('district.create', 'module.enable', 'user.manage', 'role.create')), 7::bigint, '7 seeded all-district delegation defaults of the foundation capabilities (later modules seed their own)');
 select is(
   (select effect from core.delegation_policies d join iam.roles r on r.id = d.grantee_role_id
     where d.capability = 'module.enable' and r.key = 'district_admin'),

@@ -17,7 +17,8 @@ insert into core.modules (key, name_en, kind, is_core, depends_on, version) valu
   ('dashboard', 'Dashboards', 'platform', false, array['core', 'identity']::text[], '0.1.0'),
   ('programmes', 'Programmes and aggregate figures', 'domain', false, array['core', 'geography', 'identity']::text[], '0.1.0'),
   ('chc', 'Custom Hiring Centres', 'operations', false, array['core', 'geography', 'identity']::text[], '0.1.0'),
-  ('ifc', 'Integrated Farming Clusters', 'operations', false, array['core', 'geography', 'identity']::text[], '0.1.0')
+  ('ifc', 'Integrated Farming Clusters', 'operations', false, array['core', 'geography', 'identity']::text[], '0.1.0'),
+  ('schemes', 'Scheme catalogue and targets', 'domain', false, array['core', 'geography', 'identity', 'programmes']::text[], '0.1.0')
 on conflict (key) do update
   set name_en = excluded.name_en, kind = excluded.kind, is_core = excluded.is_core,
       depends_on = excluded.depends_on, version = excluded.version
@@ -70,7 +71,13 @@ insert into iam.permissions (code, module_key, action, description) values
   ('ifc.cluster.read', 'ifc', 'read', 'See Integrated Farming Clusters, their areas, action plan, achievements, LSC and LSC service log within your scope (DATABASE_DESIGN §14.5.1).'),
   ('ifc.cluster.create', 'ifc', 'create', 'Register a new IFC cluster within your scope.'),
   ('ifc.cluster.update', 'ifc', 'update', 'Change a cluster and keep its registers: areas, action plan, achievements, LSC and service log (add, correct, remove with a reason).'),
-  ('ifc.cluster.verify', 'ifc', 'verify', 'Verify IFC entries entered by someone else (trust ladder reported -> verified, ADR-08).')
+  ('ifc.cluster.verify', 'ifc', 'verify', 'Verify IFC entries entered by someone else (trust ladder reported -> verified, ADR-08).'),
+  ('proj.programme.read', 'schemes', 'read', 'See the scheme catalogue (state master) and which schemes the district runs, with their stages and district settings.'),
+  ('proj.programme.manage', 'schemes', 'admin', 'Add or change schemes in the state catalogue (CORE_FOUNDATION §12). Delegable (programme.catalogue.manage): needs a delegation allow; the Super Admin always may.'),
+  ('proj.programme_district.manage', 'schemes', 'admin', 'Enable or disable a scheme for the district and set its local labels. Delegable (programme.enable): needs a delegation allow.'),
+  ('proj.target.read', 'schemes', 'read', 'See scheme targets of the district and of your own mandal, with achievement from figures or units (never typed).'),
+  ('proj.target.set', 'schemes', 'update', 'Set or change a scheme target for the district or a mandal, with its source (never pre-filled). Delegable (target.set): needs a delegation allow.'),
+  ('proj.target.verify', 'schemes', 'verify', 'Verify a reported target (reported -> verified). Never a target you set or last changed (separation of duties).')
 on conflict (code) do update
   set module_key = excluded.module_key, action = excluded.action, description = excluded.description
   where (iam.permissions.module_key, iam.permissions.action, iam.permissions.description)
@@ -130,6 +137,12 @@ select r.id, v.permission_code
     ('state_admin', 'proj.aggregate.verify'),
     ('state_admin', 'chc.centre.read'),
     ('state_admin', 'ifc.cluster.read'),
+    ('state_admin', 'proj.programme.read'),
+    ('state_admin', 'proj.programme.manage'),
+    ('state_admin', 'proj.programme_district.manage'),
+    ('state_admin', 'proj.target.read'),
+    ('state_admin', 'proj.target.set'),
+    ('state_admin', 'proj.target.verify'),
     ('project_director', 'core.district.read'),
     ('project_director', 'geo.unit.read'),
     ('project_director', 'iam.user.read'),
@@ -149,6 +162,9 @@ select r.id, v.permission_code
     ('project_director', 'chc.centre.verify'),
     ('project_director', 'ifc.cluster.read'),
     ('project_director', 'ifc.cluster.verify'),
+    ('project_director', 'proj.programme.read'),
+    ('project_director', 'proj.target.read'),
+    ('project_director', 'proj.target.verify'),
     ('district_admin', 'core.district.read'),
     ('district_admin', 'core.district.update'),
     ('district_admin', 'core.module.enable'),
@@ -178,6 +194,10 @@ select r.id, v.permission_code
     ('district_admin', 'proj.aggregate.create'),
     ('district_admin', 'chc.centre.read'),
     ('district_admin', 'ifc.cluster.read'),
+    ('district_admin', 'proj.programme.read'),
+    ('district_admin', 'proj.programme_district.manage'),
+    ('district_admin', 'proj.target.read'),
+    ('district_admin', 'proj.target.set'),
     ('dpm', 'core.district.read'),
     ('dpm', 'geo.unit.read'),
     ('dpm', 'iam.user.read'),
@@ -203,6 +223,10 @@ select r.id, v.permission_code
     ('dpm', 'ifc.cluster.create'),
     ('dpm', 'ifc.cluster.update'),
     ('dpm', 'ifc.cluster.verify'),
+    ('dpm', 'proj.programme.read'),
+    ('dpm', 'proj.target.read'),
+    ('dpm', 'proj.target.set'),
+    ('dpm', 'proj.target.verify'),
     ('module_admin', 'core.district.read'),
     ('module_admin', 'geo.unit.read'),
     ('module_admin', 'content.page.read'),
@@ -225,6 +249,10 @@ select r.id, v.permission_code
     ('module_admin', 'ifc.cluster.create'),
     ('module_admin', 'ifc.cluster.update'),
     ('module_admin', 'ifc.cluster.verify'),
+    ('module_admin', 'proj.programme.read'),
+    ('module_admin', 'proj.target.read'),
+    ('module_admin', 'proj.target.set'),
+    ('module_admin', 'proj.target.verify'),
     ('apm', 'core.district.read'),
     ('apm', 'geo.unit.read'),
     ('apm', 'iam.user.read'),
@@ -243,6 +271,8 @@ select r.id, v.permission_code
     ('apm', 'ifc.cluster.read'),
     ('apm', 'ifc.cluster.update'),
     ('apm', 'ifc.cluster.verify'),
+    ('apm', 'proj.programme.read'),
+    ('apm', 'proj.target.read'),
     ('district_coordinator', 'core.district.read'),
     ('district_coordinator', 'geo.unit.read'),
     ('district_coordinator', 'content.page.read'),
@@ -256,6 +286,8 @@ select r.id, v.permission_code
     ('district_coordinator', 'chc.centre.update'),
     ('district_coordinator', 'ifc.cluster.read'),
     ('district_coordinator', 'ifc.cluster.update'),
+    ('district_coordinator', 'proj.programme.read'),
+    ('district_coordinator', 'proj.target.read'),
     ('content_editor', 'core.district.read'),
     ('content_editor', 'geo.unit.read'),
     ('content_editor', 'content.page.read'),
@@ -273,6 +305,8 @@ select r.id, v.permission_code
     ('ifc_anchor', 'ifc.cluster.read'),
     ('ifc_anchor', 'ifc.cluster.create'),
     ('ifc_anchor', 'ifc.cluster.update'),
+    ('ifc_anchor', 'proj.programme.read'),
+    ('ifc_anchor', 'proj.target.read'),
     ('crp', 'core.district.read'),
     ('crp', 'geo.unit.read'),
     ('crp', 'content.page.read'),
@@ -282,6 +316,8 @@ select r.id, v.permission_code
     ('crp', 'inst.institution.update'),
     ('crp', 'chc.centre.read'),
     ('crp', 'ifc.cluster.read'),
+    ('crp', 'proj.programme.read'),
+    ('crp', 'proj.target.read'),
     ('viewer', 'core.district.read'),
     ('viewer', 'geo.unit.read')
   ) as v(role_key, permission_code)
@@ -312,7 +348,13 @@ select v.capability, r.id, null, v.effect, v.limits, v.reason
     ('user.manage', 'state_admin', 'allow', '{}'::jsonb, 'PLATFORM_CONTROL §1.3: State Admin manages users in all districts.'),
     ('user.manage', 'district_admin', 'allow', '{"own_district":true,"below_own_level":true}'::jsonb, 'PLATFORM_CONTROL §1.3: District Admin manages users in their own district, roles below their level.'),
     ('role.create', 'state_admin', 'allow', '{"scope":"state_templates"}'::jsonb, 'PLATFORM_CONTROL §1.3: State Admin creates custom state-template roles.'),
-    ('role.create', 'district_admin', 'allow', '{"scope":"district_roles","from_held_permissions":true}'::jsonb, 'PLATFORM_CONTROL §1.3: District Admin creates district roles from allowed permissions.')
+    ('role.create', 'district_admin', 'allow', '{"scope":"district_roles","from_held_permissions":true}'::jsonb, 'PLATFORM_CONTROL §1.3: District Admin creates district roles from allowed permissions.'),
+    ('programme.enable', 'state_admin', 'allow', '{}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (Programmes, schemes & targets: State Admin M): enable or disable schemes for any district (DATABASE_DESIGN §14.1.3).'),
+    ('programme.enable', 'district_admin', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (District Admin U): enable or disable schemes for their own district (OPEN_DECISIONS #122).'),
+    ('target.set', 'state_admin', 'allow', '{}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (State Admin C U): set scheme targets for any district (DATABASE_DESIGN §14.1.3).'),
+    ('target.set', 'district_admin', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (District Admin U): set scheme targets in their own district (OPEN_DECISIONS #123).'),
+    ('target.set', 'dpm', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (DPM C U): set scheme targets in their own district (OPEN_DECISIONS #123).'),
+    ('target.set', 'module_admin', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (Module Admin C U): set scheme targets in their own district (OPEN_DECISIONS #123).')
   ) as v(capability, role_key, effect, limits, reason)
   join iam.roles r on r.key = v.role_key and r.district_id is null
 on conflict on constraint delegation_policies_uniq do nothing;
@@ -323,8 +365,8 @@ begin
   then
     raise exception 'seed: platform settings incomplete';
   end if;
-  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics', 'institutions', 'exchange', 'dashboard', 'programmes', 'chc', 'ifc']::text[])) <> 13
-     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'inst.institution.read', 'inst.institution.create', 'inst.institution.update', 'inst.institution.verify', 'exchange.import.read', 'exchange.import.run', 'exchange.import.commit', 'dashboard.district.view', 'proj.aggregate.read', 'proj.aggregate.create', 'proj.aggregate.verify', 'chc.centre.read', 'chc.centre.create', 'chc.centre.update', 'chc.centre.verify', 'ifc.cluster.read', 'ifc.cluster.create', 'ifc.cluster.update', 'ifc.cluster.verify']::text[])) <> 46
+  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics', 'institutions', 'exchange', 'dashboard', 'programmes', 'chc', 'ifc', 'schemes']::text[])) <> 14
+     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'inst.institution.read', 'inst.institution.create', 'inst.institution.update', 'inst.institution.verify', 'exchange.import.read', 'exchange.import.run', 'exchange.import.commit', 'dashboard.district.view', 'proj.aggregate.read', 'proj.aggregate.create', 'proj.aggregate.verify', 'chc.centre.read', 'chc.centre.create', 'chc.centre.update', 'chc.centre.verify', 'ifc.cluster.read', 'ifc.cluster.create', 'ifc.cluster.update', 'ifc.cluster.verify', 'proj.programme.read', 'proj.programme.manage', 'proj.programme_district.manage', 'proj.target.read', 'proj.target.set', 'proj.target.verify']::text[])) <> 52
      or (select count(*) from iam.roles where district_id is null and key = any (array['platform_super_admin', 'state_admin', 'project_director', 'district_admin', 'dpm', 'module_admin', 'apm', 'district_coordinator', 'content_editor', 'ifc_anchor', 'crp', 'partner_user', 'viewer']::text[])) <> 13
   then
     raise exception 'seed: platform catalogue incomplete';

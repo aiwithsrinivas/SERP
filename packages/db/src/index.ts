@@ -75,3 +75,11 @@ export type {
 // TRUST_LEVELS / TrustLevel are identical in './dashboard' (exported above).
 export { historyEventSchema, savedRowSchema } from './agri-common';
 export type { HistoryEvent, SavedRow } from './agri-common';
+export {
+  ACHIEVEMENT_SOURCES, BENEFICIARY_TYPES, DISTRICT_STATUSES, NOT_SUPPLIED, QUARTERS, RUN_FILTERS, SCHEME_TABS, achievementRowSchema as schemeAchievementRowSchema,
+  catalogueFilters, filterCatalogue, financialYearOf, isFinancialYear, placeRows, schemeLabel, schemeOverviewSchema, schemeRowSchema, schemesRpc,
+  shiftYear, stageSchema, targetRowSchema, targetYears,
+} from './schemes';
+export type {
+  AchievementRecord, BeneficiaryType, CatalogueFilters, DistrictStatus, PlaceRow, RunFilter, SchemeOverview, SchemeRow, SchemeTab, Stage, TargetRecord,
+} from './schemes';

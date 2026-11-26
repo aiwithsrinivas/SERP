@@ -208,12 +208,32 @@ IFC Anchor enters but does not verify; an IFC Anchor's or CRP's assignment to a 
 the user who last changed the row (separation of duties, §4) and every later edit puts the row back to *reported*. The
 Super Admin holds everything; partner users, viewers and the public website editor hold none of these codes.
 
+**Scheme catalogue, district programmes and targets** (scheme catalogue slice 1, DATABASE_DESIGN §14.1.3; seeded in
+`supabase/seed/data/permissions.json`, the role bundles in `roles.json` and `delegation_policies.json`). These codes
+implement the *Programmes, schemes & targets* row of the matrix above. Checked in the database (`authz.can` over the
+district and place, plus `authz.delegated` for the three **delegable** powers and the guards `proj.tg_target_guard` /
+`core.tg_trust_verify_guard`), never by role name:
+
+| Code | What it allows | Default holders (scope) |
+|---|---|---|
+| `proj.programme.read` | See the scheme catalogue, which schemes the district runs, stages and district settings (the *Schemes* menu entry) | State Admin (S); District Admin, PD, DPM, Module Admin (D); APM, District Coordinator, IFC Anchor, CRP (G: they see the district's settings) |
+| `proj.programme.manage` | Open the **state catalogue** (*Administration → Scheme catalogue (state)*); add or change schemes **only with the delegated `programme.catalogue.manage`** (CORE_FOUNDATION §12). No delegation row is seeded: the Super Admin alone until delegated (OPEN_DECISIONS #124) | State Admin (S) |
+| `proj.programme_district.manage` | Enable or disable a scheme for the district, with local labels and a reason. **Delegable** `programme.enable` (seeded allow: State Admin all districts, District Admin own district) | State Admin (S), District Admin (D) (OPEN_DECISIONS #122: the PD's *A* is not an enabling right) |
+| `proj.target.read` | See targets: district-level targets and those of one's own mandal (`can_reach`), never another mandal's; achievement needs `proj.aggregate.read` district-wide as well | State Admin (S); District Admin, PD, DPM, Module Admin (D); APM, District Coordinator, IFC Anchor, CRP (G) |
+| `proj.target.set` | Set or change a target for the district or a mandal, with its source (never pre-filled). **Delegable** `target.set` (seeded allow: State Admin, District Admin, DPM, Module Admin) | State Admin (S), District Admin, DPM, Module Admin (D) (OPEN_DECISIONS #123: APM / District Coordinator *U (G)* not in slice 1) |
+| `proj.target.verify` | Move a reported target to **verified**. Never a target you set or last changed (§4; enforced in the database). A later change puts it back to reported | State Admin (S), PD, DPM, Module Admin (D) |
+
+A district-specific `deny` row in `core.delegation_policies` (Super Admin) takes a delegable power away in one district
+only, e.g. "the State sets this district's targets" (tested in pgTAP `190`). The Super Admin holds everything; partner
+users, viewers and the public website editor hold none of these codes. Targets never appear on the public site.
+
 ## 4. Separation of duties
 
 | Rule | Enforcement |
 |---|---|
 | A submitter cannot verify or approve their own report or record | `wf.transition` RPC; institution records and registrations: `inst.tg_trust_guard` refuses verifying one's own last change (slice 1) |
 | The verifier and approver must be different users for `achievement_verify` | Workflow definition flag `distinct_actors` |
+| A target is verified by someone other than the person who set or last changed it | `core.tg_trust_verify_guard` on `proj.targets` and `portal.target_verify` (scheme catalogue slice 1) |
 | An importer cannot approve their own import commit above N rows (configurable) | `inst.exchange_commit` (and every target commit function): above `core.settings exchange.commit.self_max_rows` (default 200) written rows the uploader cannot commit (slice 1, 27-Nov-2026) |
 | Role grants are limited to lower levels and the granter's own scope | `iam.grant_role` RPC |
 | Platform Super Admin has full control. Every action is audited, deletes go to the recycle bin, and destructive actions need typed confirmation. | `iam` + `core.recycle_bin` + audit. Optional policy switch `super_admin.business_data_write = request_only` if SERP requires it later. |

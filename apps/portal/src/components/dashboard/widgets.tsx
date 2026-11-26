@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
   mainNumber, progressPct, settingList, settingNumber, sortTargets, summarise, targetRows,
-  type DashboardValue, type FigureIndex, type Indicator, type Programme, type TargetSort, type Widget,
+  type DashboardValue, type FigureIndex, type Indicator, type Programme, type TargetSort, type TrustLevel, type Widget,
 } from '@serp/db/dashboard';
 import { EmptyState } from '@/components/empty-state';
 import {
@@ -168,8 +168,15 @@ function NoFigures({ c, board = false }: { c: Ctx; board?: boolean }) {
 // ---------------------------------------------------------------------------------------------
 // Strategic-targets board (farm + non-farm tabs, sortable; full list on /targets)
 // ---------------------------------------------------------------------------------------------
-export function TargetsBoard({ c, w, tab, sort, base, full }: {
-  c: Ctx; w: Widget; tab: string | null; sort: TargetSort; base: string; full: boolean;
+/** District targets shown next to the SERP figures on the full board (scheme catalogue slice 1, DATABASE_DESIGN §14.1.3). */
+export interface BoardTargets {
+  /** Column heading, e.g. "District target 2026-27". */
+  heading: string;
+  byProgramme: ReadonlyMap<string, { text: string; trust: TrustLevel; href: string }>;
+}
+
+export function TargetsBoard({ c, w, tab, sort, base, full, targets }: {
+  c: Ctx; w: Widget; tab: string | null; sort: TargetSort; base: string; full: boolean; targets?: BoardTargets;
 }) {
   const ind = w.indicator_code ? c.indicators.get(w.indicator_code) : undefined;
   if (!ind) return null;
@@ -205,7 +212,7 @@ export function TargetsBoard({ c, w, tab, sort, base, full }: {
   );
   return (
     <WidgetCard id={id} testId="targets-board" title={c.t('dashboard.widgets.targets_board.title')} intro={c.t('dashboard.widgets.targets_board.intro')} actions={actions}>
-      {summary.withFigure === 0 ? <NoFigures c={c} board /> : (
+      {summary.withFigure === 0 && !(targets && targets.byProgramme.size > 0) ? <NoFigures c={c} board /> : (
         <>
           <p className="px-4 pt-3 text-sm text-muted" data-testid="board-summary">
             {c.t('dashboard.board.summary', { n: summary.programmes, withFigure: summary.withFigure })}
@@ -222,6 +229,7 @@ export function TargetsBoard({ c, w, tab, sort, base, full }: {
                   <th scope="col" className="num">{labels.achieved}</th>
                   <th scope="col">{c.t('dashboard.table.progress')}</th>
                   <th scope="col">{c.t('dashboard.table.source')}</th>
+                  {targets ? <th scope="col" className="num">{targets.heading}</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -245,6 +253,7 @@ export function TargetsBoard({ c, w, tab, sort, base, full }: {
                         </span>
                       ) : <span className="text-xs text-muted">{c.t('dashboard.table.none')}</span>}
                     </td>
+                    {targets ? <BoardTargetCell c={c} cell={targets.byProgramme.get(r.programme.code)} /> : null}
                   </tr>
                 ))}
               </tbody>
@@ -258,6 +267,18 @@ export function TargetsBoard({ c, w, tab, sort, base, full }: {
         </>
       )}
     </WidgetCard>
+  );
+}
+
+function BoardTargetCell({ c, cell }: { c: Ctx; cell: BoardTargets['byProgramme'] extends ReadonlyMap<string, infer V> ? V | undefined : never }) {
+  if (!cell) return <td className="num"><span className="text-xs text-muted">—</span></td>;
+  return (
+    <td className="num">
+      <span className="grid justify-items-end gap-1">
+        <Link href={cell.href} className="link tabular">{cell.text}</Link>
+        <span className="trust" data-tone={trustTone(cell.trust)} data-trust={cell.trust}>{c.t(`dashboard.trust.${cell.trust}`)}</span>
+      </span>
+    </td>
   );
 }
 
