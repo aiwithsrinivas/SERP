@@ -113,6 +113,26 @@ The **Ask** button (top bar on desktop; drawer on phones, DESIGN_DIRECTION §5.1
 
 State Admin, District Admin, APM, District Coordinator, IFC Anchor, CRP and Partner cannot publish lots or reveal a producer unless a delegation policy grants it. The public site has no permission at all: it reads only the `mkt.v_public_lots` view, which has no producer columns.
 
+**Public website content and published figures** (public site slice 1, DATABASE_DESIGN §10.1; seeded in
+`supabase/seed/data/permissions.json` and the role bundles in `roles.json`). Checked in the database (`authz.can` over the
+row's district and geography, plus the workflow guard `content.tg_workflow_guard`), never by role name. One code family
+covers every public-site content table (pages and translations, posts, documents, media, offices, people):
+
+| Code | What it allows | Default holders (scope) |
+|---|---|---|
+| `content.page.read` | See the district's public-site content in the portal, drafts included | State Admin (S), District Admin, PD, DPM, Module Admin, Public website editor (D); APM, District Coordinator, IFC Anchor, CRP (G) |
+| `content.page.create` | Create content as a draft or send it for review | District Admin, DPM, Module Admin, Public website editor (D); APM, District Coordinator, IFC Anchor, CRP (G) |
+| `content.page.update` | Edit content that is not published | District Admin, DPM, Module Admin, Public website editor (D) |
+| `content.page.approve` | Approve content for publication (OPEN_DECISIONS #15, #49) | PD (D), State Admin (S) |
+| `content.publish` | Publish **approved** content, edit published content, withdraw it | District Admin (D), State Admin (S) |
+| `analytics.figure.read` | See published figures in the portal, withdrawn ones included | State Admin (S), District Admin, PD, DPM, Module Admin, Public website editor (D); APM, District Coordinator (G) |
+| `analytics.figure.publish` | Publish a verified figure as an immutable snapshot, or withdraw one with a reason | District Admin (D), State Admin (S) |
+
+The Super Admin holds everything (`platform.full_control`). Partner users and viewers hold none. The public site itself
+holds no permission: it runs as `anon` and reads only published rows of site-enabled districts through `public_site.*`
+(ADR-24). Switching a district's public site on (`core.settings public_site.enabled`) is a platform setting: Super Admin
+only until the settings registry delegates it.
+
 `R*` = restricted fields are masked in lists and revealed on the detail page, with an audit event.
 `†` = CRPs may *submit* success stories, photos and product details. These go through the `content_publish` workflow and are never published directly.
 

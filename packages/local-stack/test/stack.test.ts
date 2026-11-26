@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateInviteToken, hashInviteToken, invitationLink, needsTwoStep, type CookieJar } from '@serp/auth';
-import { geoRowSchema, myContextSchema, staffRowSchema } from '@serp/db';
+import { geoRowSchema, myContextSchema, siteListRowSchema, siteSchema, staffRowSchema } from '@serp/db';
 import { currentTotp, TOTP_PERIOD_SECONDS } from '../src/crypto';
 import { findRepoRoot } from '../src/database';
 import type { DemoUser } from '../src/demo-users';
-import { getLocalStack, LocalStandInRefused, readOutbox, type LocalStack } from '../src/index';
+import { getLocalStack, LOCAL_DRAFT_SLUG, LOCAL_DRAFT_TITLE, LOCAL_HOST_SUFFIX, LocalStandInRefused, readOutbox, type LocalStack } from '../src/index';
 
 /**
  * Integration test of the local stand-in: a real PGlite with the real migrations and seeds, the local auth
@@ -225,5 +225,29 @@ describe('local stand-in', () => {
   it('the invitation token hash matches what was stored', async () => {
     const t = generateInviteToken();
     expect(await hashInviteToken(t)).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe('public site transport (ADR-24): role anon through public_site.*', () => {
+  it('lists the switched-on sites with their local <code>.localhost hostname', async () => {
+    const sites = siteListRowSchema.array().parse(await stack.publicRpc('sites', {}));
+    expect(sites.length).toBeGreaterThanOrEqual(2);
+    for (const s of sites) expect(s.primary_hostname).toBe(`${s.code}${LOCAL_HOST_SUFFIX}`);
+    const resolved = await stack.publicRpc('resolve_host', { p_hostname: `${sites[0]?.code}${LOCAL_HOST_SUFFIX}` });
+    expect(resolved).toEqual([{ code: sites[0]?.code }]);
+  });
+  it('never returns the seeded draft page, and an unknown district has no site', async () => {
+    const sites = siteListRowSchema.array().parse(await stack.publicRpc('sites', {}));
+    const code = sites[0]?.code ?? '';
+    expect(await stack.publicRpc('page', { p_code: code, p_kind: 'page', p_slug: LOCAL_DRAFT_SLUG })).toEqual([]);
+    expect(JSON.stringify(await stack.publicRpc('pages', { p_code: code, p_kind: null }))).not.toContain(LOCAL_DRAFT_TITLE);
+    expect(await stack.publicRpc('site', { p_code: 'no-such-district' })).toBeNull();
+    expect(siteSchema.parse(await stack.publicRpc('site', { p_code: code })).lgd.mandals).toBeGreaterThan(0);
+  });
+  it('anon cannot reach the portal functions', async () => {
+    await expect(stack.db.transaction(async (tx) => {
+      await tx.query(`select set_config('request.jwt.claims', '{"role":"anon"}', true), set_config('role', 'anon', true)`);
+      return tx.query('select portal.my_context()');
+    })).rejects.toThrow(/permission denied/);
   });
 });

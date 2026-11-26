@@ -18930,6 +18930,13 @@ begin
   end if;
 end $$;
 
+-- Source and extraction time of the loaded LGD snapshot, shown with LGD facts on the public site (DATABASE_DESIGN §10.1).
+insert into core.settings (key, district_id, value, description) values
+  ('geo.lgd.snapshot', null, '{"source":"Local Government Directory (LGD), Ministry of Panchayati Raj — via the public daily mirror ramseraph.github.io/opendata/lgd","official_site":"https://lgdirectory.gov.in/","extracted_at":"2026-11-24T08:03:43.174Z"}'::jsonb, 'Source and extraction time of the LGD geography snapshot loaded by the seed (data/lgd/andhra_pradesh/manifest.json). Owned by the seed; updated when the snapshot changes.')
+on conflict on constraint settings_key_district_uniq do update
+  set value = excluded.value, description = excluded.description
+  where (core.settings.value, core.settings.description) is distinct from (excluded.value, excluded.description);
+
 -- Planner statistics after the bulk load (re-running is harmless).
 analyze geo.geo_units;
 analyze core.districts;

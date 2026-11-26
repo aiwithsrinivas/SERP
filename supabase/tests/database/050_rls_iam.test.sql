@@ -72,7 +72,7 @@ with u as (update iam.role_permissions set deleted_at = now()
 select is(count(*)::int, 1, 'DA A: removes a permission from its district role (soft delete)') from u;
 select tests.authenticate_as('pd_a');
 select is((select count(*) from iam.role_permissions where role_id = tests.role_id('project_director')),
-  5::bigint, 'PD A: reads the PD template bundle');
+  tests.owner_bundle_size('project_director'), 'PD A: reads the whole PD template bundle');
 select tests.authenticate_as('nobody');
 select is((select count(*) from iam.role_permissions), 0::bigint, 'non-member: bundles hidden');
 

@@ -3,12 +3,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import type { CookieJar, InvitationService } from '@serp/auth';
-import type { PortalRpcArgs, PortalUserRpcName } from '@serp/db';
+import type { PortalRpcArgs, PortalUserRpcName, PublicSiteRpcArgs, PublicSiteRpcName } from '@serp/db';
 import { LocalAuthProvider } from './auth-provider';
 import { callRpc, findRepoRoot, openDatabase, resolveDataDir, withClaims } from './database';
 import { seedDemoUsers } from './demo-users';
 import { assertLocalStandInAllowed, banner } from './guard';
 import { createLocalInvitationService } from './invitations';
+import { callPublicSiteRpc, seedLocalPublicSite } from './public-site';
 
 /**
  * LOCAL DEVELOPMENT ONLY (ADR-22). One in-process stack per Node process (kept on globalThis so Next.js dev
@@ -22,9 +23,10 @@ import { createLocalInvitationService } from './invitations';
 export { LOCAL_SESSION_COOKIE } from './auth-provider';
 export { assertLocalStandInAllowed, LOCAL_STAND_IN_MARKER, LocalStandInRefused, localStandInRefusals } from './guard';
 export { readOutbox } from './mail';
+export { LOCAL_DRAFT_SLUG, LOCAL_DRAFT_TITLE, LOCAL_HOST_SUFFIX } from './public-site';
 
 /** Bump when demo-user or local-auth seeding changes (forces a local rebuild). */
-const STACK_VERSION = 'local-stack-1';
+const STACK_VERSION = 'local-stack-2';
 
 export interface LocalStack {
   readonly root: string;
@@ -35,6 +37,8 @@ export interface LocalStack {
   auth(jar: CookieJar): LocalAuthProvider;
   /** Calls a portal RPC function as the signed-in user of `auth` (RLS applies). */
   rpc<N extends PortalUserRpcName>(auth: LocalAuthProvider, name: N, args: PortalRpcArgs<N>): Promise<unknown>;
+  /** Calls a public_site function as role anon with no session, exactly like the publishable key (ADR-24). */
+  publicRpc<N extends PublicSiteRpcName>(name: N, args: PublicSiteRpcArgs<N>): Promise<unknown>;
 }
 
 interface Holder {
@@ -57,7 +61,10 @@ async function start(): Promise<LocalStack> {
   // SERP_LOCAL_RESET_TOKEN (set once by scripts/dev-local.mjs) or SERP_LOCAL_RESET=1 (single-process tests).
   const resetToken = process.env.SERP_LOCAL_RESET_TOKEN ?? (process.env.SERP_LOCAL_RESET === '1' ? `reset-${process.pid}-${Date.now()}` : null);
   const { db, created } = await openDatabase(root, dataDir, STACK_VERSION, resetToken);
-  if (created) await seedDemoUsers(db, dataDir);
+  if (created) {
+    await seedDemoUsers(db, dataDir);
+    await seedLocalPublicSite(db);
+  }
   const secret = sessionSecret(root);
   console.warn(banner(dataDir));
 
@@ -74,6 +81,7 @@ async function start(): Promise<LocalStack> {
       if (!claims) throw new Error('not signed in');
       return withClaims(db, claims, (tx) => callRpc(tx, name, args));
     },
+    publicRpc: (name, args) => withClaims(db, { role: 'anon' }, (tx) => callPublicSiteRpc(tx, name, args)),
   };
 }
 

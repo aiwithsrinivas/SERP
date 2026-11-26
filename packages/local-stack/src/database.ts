@@ -16,7 +16,7 @@ export type Tx = Transaction;
 
 export interface Claims {
   sub?: string;
-  role: 'authenticated' | 'service_role';
+  role: 'authenticated' | 'service_role' | 'anon';
   aal?: 'aal1' | 'aal2';
   email?: string | null;
   session_id?: string;

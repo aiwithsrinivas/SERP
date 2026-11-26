@@ -53,15 +53,15 @@ gantt
 
 ### 2.1 Phase 1 status (26-Nov-2026, local only)
 
-Foundation slice and slice 2 (sign-in + protected shell) built and tested on the developer machine. Nothing deployed; no hosted project; no remote migration. Commands and results: root `README.md`; release notes: `docs/release-notes/2026-11-26-phase1-foundation-slice.md`, `docs/release-notes/2026-11-26-phase1-slice2-sign-in-and-portal-shell.md`.
+Foundation slice, slice 2 (sign-in + protected shell) and public site slice 1 (the district public websites) built and tested on the developer machine. Nothing deployed by this work; no remote migration. Commands and results: root `README.md`; release notes: `docs/release-notes/2026-11-26-phase1-foundation-slice.md`, `docs/release-notes/2026-11-26-phase1-slice2-sign-in-and-portal-shell.md`, `docs/release-notes/2026-11-26-public-site-slice1.md`.
 
 | Phase 1 item | Status |
 |---|---|
 | Monorepo (pnpm + Turborepo), TypeScript strict, root scripts | **Done** (`build`, `typecheck`, `lint`, `test`, `db:test`, `rls-lint`, `bundle-scan`, `verify`) |
 | Migrations: core, geo, iam, authz, audit | **Done for the foundation tables** (DATABASE_DESIGN §3.2) **and slice 2** (§3.3: `core.settings`, `iam.invitations`, `iam.user_preferences`, MFA/idle role columns, schema `portal`). Not yet: `reporting_periods`, `feature_flags`, `recycle_bin`, `consents`, `geo.unit_lineage`, `lgd_sync_batches`, `place_requests`, `iam.staff_*` |
 | Permission engine + RLS | **Done**: `authz.can` / `can_reach` / `delegated` / grant rules (ADR-21) |
-| Seeds | **Done**: 13 role templates, 20 foundation permissions, 7 delegation defaults, 28 districts (2 pilots by configuration), 28 + 688 + 17,957 LGD units |
-| pgTAP RLS matrix green | **Done on PGlite** (ADR-20): 12 files, 496 assertions, including the aal2 rule (`090`), invitations (`100`) and the portal RPC surface (`110`). To repeat on Supabase local (`supabase test db`) once Docker exists |
+| Seeds | **Done**: 13 role templates, 27 permissions (20 foundation + 7 public content/figures), 7 delegation defaults, 28 districts (2 pilots by configuration), 28 + 688 + 17,957 LGD units |
+| pgTAP RLS matrix green | **Done on PGlite** (ADR-20): 13 files, 657 assertions, including the aal2 rule (`090`), invitations (`100`), the portal RPC surface (`110`) and the public site (`120`). To repeat on Supabase local (`supabase test db`) once Docker exists |
 | Cross-district access tests green | **Done** (part of the matrix) |
 | `tools/rls-lint` | **Done** (catalog-based; 0 violations) |
 | No secret key in client bundles | **Done locally** (`pnpm bundle-scan` after build; ESLint import ban in public-web). The scan also fails if the local stand-in appears in the portal build (ADR-22) |
@@ -70,10 +70,11 @@ Foundation slice and slice 2 (sign-in + protected shell) built and tested on the
 | Compliance CI gates | **Partly**: typecheck, ESLint, no-hard-coding literal scan, RLS lint, bundle key scan run locally via `pnpm verify`; SCA run by hand once (`pnpm audit`: no known vulnerabilities). **Not wired:** SAST (CodeQL/Semgrep), SCA in CI (`pnpm audit`/OSV), Gitleaks, SBOM (CycloneDX), licence check, DAST (ZAP), axe/Lighthouse. No CI provider is configured yet |
 | Supabase local (CLI) | **Not done**: no Docker on the machine (ADR-20) |
 | Auth (invite, login, MFA) | **Done on the local stand-in** (ADR-22): login, TOTP enrol/challenge (optional since #45; can be required per role by configuration and is then enforced in the database, ADR-23), reset, invitations, idle timeout, off-boarding. **Supabase path built but not verified** (mocked unit tests only) |
-| Protected portal shell, district resolution in the portal URL | **Done**: `/`, `/d/[district]/…` (403 for other districts), manifest-driven sidebar, rail, drawer, phone tabs, Dashboard (empty state), Geography, Staff & users, Invite, My account. Public-site host resolution: **not started** (Phase 2a) |
+| Protected portal shell, district resolution in the portal URL | **Done**: `/`, `/d/[district]/…` (403 for other districts), manifest-driven sidebar, rail, drawer, phone tabs, Dashboard (empty state), Geography, Staff & users, Invite, My account. Public-site district resolution: **done** (public site slice 1, ADR-24) |
 | Role-based navigation tests, Playwright, axe | **Done locally**: Vitest (manifests → nav per permission set) and Playwright + axe against the local stand-in (`pnpm e2e`; see README for counts). Not yet in CI |
 | Docs site + Storybook skeleton, design-token component catalogue | **Not started** (tokens exist in `packages/design-tokens`; no Storybook stories for the shell components yet: gap). KB article `docs/kb/auth-sign-in.{en,te}.md` written; Help Centre screens not built |
 | Vercel configs | **Not started** (nothing deployed, by rule) |
+| **Public site slice 1** (Phase 2a start) | **Done locally**: `content.*` + `analytics.published_figures` with the publication workflow and RLS (DATABASE_DESIGN §10.1), schema `public_site` (anon read surface), site switch per district, district by host with a path fallback (ADR-24), home + About + Schemes (+ scheme pages) + Start a Business + Livelihoods + Projects + Updates + Contact (LGD mandal office finder) + For buyers (read-only) + the GIGW pages, te/en, ISR, per-host robots/sitemap, hreflang, JSON-LD, A− A A+, skip link, phone layout; pgTAP `120`, Vitest, Playwright + axe. **Not built:** Website Manager screens, enquiry/booking/call-back forms, search, slideshow controls, gallery, product and machinery pages, dark/high-contrast modes, revalidation hook (#51). **Content:** none published; every content section shows a "coming soon" state |
 
 ## 3. Definition of done (every module)
 

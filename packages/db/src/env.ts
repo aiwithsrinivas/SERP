@@ -54,3 +54,22 @@ export function parseServerEnv(env: Record<string, string | undefined>): ServerE
     SUPABASE_SECRET_KEY: env.SUPABASE_SECRET_KEY,
   });
 }
+
+/**
+ * Configuration of the public district sites (apps/public-web), read on the server only. Public values only: the
+ * publishable key and URL (never a secret; a secret-looking key is rejected) and the data transport:
+ *   SERP_PUBLIC_DATA=local  the local stand-in (PGlite as role anon; development and e2e only, ADR-22/ADR-24)
+ *   otherwise               supabase-js with the publishable key (null when not configured: pages report an error)
+ */
+export interface PublicSiteEnv {
+  mode: 'supabase' | 'local';
+  supabase: PublicEnv | null;
+}
+
+export function readPublicSiteEnv(
+  env: Record<string, string | undefined> = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {},
+): PublicSiteEnv {
+  const mode = env.SERP_PUBLIC_DATA === 'local' ? 'local' : 'supabase';
+  if (!env.NEXT_PUBLIC_SUPABASE_URL && !env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) return { mode, supabase: null };
+  return { mode, supabase: parsePublicEnv(env) };
+}

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Phase 1 foundation slice **migrated locally** (26-Nov-2026): the `core`, `geo`, `iam`, `authz` and `audit` tables in §3.2, tested on PGlite (ADR-20). No hosted database exists and no remote migration has run. Everything else in this document is still proposed. |
+| **Status** | Phase 1 foundation slice **migrated locally** (26-Nov-2026): the `core`, `geo`, `iam`, `authz` and `audit` tables in §3.2, slice 2 in §3.3, and the public-site content tables in §10.1, tested on PGlite (ADR-20). No hosted database exists and no remote migration has run. Everything else in this document is still proposed. |
 | **Engine** | PostgreSQL (Supabase) with the `ltree`, `pg_trgm`, `pgcrypto`, `pg_cron` and (optional, Phase 7) `postgis` extensions |
 | **Principle** | Relational core for stable entities, metadata-driven forms for variable fields, and append-only history for assignments, workflow and audit |
 
@@ -37,8 +37,9 @@ Domain schemas keep ownership clear and make RLS review manageable.
 | `data` | form submissions (metadata-driven payloads) | yes |
 | `wf` | workflow instances and events | yes |
 | `exchange` | external systems, import templates, batches, rows, matches | yes (admin) |
-| `content` | pages, posts, media, products, enquiries | yes |
-| `analytics` | indicator values, rollups, published figures | yes (read) |
+| `content` | pages, posts, media, documents, offices, people, products, enquiries | **no** (public site: `public_site.*` functions; staff: `portal.*` functions, §10.1) |
+| `analytics` | indicator values, rollups, published figures | **no** (read via `public_site.figures` and portal functions, §10.1) |
+| `public_site` | security-invoker read functions for the public district sites (no tables) | yes (`anon` only) |
 | `audit` | audit events (append-only, partitioned) | **no** (read via RPC) |
 | `integ` | API clients, keys, events outbox, webhooks, automations, connectors, MCP registry, data consumers | admin only |
 | `ai` | agents, versions, tool catalogue, knowledge sources, runs, budgets | admin / RPC |
@@ -689,6 +690,42 @@ One task model for the whole platform (module `work`, ARCHITECTURE #30). It repl
 
 Public RLS: anonymous users can `select` only rows with `status = 'published'` (content) and all rows of `published_figures`, always filtered to the hostname's district at query level.
 
+### 10.1 Public site slice 1 (as migrated, 26-Nov-2026)
+
+Migrations: `supabase/migrations/20261126200000_content_public_site.sql` (tables, triggers, RLS) and `20261126200100_public_site_rpc.sql` (the anon read surface). Decisions: ADR-24 (district resolution by host with a path fallback). Same rules as §3.2: RLS on every table, select/insert/update policies through `authz.*`, no delete policy or grant, housekeeping + audit + geo_path triggers, `COMMENT ON` everything.
+
+**Schemas.** `content` and `analytics` are **not exposed** through the API (`supabase/config.toml [api].schemas`). The public site reaches them only through the security-invoker functions of the exposed schema `public_site`, executable by `anon` only. Staff screens (*Public Website Manager*, next slice) will use `portal.*` functions as every other screen does (ADR-22).
+
+**Workflow columns (every `content.*` table):** `status` (`draft` · `in_review` · `approved` · `published` · `withdrawn`), `approved_by` / `approved_at`, `published_by` / `published_at`. A guard trigger (`content.tg_workflow_guard`) enforces: a user inserts only `draft` or `in_review`; moving to `approved` needs `content.page.approve`; moving to `published` needs `content.publish` **and** an `approved` row (OPEN_DECISIONS #15: PD approves, District Admin publishes); `withdrawn` needs `content.publish`; changing anything but the status needs `content.page.update`, and changing a `published` row needs `content.publish`. `trust_level` follows the status (`approved` → `approved`, `published` → `published`, otherwise `reported`). Approver and publisher come from the session (`auth.uid()`), never from the client. Body text is **plain text** (paragraphs separated by blank lines), rendered by React without `dangerouslySetInnerHTML`; a rich-text format comes with the Website Manager (OPEN_DECISIONS #50).
+
+| Table | Key columns (besides the standard columns of §2 and the workflow columns) | Notes |
+|---|---|---|
+| `content.pages` | `kind` (`page` · `scheme` · `policy`), `slug` (URL-safe; unique per district + kind among live rows), `category`, `audiences` text[], `programme_code` (future link to `proj.programmes`, ADR-17), `sort_order` | District pages: About sections (`page`: `district-profile`, `drda-profile`), scheme pages (`scheme`) and overrides of the GIGW policy pages (`policy`: `accessibility`, `privacy`, `terms`, `hyperlink-policy`, `copyright`, `help`, `screen-reader-access`). Until a published row exists the site shows the platform template text with a "not yet approved" note, or a designed empty state |
+| `content.page_translations` | `page_id` → `content.pages`, `locale` (`te` · `en`), `title`, `summary`, `body_text`; unique (`page_id`, `locale`) among live rows | `district_id`, `geo_unit_id` and the workflow state come from the page (trigger `content.tg_translation_inherit`); visible to `anon` only while its page is published. Editing a translation of a published page needs `content.publish` |
+| `content.posts` | `kind` (`announcement` · `tender` · `news` · `event` · `story`), `title_en/te`, `summary_en/te`, `body_en/te`, `issued_on`, `last_date` (closing date; closed items move to the archive), `event_starts_at`, `event_ends_at`, `place_en/te`, `reference_no`, `document_id` → `content.documents`, `media_id` → `content.media`, `consent_recorded_at` | A `story` cannot be published without `consent_recorded_at` (written consent, PUBLIC_WEBSITE_SITEMAP §1 "Stories") |
+| `content.documents` | `kind` (`report` · `notice` · `publication` · `order` · `form` · `other`), `title_en/te`, `description_en/te`, `issued_on`, `language` (`te` · `en` · `both`), `media_id` → `content.media` (the file) | Public reports and PDFs |
+| `content.media` | `kind` (`image` · `pdf` · `video`), `usage` (`hero_slide` · `gallery` · `person_photo` · `document_file` · `post_image`), `storage_bucket`, `storage_path`, `mime_type`, `bytes`, `sha256`, `width`, `height`, `alt_en/te`, `caption_en/te`, `credit`, `rights_confirmed_at`, `sort_order` | Metadata only; files live in the `public-media` bucket once published (SECURITY_DESIGN §4). An image or video cannot be published without `rights_confirmed_at` (rights and consent of the people shown, DESIGN_DIRECTION §4.5) |
+| `content.offices` | `kind` (`drda` · `mandal` · `other`), `name_en/te`, `address_en/te`, `phone`, `email`, `hours_en/te`, `services_en/te`, `sort_order`; `geo_unit_id` = the mandal for mandal offices | Office contact details only (never personal numbers). The Contact page lists every LGD mandal and shows its office once one is published |
+| `content.people` | `kind` (`leader` · `team`), `designation_en/te`, `name_en/te` (null = designation only), `organisation_en/te`, `office_phone`, `photo_media_id` → `content.media`, `sort_order` | "Who's who" and "Our team". Officials appear by designation only until a name is approved (PUBLIC_WEBSITE_SITEMAP §1) |
+| `analytics.published_figures` | `indicator_code` (e.g. `cbo.shg_count`, SCHEME_CATALOGUE §1), `value` numeric, `unit` (`count` · `percent` · `inr`), `as_of` date, `period_label`, `source_note_en/te`, `status` (`published` · `withdrawn`), `published_by/at`, `withdrawn_by/at`, `withdrawn_reason`; `trust_level` default `published` | **Immutable snapshots** (SECURITY_DESIGN §7 "Tampering"): after insert only `status` → `withdrawn` (with a reason) may change. Insert and withdraw need `analytics.figure.publish`; staff read needs `analytics.figure.read`. The public site shows the latest published value per indicator with its source and date; with no row it shows "—" and "DRDA to confirm" |
+
+**Site switch (configuration).** `core.settings` key `public_site.enabled` (platform default `false`; district override `true` for the districts listed in `supabase/seed/data/districts.json` `public_site`, today the two pilots). Further keys: `public_site.helpline` (platform default `"1902"`, PUBLIC_WEBSITE_SITEMAP §1) and `public_site.grievance_url` (platform default `null` until the Super Admin sets the PGRS link). `geo.lgd.snapshot` records the LGD source and extraction time of the loaded geography (seeded from `data/lgd/andhra_pradesh/manifest.json`) so public pages can label LGD facts with their source and date.
+
+**authz helpers** (security definer, `search_path = ''`, executable by `anon`): `authz.public_site_enabled(district_id)` (district `pilot`/`live`, not deleted, `public_site.enabled` true) · `authz.public_setting(key, district_id)` (only `public_site.*` keys and `geo.lgd.snapshot`) · `authz.public_geo_counts(district_id)` and `authz.public_mandals(district_id)` (LGD reference geography of a site-enabled district; `anon` keeps no access to schema `geo`).
+
+**Anon policies.** Every `content.*` table and `analytics.published_figures` has a `*_public_select` policy `to anon`: `status = 'published' and deleted_at is null and authz.public_site_enabled(district_id)` (translations: their page is published). `anon` has usage on `content` and `analytics`, column-level `select` on the public columns only (no `*_by`, source or import columns) and no other privilege.
+
+| Function (schema `public_site`, security invoker, `anon` only) | Returns |
+|---|---|
+| `sites()` | Districts whose public site is switched on: code, names, default locale, primary hostname |
+| `resolve_host(hostname)` | The district code of an active hostname of a site-enabled district (no row = not mapped) |
+| `site(code)` | jsonb: code, names, LGD code, default locale, primary hostname, helpline, grievance URL, LGD source + mandal/village counts, last updated. `null` = no such public site (404) |
+| `mandals(code)` | LGD mandals with their published mandal office, if any |
+| `offices(code)` · `people(code)` · `documents(code)` · `media(code, usage)` | Published rows of the district |
+| `pages(code, kind)` · `page(code, kind, slug)` | Published pages with both translations |
+| `posts(code, kind)` | Published posts (`kind` null = all) with `is_open` (closing date not passed) and the attached document |
+| `figures(code)` | Latest published figure per indicator (district level) |
+
 ---
 
 ## 11. Audit
@@ -742,8 +779,9 @@ Row changes are written by a generic trigger attached to every business table. A
 `data`: form_submissions
 `wf`: instances · events
 `exchange`: external_systems · templates · import_batches · import_rows · matches · reconciliations
-`content`: pages · page_translations · posts · media · galleries · documents · products · enquiries
-`analytics`: indicator_values · published_figures · (materialised rollup views)
+`content`: pages · page_translations · posts · media · documents · offices · people (migrated, §10.1) · galleries · products · enquiries
+`analytics`: published_figures (migrated, §10.1) · indicator_values · (materialised rollup views)
+`public_site` (functions only, exposed to `anon`): §10.1
 `audit`: events
 `notify`: notifications · deliveries · preferences
 `core` (additions): delegation_policies · recycle_bin · consents

@@ -6,11 +6,22 @@
     "iam",
     "authz",
     "audit",
-    "portal"
+    "portal",
+    "content",
+    "analytics",
+    "public_site"
   ],
   "anonReadable": {
     "core.districts": "public sites resolve pilot/live districts (display columns only)",
-    "core.district_domains": "public sites resolve their hostname"
+    "core.district_domains": "public sites resolve their hostname",
+    "content.pages": "public sites read published pages of site-enabled districts (column grants, RLS status = published)",
+    "content.page_translations": "public sites read the text of published pages (column grants, RLS: page published)",
+    "content.media": "public sites read published media metadata (column grants, RLS status = published)",
+    "content.documents": "public sites read published documents (column grants, RLS status = published)",
+    "content.posts": "public sites read published notices, news, events and stories (column grants, RLS status = published)",
+    "content.offices": "public sites read published office contact details (column grants, RLS status = published)",
+    "content.people": "public sites read published who's-who entries (column grants, RLS status = published)",
+    "analytics.published_figures": "public sites read published figures (column grants, RLS status = published)"
   },
   "auditExempt": {
     "audit.events": "is the audit log itself (append-only)",

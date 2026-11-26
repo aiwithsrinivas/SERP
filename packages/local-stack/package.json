@@ -6,7 +6,8 @@
   "description": "LOCAL DEVELOPMENT ONLY: in-process PGlite database (same migrations and seeds) and a local stand-in for Supabase Auth (hashed passwords, RFC 6238 TOTP, signed session cookie, per-request JWT claims). Refuses to start on Vercel, staging or production; excluded from production builds (ADR-22).",
   "exports": {
     ".": "./src/index.ts",
-    "./guard": "./src/guard.ts"
+    "./guard": "./src/guard.ts",
+    "./public-site-constants": "./src/public-site-constants.ts"
   },
   "scripts": {
     "test": "vitest run",

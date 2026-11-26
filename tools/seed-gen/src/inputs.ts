@@ -73,6 +73,8 @@ export const DistrictsFile = z.object({
   default_locale: z.enum(['te', 'en']),
   status: z.record(lgdCode, districtStatus),
   code_overrides: z.record(lgdCode, z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)),
+  /** LGD codes of districts whose public site is switched on by seed (core.settings public_site.enabled = true). */
+  public_site: z.array(lgdCode).default([]),
 });
 
 export const LgdDistrictRow = z.object({ district_code: lgdCode, district_name: z.string().min(1) });

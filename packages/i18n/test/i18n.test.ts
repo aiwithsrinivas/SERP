@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import en from '../messages/en.json';
+import siteEn from '../messages/site.en.json';
+import siteTe from '../messages/site.te.json';
 import te from '../messages/te.json';
-import { defaultLocale, formatDate, formatNumber, formatRupees, getMessages, isLocale, locales } from '../src/index';
+import { defaultLocale, formatDate, formatNumber, formatRupees, getMessages, getSiteMessages, isLocale, locales } from '../src/index';
 
 function keys(obj: unknown, prefix = ''): string[] {
   if (typeof obj !== 'object' || obj === null) return [prefix];
@@ -27,6 +29,31 @@ describe('message catalogues', () => {
   it('getMessages returns the catalogue for a locale', () => {
     expect(getMessages('en').portal.title).toBe(en.portal.title);
     expect(getMessages('te').portal.title).toBe(te.portal.title);
+  });
+});
+
+describe('public site catalogue (site.te.json / site.en.json)', () => {
+  // ICU arguments ({district}, {count, plural, ...}); plural branch texts are not arguments.
+  const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\s*[,}]/g)].map((m) => m[1]).sort();
+  const value = (cat: unknown, key: string) => key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], cat);
+  it('te and en have exactly the same keys', () => {
+    expect(keys(siteTe).sort()).toEqual(keys(siteEn).sort());
+  });
+  it('no message is empty and every message keeps the same placeholders in both languages', () => {
+    for (const key of keys(siteEn)) {
+      const e = value(siteEn, key);
+      const t = value(siteTe, key);
+      expect(typeof e === 'string' && e.trim().length > 0, key).toBe(true);
+      expect(typeof t === 'string' && t.trim().length > 0, key).toBe(true);
+      expect(placeholders(t as string), key).toEqual(placeholders(e as string));
+    }
+  });
+  it('Telugu headings are in Telugu script', () => {
+    for (const s of [siteTe.site.nav.home, siteTe.site.home.h1, siteTe.site.journey.title, siteTe.site.notFound.title]) expect(s).toMatch(/[ఀ-౿]/);
+  });
+  it('getSiteMessages returns the catalogue for a locale', () => {
+    expect(getSiteMessages('te').site.nav.about).toBe(siteTe.site.nav.about);
+    expect(getSiteMessages('en').site.nav.about).toBe(siteEn.site.nav.about);
   });
 });
 

@@ -1,5 +1,5 @@
 {
-  "$comment": "Platform defaults for core.settings (DATABASE_DESIGN §7.1, §3.3). Insert-if-missing: re-seeding never overwrites a value the Super Admin changed. District overrides are made in the portal, not here.",
+  "$comment": "Platform defaults for core.settings (DATABASE_DESIGN §7.1, §3.3). Insert-if-missing: re-seeding never overwrites a value the Super Admin changed. District overrides are made in the portal, not here (exception: public_site.enabled for the districts in districts.json public_site).",
   "settings": [
     {
       "key": "iam.invitation.ttl_hours",
@@ -15,6 +15,21 @@
       "key": "auth.reset.ttl_minutes",
       "value": 60,
       "description": "Minutes a password-reset link of the local stand-in stays valid (ADR-22). Supabase Auth uses its own link expiry."
+    },
+    {
+      "key": "public_site.enabled",
+      "value": false,
+      "description": "Whether the district's public website is switched on (DATABASE_DESIGN §10.1, ADR-24). Platform default off; a district override switches one site on (seeded for the districts listed in districts.json public_site). Boolean."
+    },
+    {
+      "key": "public_site.helpline",
+      "value": "1902",
+      "description": "Helpline number shown on every public page (PUBLIC_WEBSITE_SITEMAP §1-2). The site claims nothing else about it (e.g. toll-free) until confirmed. String of digits."
+    },
+    {
+      "key": "public_site.grievance_url",
+      "value": null,
+      "description": "Link to the State grievance portal (PGRS) shown in the Need help band and footer. null until the Platform Super Admin sets the approved URL; the site then says the link is being added. https URL or null."
     }
   ]
 }

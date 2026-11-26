@@ -1,10 +1,11 @@
 {
-  "$comment": "District registry configuration applied on top of the LGD district list (data/lgd/andhra_pradesh/districts.csv). All 28 districts are registered (DATABASE_DESIGN §3.1 Coverage). Status and locale are set only when a row is first inserted; later changes are made in the portal and never reverted by re-seeding. Codes are derived from the LGD name unless overridden here (keyed by LGD code).",
+  "$comment": "District registry configuration applied on top of the LGD district list (data/lgd/andhra_pradesh/districts.csv). All 28 districts are registered (DATABASE_DESIGN §3.1 Coverage). Status and locale are set only when a row is first inserted; later changes are made in the portal and never reverted by re-seeding. Codes are derived from the LGD name unless overridden here (keyed by LGD code). public_site lists the LGD codes whose public district website is switched on (core.settings public_site.enabled, insert-if-missing; DATABASE_DESIGN §10.1).",
   "default_status": "planned",
   "default_locale": "te",
   "status": {
     "521": "pilot",
     "743": "pilot"
   },
-  "code_overrides": {}
+  "code_overrides": {},
+  "public_site": ["521", "743"]
 }

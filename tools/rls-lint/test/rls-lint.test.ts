@@ -24,6 +24,12 @@ describe('rls-lint', () => {
     expect(exposed).not.toContain('audit');
   });
 
+  it('exposes public_site (anon read functions) but never content or analytics themselves (ADR-24)', () => {
+    expect(exposed).toContain('public_site');
+    expect(exposed).not.toContain('content');
+    expect(exposed).not.toContain('analytics');
+  });
+
   it('passes on the real migrations', async () => {
     expect(await lintDatabase(db, config, exposed)).toEqual([]);
   });

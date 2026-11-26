@@ -1,9 +1,18 @@
-@import 'tailwindcss';
-@import '@serp/design-tokens/tokens.css';
+/* Public district sites: the approved design only (DESIGN_DIRECTION §4.5). No CSS framework reset is loaded, so the
+   design's own rules (scoped under .pd) behave exactly as in the approved prototype. */
+@import '../styles/pd.css';
+@import '../styles/site.css';
 
-html,
-body {
-  background-color: var(--serp-canvas);
-  color: var(--serp-fg);
+html {
+  -webkit-text-size-adjust: 100%;
 }
-
+body {
+  margin: 0;
+  background-color: #faf7f0;
+  color: #10251e;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}

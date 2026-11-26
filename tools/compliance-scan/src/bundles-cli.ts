@@ -33,14 +33,19 @@ for (const file of publicSources) {
   ]));
 }
 
-// The local stand-in (ADR-22) must never be part of a production build: neither client chunks nor server output.
-// `next build` aliases @serp/local-stack to a stub; this proves it by searching every built file for its marker.
-const portalServerFiles = localStandInScanFiles(join(repoRoot, 'apps/portal'));
-for (const file of portalServerFiles) {
-  findings.push(...scanText(readFileSync(file, 'utf8'), relative(repoRoot, file), LOCAL_STAND_IN_PATTERNS, false));
+// The local stand-in (ADR-22) must never be part of a production build of either app (portal, public sites):
+// neither client chunks nor server output. `next build` aliases @serp/local-stack to a stub in both apps
+// (ADR-24 for public-web); this proves it by searching every built file for its marker.
+const standInCounts: string[] = [];
+for (const app of apps) {
+  const files = localStandInScanFiles(join(repoRoot, app));
+  standInCounts.push(`${files.length} ${app.split('/')[1]}`);
+  for (const file of files) {
+    findings.push(...scanText(readFileSync(file, 'utf8'), relative(repoRoot, file), LOCAL_STAND_IN_PATTERNS, false));
+  }
 }
 
-console.log(`bundle-scan: ${scanned} client files in ${apps.join(', ')}; ${publicSources.length} public-web source files; ${portalServerFiles.length} portal build files checked for the local stand-in`);
+console.log(`bundle-scan: ${scanned} client files in ${apps.join(', ')}; ${publicSources.length} public-web source files; build files checked for the local stand-in: ${standInCounts.join(', ')}`);
 for (const f of findings) console.log(`  ${f.rule.padEnd(28)} ${f.file}:${f.line}  ${f.match}`);
 console.log(findings.length === 0 ? 'bundle-scan: PASS (no secret-key patterns)' : `bundle-scan: FAIL (${findings.length} findings)`);
 process.exit(findings.length === 0 ? 0 : 1);

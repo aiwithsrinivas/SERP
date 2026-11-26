@@ -38,6 +38,13 @@ on conflict (lgd_code) do update
   where (core.districts.name_en, core.districts.source_system, core.districts.source_record_id)
         is distinct from (excluded.name_en, excluded.source_system, excluded.source_record_id);
 
+-- Public site switched on for the configured districts (core.settings district override; DATABASE_DESIGN §10.1).
+-- Insert-if-missing: switching a site off later in the portal is never reverted by re-seeding.
+insert into core.settings (key, district_id, value, description)
+select 'public_site.enabled', d.id, 'true'::jsonb, 'Public site switched on by configuration (supabase/seed/data/districts.json public_site).'
+  from core.districts d where d.lgd_code = any (array['521', '743']::text[])
+on conflict on constraint settings_key_district_uniq do nothing;
+
 do $$
 begin
   if (select count(*) from core.districts where source_system = 'lgd') < 28 then

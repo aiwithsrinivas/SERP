@@ -5,7 +5,7 @@ and (later) a field app on one backend, for every district through configuration
 [`docs/`](docs/README.md) (start with `docs/ARCHITECTURE.md`); rules for contributors and AI assistants:
 [`CLAUDE.md`](CLAUDE.md).
 
-**Status:** Phase 1 foundation slice + slice 2 (sign-in, two-step verification, invitations, protected portal shell), built and tested **locally only** (no deployment, no hosted project). The Supabase Auth path is built but **not verified** against Supabase (ADR-22).
+**Status:** Phase 1 foundation slice + slice 2 (sign-in, two-step verification, invitations, protected portal shell) + public site slice 1 (the district public websites, ADR-24), built and tested **locally only** by this work (no deployment, no remote migration). The Supabase Auth path is built but **not verified** against Supabase (ADR-22).
 What is done and what is not: [`docs/IMPLEMENTATION_ROADMAP.md` §2.1](docs/IMPLEMENTATION_ROADMAP.md).
 
 ## Repository layout
@@ -13,7 +13,7 @@ What is done and what is not: [`docs/IMPLEMENTATION_ROADMAP.md` §2.1](docs/IMPL
 ```
 apps/
   portal/            Next.js staff portal (port 3001): sign-in, MFA, reset, invitations, /d/[district] shell, te/en, dark UI
-  public-web/        Next.js public district sites (port 3000) — /te and /en skeleton, light tokens, publishable key only
+  public-web/        Next.js public district sites (port 3000): district by host or /{locale}/{district}, approved design, te/en, publishable key only (README inside)
 packages/
   config/            TypeScript presets
   db/                generated database types; Zod env validation (secret key only behind @serp/db/server)
@@ -26,7 +26,7 @@ modules/
   core/ geography/ identity/   module manifests (nav items + permissions) and module READMEs
 supabase/
   config.toml        local Supabase CLI config (needs Docker)
-  migrations/        14 migrations: foundation (core, audit, authz, geo, iam) + slice 2 (settings, MFA/aal2, invitations, preferences, portal RPC)
+  migrations/        17 migrations: foundation (core, audit, authz, geo, iam) + slice 2 (settings, MFA/aal2, invitations, preferences, portal RPC, MFA optional) + public site (content, analytics, public_site RPC)
   seed/              generated idempotent seeds + seed/data/*.json catalogue
   tests/database/    pgTAP: RLS matrix, authz, audit, geography triggers, seeds
 tools/
@@ -66,7 +66,16 @@ pnpm db:seed:gen         # after editing supabase/seed/data/*.json or the LGD sn
 pnpm db:types            # after adding a migration
 ```
 
-Run the public site (after `pnpm build`): `pnpm --filter @serp/public-web start` (http://localhost:3000/te).
+### Run the public district sites locally (local stand-in, ADR-24)
+
+```sh
+pnpm dev:public:local    # http://localhost:3000/te  : list of switched-on district sites (PGlite read as role anon)
+                         # http://localhost:3000/en/<district code>, e.g. /en/vizianagaram and /te/vizianagaram (path mode)
+                         # http://vizianagaram.localhost:3000/te  (host mode: the stand-in maps <code>.localhost)
+pnpm e2e:public          # Playwright + axe on port 3102 (fresh local database)
+```
+`pnpm --filter @serp/public-web start` (after `pnpm build`) uses the real path and needs `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 
 ### Run the portal locally (local stand-in, ADR-22)
 
@@ -83,19 +92,22 @@ Demo users and their random passwords are written to `.local/portal-dev/demo-cre
 The stand-in refuses to start on Vercel, staging or production, and production builds cannot contain it (`pnpm bundle-scan`).
 `pnpm --filter @serp/portal dev` / `start` use the real Supabase path (needs `.env.local` from `.env.example`, not available here).
 
-### Results of the last local run (26-Nov-2026, slice 2)
+### Results of the last local run (26-Nov-2026, public site slice 1)
 
 | Command | Result |
 |---|---|
 | `pnpm typecheck` | 14 of 14 tasks successful |
-| `pnpm lint` | ESLint 0 problems; literal scan PASS (110 files × 716 LGD names) |
-| `pnpm test` | 10 packages, 144 tests passed, 0 failed (auth 43, local-stack 26, module-sdk 15, seed-gen 15, portal 12, i18n 8, compliance-scan 8, db 6, db-harness 6, rls-lint 5) |
-| `pnpm db:test` | Files=12, Tests=496, Passed=496, Failed=0 (about 45 s) |
-| `pnpm rls-lint` | 16 tables, PASS (0 violations) |
-| `pnpm build` | both apps built (Next.js 16.4.6, Turbopack); the portal build contains the local stand-in stub, not the stand-in |
-| `pnpm bundle-scan` | 38 client files + 402 portal build files, PASS |
+| `pnpm lint` | ESLint 0 problems; literal scan PASS (165 files × 716 LGD names) |
+| `pnpm test` | 11 packages, 180 tests passed, 0 failed (auth 44, local-stack 29, public-web 26, module-sdk 15, seed-gen 15, i18n 12, portal 12, compliance-scan 8, db-harness 7, db 6, rls-lint 6) |
+| `pnpm db:seed:check` / `db:types:check` | ok / ok |
+| `pnpm db:test` | Files=13, Tests=657, Passed=657, Failed=0 (`120_content_public_site`: 160) |
+| `pnpm rls-lint` | 24 tables, PASS (0 violations) |
+| `pnpm build` | both apps built (Next.js 16.4.6); public-web: 18 ISR routes, robots.txt/sitemap.xml dynamic |
+| `pnpm bundle-scan` | 40 client files; local stand-in absent from 402 portal + 491 public-web build files; PASS |
+| `pnpm --filter @serp/public-web budget` | home 142.4 KB gzip, about/contact 141.2 KB (budget 150 KB) |
 | `pnpm verify` | exit 0 |
-| `pnpm e2e` | 20 passed, 0 failed (3.3 min, Chromium headless, local stand-in) |
+| `pnpm e2e:public` | 10 passed, 0 failed (3.4 min; desktop + phone, te/en, axe) |
+| `pnpm e2e:portal` | **not run this time**: a portal dev server (port 3001, started before this work) holds the portal's Next.js dev lock. Last recorded result before this slice: 21 passed |
 
 ## Moving to real Supabase local
 

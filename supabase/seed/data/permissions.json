@@ -1,5 +1,5 @@
 {
-  "$comment": "Foundation permission catalogue (ROLE_PERMISSION_MATRIX §3 rows: District & geography, Staff & users, Audit log, Platform control). Codes are <area>.<entity>.<action>. Business-module codes arrive with their module manifests.",
+  "$comment": "Foundation permission catalogue (ROLE_PERMISSION_MATRIX §3 rows: District & geography, Staff & users, Audit log, Platform control). Codes are <area>.<entity>.<action>. Public website content and published figures: public site slice 1 (ROLE_PERMISSION_MATRIX §3 \"Public website content\"). Business-module codes arrive with their module manifests.",
   "permissions": [
     { "code": "platform.full_control", "module_key": "platform-control", "action": "admin", "description": "Platform Super Admin: every action on every row in every district (CLAUDE.md principle 9). Reserved; never bundled into district roles." },
     { "code": "platform.delegation.manage", "module_key": "platform-control", "action": "admin", "description": "Write delegation policies (DATABASE_DESIGN §7.2)." },
@@ -20,6 +20,13 @@
     { "code": "iam.assignment.read", "module_key": "identity", "action": "read", "description": "See role assignments within your scope." },
     { "code": "iam.assignment.manage", "module_key": "identity", "action": "admin", "description": "Grant, change or end role assignments within your scope, for roles below your level (delegated capability user.manage)." },
     { "code": "iam.role.manage", "module_key": "identity", "action": "admin", "description": "Create or change roles and their permission bundles (delegated capability role.create)." },
-    { "code": "audit.event.read", "module_key": "audit", "action": "read", "description": "Read the audit log for your districts." }
+    { "code": "audit.event.read", "module_key": "audit", "action": "read", "description": "Read the audit log for your districts." },
+    { "code": "content.page.read", "module_key": "content", "action": "read", "description": "See public-site content of the district in the portal, including drafts (pages, translations, posts, documents, media, offices, people)." },
+    { "code": "content.page.create", "module_key": "content", "action": "create", "description": "Create public-site content as a draft (pages, posts, documents, media, offices, people)." },
+    { "code": "content.page.update", "module_key": "content", "action": "update", "description": "Edit public-site content that is not published, and send it for review." },
+    { "code": "content.page.approve", "module_key": "content", "action": "approve", "description": "Approve public-site content for publication (OPEN_DECISIONS #15: the PD approves)." },
+    { "code": "content.publish", "module_key": "content", "action": "publish", "description": "Publish approved public-site content, edit published content, or withdraw it (OPEN_DECISIONS #15: the District Admin publishes)." },
+    { "code": "analytics.figure.read", "module_key": "analytics", "action": "read", "description": "See published figures of the district in the portal, including withdrawn ones." },
+    { "code": "analytics.figure.publish", "module_key": "analytics", "action": "publish", "description": "Publish a verified and approved figure as an immutable snapshot for the public site, or withdraw one with a reason." }
   ]
 }

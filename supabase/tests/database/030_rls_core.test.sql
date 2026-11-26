@@ -84,7 +84,7 @@ select is(count(*)::int, 0, 'DA A: cannot change hostnames') from u;
 select tests.authenticate_anon();
 select throws_ok($$select count(*) from core.modules$$, '42501', null, 'anon: no access to the module registry');
 select tests.authenticate_as('pd_a');
-select is((select count(*) from core.modules), 5::bigint, 'PD A (member): reads the module registry');
+select is((select count(*) from core.modules), tests.owner_count('core.modules'), 'PD A (member): reads the whole module registry');
 with u as (update core.modules set version = '9.9.9' where key = 'core' returning 1)
 select is(count(*)::int, 0, 'PD A: cannot change modules') from u;
 select tests.authenticate_as('nobody');

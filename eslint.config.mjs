@@ -12,6 +12,7 @@ export default tseslint.config(
       'tools/db-harness/vendor/**', 'tools/db-harness/.cache/**',
       // Local stand-in data and Playwright output (git-ignored).
       '.local/**', 'apps/portal/test-results/**', 'apps/portal/playwright-report/**',
+      'apps/public-web/test-results/**', 'apps/public-web/playwright-report/**',
     ],
   },
   ...tseslint.configs.recommended,

@@ -933,6 +933,70 @@ export type Database = {
       [_ in never]: never;
     };
   };
+  "public_site": {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      "documents": {
+        Args: { "p_code": string };
+        Returns: unknown[];
+      };
+      "figures": {
+        Args: { "p_code": string };
+        Returns: unknown[];
+      };
+      "mandals": {
+        Args: { "p_code": string };
+        Returns: unknown[];
+      };
+      "media": {
+        Args: { "p_code": string; "p_usage": string };
+        Returns: unknown[];
+      };
+      "offices": {
+        Args: { "p_code": string };
+        Returns: unknown[];
+      };
+      "page": {
+        Args: { "p_code": string; "p_kind": string; "p_slug": string };
+        Returns: unknown[];
+      };
+      "pages": {
+        Args: { "p_code": string; "p_kind": string };
+        Returns: unknown[];
+      };
+      "people": {
+        Args: { "p_code": string };
+        Returns: unknown[];
+      };
+      "posts": {
+        Args: { "p_code": string; "p_kind": string };
+        Returns: unknown[];
+      };
+      "resolve_host": {
+        Args: { "p_hostname": string };
+        Returns: string[];
+      };
+      "site": {
+        Args: { "p_code": string };
+        Returns: Json;
+      };
+      "sites": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
 };
 
 type PublicSchemaName = Exclude<keyof Database, "public" | "graphql_public">;

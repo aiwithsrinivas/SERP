@@ -160,6 +160,28 @@ begin
 end;
 $$;
 
+-- Counts as the session owner (bypasses RLS), so assertions compare what a role sees with the whole catalogue
+-- instead of a hard-coded number that changes whenever a module adds rows.
+create or replace function tests.owner_count(p_table text)
+returns bigint
+language plpgsql stable security definer set search_path = ''
+as $$
+declare v bigint;
+begin
+  if p_table not in ('core.modules', 'iam.permissions', 'iam.roles') then raise exception 'owner_count: % not allowed', p_table; end if;
+  execute format('select count(*) from %s', p_table) into v;
+  return v;
+end;
+$$;
+
+create or replace function tests.owner_bundle_size(p_role_key text)
+returns bigint
+language sql stable security definer set search_path = ''
+as $$
+  select count(*) from iam.role_permissions rp join iam.roles r on r.id = rp.role_id
+   where r.key = p_role_key and r.district_id is null and rp.deleted_at is null
+$$;
+
 grant execute on all functions in schema tests to anon, authenticated, service_role;
 
 -- The standard cast: pilot A and B, mandals M1/M2 of A, villages V1 (in M1) and V2 (in M2), and one user

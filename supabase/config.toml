@@ -9,7 +9,9 @@ enabled = true
 port = 54321
 # Schemas exposed through the REST API. authz and audit are deliberately NOT exposed (SECURITY_DESIGN §2).
 # "portal" holds the portal's RPC functions (ADR-22): the portal reads and writes data only through them.
-schemas = ["public", "graphql_public", "core", "geo", "iam", "portal"]
+# "public_site" holds the public district sites' read functions (anon, publishable key; ADR-24). The content and
+# analytics schemas are deliberately NOT exposed: anon reaches published rows only through public_site.*.
+schemas = ["public", "graphql_public", "core", "geo", "iam", "portal", "public_site"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 

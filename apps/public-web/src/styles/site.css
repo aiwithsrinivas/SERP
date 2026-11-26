@@ -1,0 +1,123 @@
+/* React port adjustments for the approved public design (loaded after pd.css). Nothing here changes the design:
+   it maps the prototype's inline-SVG rules to the static <img> drawings, wires next/font, and styles the few parts
+   that are new in this slice (text marks instead of unapproved logos, directory, plain error pages, lists). */
+
+/* Fonts: Inter + Anek Telugu self-hosted by next/font (DESIGN_DIRECTION §4.1). */
+.pd {
+  --font: var(--font-inter), var(--font-anek-telugu), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-te: var(--font-anek-telugu), var(--font-inter), 'Nirmala UI', sans-serif;
+}
+.pd.is-te { font-family: var(--font-te); }
+
+/* Drawings as images: same boxes as the prototype's inline SVG. */
+.pd img.hills { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.pd .hero, .pd .page-hero, .pd .glance, .pd .site-footer { position: relative; }
+.pd .hero > .wrap, .pd .page-hero > .wrap, .pd .glance > .wrap, .pd .site-footer > .wrap, .pd .site-footer > .ft-bottom { position: relative; z-index: 1; }
+.pd .sc-art img { position: absolute; left: 50%; top: 0; width: 216px; height: 252px; max-width: none; transform: translate(-50%, -12px); transition: transform .4s var(--ease); }
+.pd .scheme-card:hover .sc-art img { transform: translate(-50%, -20px); }
+.pd .ph-art img { position: absolute; left: 50%; top: 50%; width: 290px; height: 338px; max-width: none; transform: translate(-50%, -46%); }
+.pd .lc-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.pd .lv-ex-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.pd .slide img.art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pd .ld-photo img.art, .pd .ld-photo img { width: 100%; height: 100%; object-fit: cover; }
+.pd .nc-media img.art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pd img.jr-svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; max-width: none; }
+.pd img.jr-you-svg { display: block; width: 100%; height: auto; }
+.pd .jr-mini img { width: 100%; height: 100%; display: block; transition: transform .3s var(--ease); }
+.pd .jr-stop.is-active .jr-mini img { transform: translateY(-4px) scale(1.04); }
+@media (prefers-reduced-motion: reduce) {
+  .pd .sc-art img, .pd .jr-mini img, .pd .slide .art { transition: none; }
+}
+
+/* Text marks in place of the AP emblem and the SERP logo until their use is approved (OPEN_DECISIONS #8, #46). */
+.pd .brand-mark {
+  display: grid; place-items: center; width: 68px; height: 68px; flex: none; border-radius: 18px;
+  background: var(--forest-800); color: #fff; font-weight: 800; font-size: .8125rem; letter-spacing: .08em;
+  box-shadow: inset 0 0 0 3px var(--mango-500);
+}
+.pd .ft-logo.brand-mark-ft { width: 56px; height: 56px; border-radius: 16px; background: rgba(255, 255, 255, .1); }
+.pd .serp-mark {
+  display: grid; place-items: center; width: 58px; height: 58px; flex: none; border-radius: 50%;
+  border: 2px solid var(--forest-700); color: var(--forest-700); font-weight: 800; font-size: .75rem; letter-spacing: .06em;
+}
+.pd .serp-mark-ft { width: 40px; height: 40px; border-color: rgba(255, 255, 255, .5); color: #fff; font-size: .625rem; }
+@media (max-width: 760px) {
+  .pd .brand-mark { width: 52px; height: 52px; border-radius: 14px; font-size: .6875rem; }
+  .pd .serp-mark { width: 46px; height: 46px; }
+}
+
+/* Language links in the segmented control (links, so every page has a crawlable te/en version). */
+.pd .pd-seg a.pd-lang { display: inline-flex; align-items: center; color: inherit; text-decoration: none; font-size: .8125rem; padding: 0 10px; min-height: 28px; font-weight: 560; }
+.pd .pd-seg a.pd-lang + a.pd-lang { border-left: 1px solid rgba(255, 255, 255, .14); }
+.pd .pd-seg a.pd-lang[aria-current='true'] { background: rgba(255, 255, 255, .16); color: #fff; font-weight: 700; }
+.pd .pd-seg a.pd-lang[lang='te'] { font-family: var(--font-te); font-size: .875rem; }
+.pd .pd-seg a.pd-lang:hover { text-decoration: underline; }
+.pd .mock-note { text-transform: none; letter-spacing: 0; font-size: .8125rem; }
+
+/* Need help? band without a PGRS link yet. */
+.pd .nh-pending { margin: 0; max-width: 34ch; font-size: .9375rem; color: var(--ink-2); }
+
+/* Directory of district sites (hosts without a mapping). */
+.pd .dir-body { padding-block: 44px 88px; }
+.pd .dir-grid { list-style: none; margin: 0 0 28px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+.pd .dir-card { display: flex; gap: 18px; align-items: center; padding: 22px 24px; border-radius: 22px; background: #fff; border: 1px solid var(--line); color: var(--ink); text-decoration: none; box-shadow: var(--sh-1); transition: box-shadow .2s, transform .2s; }
+.pd .dir-card:hover { box-shadow: var(--sh-2); transform: translateY(-2px); }
+.pd .dir-card:focus-visible { outline: 3px solid var(--mango-500); outline-offset: 3px; }
+.pd .dir-tx { display: flex; flex-direction: column; gap: 2px; }
+.pd .dir-name { font-weight: 800; font-size: 1.1875rem; letter-spacing: -.01em; }
+.pd .dir-sub { color: var(--ink-3); font-size: .875rem; }
+.pd .dir-go { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--forest-700); }
+.pd .dir-lang { margin-top: 18px; }
+
+/* Plain pages (404, error, loading). */
+.pd.pd-plain { min-height: 100vh; }
+.pd .plain-main { padding-block: 88px; max-width: 720px; }
+.pd .plain-main h1 { font-size: clamp(1.8rem, 3vw, 2.4rem); margin-bottom: 12px; }
+.pd .plain-main p { margin: 0 0 18px; color: var(--ink-2); }
+.pd .plain-code { font-size: 4rem; font-weight: 800; color: var(--mango-500); line-height: 1; margin: 0 0 8px; }
+.pd .plain-ref { font-size: .875rem; }
+
+/* Mandal office finder (one disclosure per LGD mandal; no script needed). */
+.pd .mandal-list { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.pd .mandal-list details { background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+.pd .mandal-list summary { cursor: pointer; padding: 14px 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 10px; list-style: none; }
+.pd .mandal-list summary::-webkit-details-marker { display: none; }
+.pd .mandal-list summary .pd-ic { transition: transform .2s; color: var(--forest-700); }
+.pd .mandal-list details[open] summary .pd-ic { transform: rotate(180deg); }
+.pd .mandal-list summary:focus-visible { outline: 3px solid var(--mango-500); outline-offset: 2px; border-radius: 16px; }
+.pd .mandal-list dl { margin: 0; padding: 0 16px 16px; display: grid; gap: 6px; font-size: .9375rem; }
+.pd .mandal-list dt { font-weight: 700; color: var(--ink-3); font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; margin-top: 6px; }
+.pd .mandal-list dd { margin: 0; color: var(--ink); }
+.pd .mandal-list .lgd { font-weight: 500; font-size: .75rem; color: var(--ink-3); }
+
+/* Policy and help pages. */
+.pd .policy-body { padding-block: 44px 88px; max-width: 820px; }
+.pd .policy-body h2 { font-size: 1.375rem; margin: 30px 0 10px; }
+.pd .policy-body p, .pd .policy-body li { color: var(--ink-2); }
+.pd .policy-body ul { padding-left: 1.2em; }
+.pd .policy-body li { margin: 6px 0; }
+.pd .policy-table { border-collapse: collapse; width: 100%; margin: 18px 0; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.pd .policy-table th, .pd .policy-table td { padding: 12px 16px; border-bottom: 1px solid var(--line); text-align: left; }
+.pd .policy-table thead th { background: var(--paper-2); font-size: .8125rem; text-transform: uppercase; letter-spacing: .05em; }
+.pd .sitemap-list { columns: 2 260px; padding-left: 1.2em; }
+.pd .sitemap-list li { margin: 6px 0; break-inside: avoid; }
+.pd .page-updated { margin-top: 26px; font-size: .875rem; color: var(--ink-3); }
+
+/* Updates page sections (one per kind, reachable from the menus by anchor). */
+.pd .upd-sec { margin-top: 44px; scroll-margin-top: 90px; }
+.pd .upd-sec:first-of-type { margin-top: 8px; }
+.pd .upd-jump { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 8px; padding: 0; list-style: none; }
+.pd .pd-empty-line { color: var(--ink-2); }
+
+/* Audience cards as links in a list (the prototype used toggle buttons for its in-page filter). */
+.pd ul.aud-grid { list-style: none; margin: 0; padding: 0; }
+.pd ul.aud-grid > li { display: flex; }
+.pd ul.aud-grid > li > a.pd-aud { flex: 1; text-decoration: none; color: inherit; }
+.pd ul.plain, .pd ol.plain { list-style: none; padding: 0; }
+.pd .aud-art img { position: absolute; left: 50%; top: 0; width: 170px; height: 198px; max-width: none; transform: translate(-50%, -10px); }
+@media (max-width: 760px) { .pd .aud-art img { width: 132px; height: 154px; } }
+
+/* WCAG adjustments found by axe (contrast of the large step number; facts as dd elements; focusable scroller). */
+.pd .jd-num { color: #B16700; }
+.pd .gl-fact dd.gl-src-tag, .pd .fact dd.tag { margin: 0; }
+.pd .leader-grid:focus-visible { outline: 3px solid var(--mango-500); outline-offset: 4px; border-radius: 16px; }

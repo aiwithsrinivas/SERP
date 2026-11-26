@@ -1,11 +1,6 @@
-import { getTranslations } from 'next-intl/server';
+import { NotFoundBody } from '@/components/not-found-body';
 
-export default async function NotFound() {
-  const t = await getTranslations('common');
-  return (
-    <main id="main" className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-2 px-4">
-      <h1 className="text-xl font-semibold text-fg">{t('notFoundTitle')}</h1>
-      <p className="text-sm text-muted">{t('notFoundBody')}</p>
-    </main>
-  );
+// 404 for unknown districts, unknown pages and unpublished content: never a default district (ADR-24).
+export default function NotFound() {
+  return <NotFoundBody />;
 }

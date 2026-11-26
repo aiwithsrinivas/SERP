@@ -12,12 +12,16 @@
         "core.district.read", "core.district.update", "core.domain.manage", "core.module.enable", "core.delegation.read",
         "geo.unit.read", "geo.unit.create", "geo.unit.update",
         "iam.user.read", "iam.user.invite", "iam.user.update", "iam.assignment.read", "iam.assignment.manage", "iam.role.manage",
-        "audit.event.read"
+        "audit.event.read",
+        "content.page.read", "content.page.approve", "content.publish", "analytics.figure.read", "analytics.figure.publish"
       ]
     },
     {
       "key": "project_director", "name_en": "Project Director", "level": 80, "idle_timeout_minutes": 30,
-      "permissions": ["core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read", "audit.event.read"]
+      "permissions": [
+        "core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read", "audit.event.read",
+        "content.page.read", "content.page.approve", "analytics.figure.read"
+      ]
     },
     {
       "key": "district_admin", "name_en": "District Admin", "level": 70, "idle_timeout_minutes": 30,
@@ -25,36 +29,58 @@
         "core.district.read", "core.district.update", "core.module.enable", "core.delegation.read",
         "geo.unit.read", "geo.unit.update",
         "iam.user.read", "iam.user.invite", "iam.user.update", "iam.assignment.read", "iam.assignment.manage", "iam.role.manage",
-        "audit.event.read"
+        "audit.event.read",
+        "content.page.read", "content.page.create", "content.page.update", "content.publish", "analytics.figure.read", "analytics.figure.publish"
       ]
     },
     {
       "key": "dpm", "name_en": "District Project Manager", "level": 60,
-      "permissions": ["core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read"]
+      "permissions": [
+        "core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read",
+        "content.page.read", "content.page.create", "content.page.update", "analytics.figure.read"
+      ]
     },
     {
       "key": "module_admin", "name_en": "Module Admin", "level": 55,
-      "permissions": ["core.district.read", "geo.unit.read"]
+      "permissions": [
+        "core.district.read", "geo.unit.read",
+        "content.page.read", "content.page.create", "content.page.update", "analytics.figure.read"
+      ]
     },
     {
       "key": "apm", "name_en": "Assistant Project Manager", "level": 50,
-      "permissions": ["core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read"]
+      "permissions": [
+        "core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read",
+        "content.page.read", "content.page.create", "analytics.figure.read"
+      ]
     },
     {
       "key": "district_coordinator", "name_en": "District Coordinator", "level": 50,
-      "permissions": ["core.district.read", "geo.unit.read"]
+      "permissions": [
+        "core.district.read", "geo.unit.read",
+        "content.page.read", "content.page.create", "analytics.figure.read"
+      ]
     },
     {
       "key": "content_editor", "name_en": "Public website editor", "level": 40,
-      "permissions": ["core.district.read", "geo.unit.read"]
+      "permissions": [
+        "core.district.read", "geo.unit.read",
+        "content.page.read", "content.page.create", "content.page.update", "analytics.figure.read"
+      ]
     },
     {
       "key": "ifc_anchor", "name_en": "IFC Anchor Person", "level": 30,
-      "permissions": ["core.district.read", "geo.unit.read"]
+      "permissions": [
+        "core.district.read", "geo.unit.read",
+        "content.page.read", "content.page.create"
+      ]
     },
     {
       "key": "crp", "name_en": "Community Resource Person", "level": 20,
-      "permissions": ["core.district.read", "geo.unit.read"]
+      "permissions": [
+        "core.district.read", "geo.unit.read",
+        "content.page.read", "content.page.create"
+      ]
     },
     {
       "key": "partner_user", "name_en": "Implementing partner user", "level": 15,

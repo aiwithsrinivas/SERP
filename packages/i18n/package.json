@@ -3,11 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Telugu + English message catalogues, locale configuration and Indian number/date formatters.",
+  "description": "Telugu + English message catalogues (portal and the public district sites), locale configuration and Indian number/date formatters.",
   "exports": {
     ".": "./src/index.ts",
     "./messages/en.json": "./messages/en.json",
-    "./messages/te.json": "./messages/te.json"
+    "./messages/te.json": "./messages/te.json",
+    "./messages/site.en.json": "./messages/site.en.json",
+    "./messages/site.te.json": "./messages/site.te.json"
   },
   "scripts": {
     "test": "vitest run",

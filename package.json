@@ -18,11 +18,14 @@
     "db:seed:check": "pnpm --filter @serp/seed-gen seed:check",
     "rls-lint": "pnpm --filter @serp/rls-lint lint:rls",
     "bundle-scan": "pnpm --filter @serp/compliance-scan bundles",
-    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm db:seed:check && pnpm db:types:check && pnpm db:test && pnpm rls-lint && pnpm build && pnpm bundle-scan",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm db:seed:check && pnpm db:types:check && pnpm db:test && pnpm rls-lint && pnpm build && pnpm bundle-scan && pnpm --filter @serp/public-web budget",
     "db:types:check": "pnpm --filter @serp/db-harness exec node src/cli/gen-types.ts --check",
     "dev:local": "pnpm --filter @serp/portal dev:local",
     "local:totp": "pnpm --filter @serp/local-stack totp",
-    "e2e": "pnpm --filter @serp/portal e2e"
+    "e2e": "pnpm --filter @serp/portal e2e && pnpm --filter @serp/public-web e2e",
+    "dev:public:local": "pnpm --filter @serp/public-web dev:local",
+    "e2e:portal": "pnpm --filter @serp/portal e2e",
+    "e2e:public": "pnpm --filter @serp/public-web e2e"
   },
   "devDependencies": {
     "@types/node": "24.19.4",

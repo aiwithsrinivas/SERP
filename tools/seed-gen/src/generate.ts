@@ -163,6 +163,17 @@ function districtsSeed(inputs: SeedInputs): string {
   where (core.districts.name_en, core.districts.source_system, core.districts.source_record_id)
         is distinct from (excluded.name_en, excluded.source_system, excluded.source_record_id);
 `);
+  for (const lgd of cfg.public_site) {
+    if (!inputs.lgd.districts.some((d) => d.district_code === lgd)) throw new Error(`districts.json public_site: unknown LGD code ${lgd}`);
+  }
+  if (cfg.public_site.length > 0) {
+    out.push('-- Public site switched on for the configured districts (core.settings district override; DATABASE_DESIGN §10.1).');
+    out.push('-- Insert-if-missing: switching a site off later in the portal is never reverted by re-seeding.');
+    out.push('insert into core.settings (key, district_id, value, description)');
+    out.push(`select 'public_site.enabled', d.id, 'true'::jsonb, 'Public site switched on by configuration (supabase/seed/data/districts.json public_site).'`);
+    out.push(`  from core.districts d where d.lgd_code = any (${sqlTextArray(cfg.public_site)})`);
+    out.push('on conflict on constraint settings_key_district_uniq do nothing;\n');
+  }
   out.push(`do $$
 begin
   if (select count(*) from core.districts where source_system = 'lgd') < ${inputs.lgd.districts.length} then
@@ -245,6 +256,13 @@ end $$;
 `);
   // A bulk load leaves the planner without statistics, and RLS-filtered geography queries then scan every
   // unit once per row (12 s instead of 0.1 s for the mandal list). Refresh them as the last step of the load.
+  out.push('-- Source and extraction time of the loaded LGD snapshot, shown with LGD facts on the public site (DATABASE_DESIGN §10.1).');
+  out.push('insert into core.settings (key, district_id, value, description) values');
+  out.push(`  ('geo.lgd.snapshot', null, ${sqlJsonb({ source: manifest.source, official_site: manifest.official_site, extracted_at: manifest.extracted_at })}, ${sqlString('Source and extraction time of the LGD geography snapshot loaded by the seed (data/lgd/andhra_pradesh/manifest.json). Owned by the seed; updated when the snapshot changes.')})`);
+  out.push(`on conflict on constraint settings_key_district_uniq do update
+  set value = excluded.value, description = excluded.description
+  where (core.settings.value, core.settings.description) is distinct from (excluded.value, excluded.description);
+`);
   out.push(`-- Planner statistics after the bulk load (re-running is harmless).
 analyze geo.geo_units;
 analyze core.districts;

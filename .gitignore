@@ -15,3 +15,5 @@ supabase/.branches/
 .local/
 apps/portal/test-results/
 apps/portal/playwright-report/
+apps/public-web/test-results/
+apps/public-web/playwright-report/
