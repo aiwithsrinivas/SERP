@@ -5,7 +5,8 @@ import { defineConfig, devices } from '@playwright/test';
  * a fresh PGlite database in .local/e2e-public (SERP_LOCAL_RESET=1), read as role anon through public_site.*.
  * The stand-in maps <district code>.localhost for every switched-on site, so host-based resolution is tested too.
  */
-export const PORT = 3102;
+// eslint-disable-next-line no-restricted-properties -- test-runner port only (parallel worktrees), never app config
+export const PORT = Number(process.env.E2E_PUBLIC_PORT ?? 3102);
 
 export default defineConfig({
   testDir: './e2e',

@@ -1,3 +1,4 @@
+import { ORIGIN } from './port';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { dataDir } from './helpers';
@@ -11,7 +12,7 @@ export default async function globalSetup(): Promise<void> {
   const file = join(dataDir, 'demo-credentials.json');
   while (Date.now() < deadline) {
     try {
-      const res = await fetch('http://localhost:3101/login');
+      const res = await fetch(`${ORIGIN}/login`);
       if (res.ok && existsSync(file)) return;
     } catch {
       // server still starting

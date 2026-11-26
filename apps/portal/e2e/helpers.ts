@@ -1,3 +1,4 @@
+import { ORIGIN } from './port';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
@@ -35,7 +36,7 @@ export function outbox(): { to: string; kind: string; link: string }[] {
 
 /** English UI for assertions (Telugu is the default; the Telugu test switches explicitly). */
 export async function english(context: BrowserContext): Promise<void> {
-  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: 'http://localhost:3101' }]);
+  await context.addCookies([{ name: 'NEXT_LOCALE', value: 'en', url: ORIGIN }]);
 }
 
 /**

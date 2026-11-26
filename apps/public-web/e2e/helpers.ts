@@ -4,7 +4,8 @@ import en from '../../../packages/i18n/messages/site.en.json';
 import te from '../../../packages/i18n/messages/site.te.json';
 
 export { en, te };
-export const PORT = 3102;
+// eslint-disable-next-line no-restricted-properties -- test-runner port only (parallel worktrees), never app config
+export const PORT = Number(process.env.E2E_PUBLIC_PORT ?? 3102);
 
 export interface SiteLink {
   code: string;

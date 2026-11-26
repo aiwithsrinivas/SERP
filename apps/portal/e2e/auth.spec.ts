@@ -1,3 +1,4 @@
+import { ORIGIN } from './port';
 import { expect, test } from '@playwright/test';
 import { en, english, freshCode, outbox, rememberPassword, signIn, signInPassword, users } from './helpers';
 
@@ -52,7 +53,7 @@ test.describe('sign-in, two-step verification, reset, off-boarding', () => {
 
   test('a stale session cookie (e.g. after a database reset) ends on the sign-in page, not in a redirect loop', async ({ page }) => {
     await english(page.context());
-    await page.context().addCookies([{ name: 'serp_local_session', value: 'stale.from-an-old-database', url: 'http://localhost:3101' }]);
+    await page.context().addCookies([{ name: 'serp_local_session', value: 'stale.from-an-old-database', url: ORIGIN }]);
     const response = await page.goto('/');
     expect(response?.ok()).toBe(true);
     await expect(page).toHaveURL(/\/login/);

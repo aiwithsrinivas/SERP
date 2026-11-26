@@ -5,7 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
  * .local/e2e (SERP_LOCAL_RESET=1) and demo users written to .local/e2e/demo-credentials.json.
  * One worker: the in-process database is shared and TOTP codes are single-use per time step.
  */
-const PORT = 3101;
+import { PORT } from './e2e/port';
 
 export default defineConfig({
   testDir: './e2e',

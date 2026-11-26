@@ -1,3 +1,4 @@
+import { ORIGIN } from './port';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { en, english, signIn, users } from './helpers';
@@ -17,7 +18,7 @@ test('axe: public auth pages (en and te)', async ({ page }) => {
   await audit(page, 'reset');
   await page.goto('/invite/not-a-real-token');
   await audit(page, 'invite (invalid)');
-  await page.context().addCookies([{ name: 'NEXT_LOCALE', value: 'te', url: 'http://localhost:3101' }]);
+  await page.context().addCookies([{ name: 'NEXT_LOCALE', value: 'te', url: ORIGIN }]);
   await page.goto('/login');
   await audit(page, 'login (te)');
 });

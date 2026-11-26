@@ -1,3 +1,4 @@
+import { ORIGIN } from './port';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
@@ -235,7 +236,7 @@ for (const [viewport, size] of [['desktop', { width: 1366, height: 900 }], ['pho
       mkdirSync(SHOTS, { recursive: true });
       const da = await as(browser, 'da1');
       await da.page.setViewportSize(size);
-      await da.page.context().addCookies([{ name: 'NEXT_LOCALE', value: locale, url: 'http://localhost:3101' }]);
+      await da.page.context().addCookies([{ name: 'NEXT_LOCALE', value: locale, url: ORIGIN }]);
       const T = locale === 'te' ? te.website : W;
       await da.page.goto(`${da.d}/offices`);
       if ((await da.page.getByTestId('office-table').count()) === 0) {

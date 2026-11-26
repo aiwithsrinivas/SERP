@@ -3,7 +3,8 @@ export default async function globalSetup(): Promise<void> {
   const deadline = Date.now() + 300_000;
   while (Date.now() < deadline) {
     try {
-      const res = await fetch('http://localhost:3102/en');
+      // eslint-disable-next-line no-restricted-properties -- test-runner port only (parallel worktrees)
+      const res = await fetch(`http://localhost:${process.env.E2E_PUBLIC_PORT ?? 3102}/en`);
       if (res.ok && (await res.text()).includes('dir-card')) return;
     } catch {
       // server still starting
