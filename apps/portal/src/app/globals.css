@@ -324,6 +324,8 @@ body {
   border-radius: var(--radius-card);
 }
 .table-wrap {
+  /* relative: absolutely positioned descendants (e.g. sr-only labels) stay inside the scroll box on phones */
+  position: relative;
   overflow-x: auto;
 }
 .data-table {
@@ -529,4 +531,119 @@ body {
     color: var(--serp-primary);
     background: var(--serp-primary-soft);
   }
+}
+
+/* ---------- Website Manager (DESIGN_DIRECTION §5; slice 1) ---------- */
+.pill[data-tone='info'] {
+  color: var(--serp-info);
+  border-color: color-mix(in srgb, var(--serp-info) 45%, transparent);
+}
+.subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid var(--serp-border-subtle);
+  padding-bottom: 10px;
+}
+.subnav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-control);
+  color: var(--serp-muted);
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+.subnav a:hover {
+  color: var(--serp-fg);
+  background: var(--serp-surface);
+}
+.subnav a[aria-current='page'] {
+  color: var(--serp-fg);
+  background: var(--serp-surface);
+  border-color: var(--serp-border-subtle);
+}
+textarea.input {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.bi-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 900px) {
+  .bi-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.bi-col {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 12px;
+  border: 1px solid var(--serp-border-subtle);
+  border-radius: var(--radius-control);
+}
+.bi-col > h3 {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--serp-muted);
+}
+fieldset[disabled] .input {
+  opacity: 0.75;
+}
+/* Preview: a light, plain block like the public site's content area. */
+.site-preview {
+  background: #fbfaf6;
+  color: #1d2a22;
+  border-radius: var(--radius-card);
+  padding: 20px;
+  border: 1px solid #d9d4c7;
+}
+.site-preview h3 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.site-preview .lead {
+  color: #3e4a42;
+  font-size: 1.02rem;
+}
+.site-preview p + p {
+  margin-top: 0.75em;
+}
+.site-preview .meta {
+  color: #4b574f;
+  font-size: 0.9rem;
+}
+.site-preview a {
+  color: #12623a;
+  text-decoration: underline;
+}
+.btn-danger {
+  border-color: color-mix(in srgb, var(--serp-danger) 55%, transparent);
+  background: var(--serp-surface);
+  color: var(--serp-danger);
+}
+.btn-sm {
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+details.inline-form > summary {
+  cursor: pointer;
+  list-style: none;
+}
+details.inline-form > summary::-webkit-details-marker {
+  display: none;
+}
+/* Grid children may shrink below their content, so wide tables scroll inside .table-wrap instead of widening the page. */
+[data-help-key='content.website'],
+[data-help-key='content.website'] .grid > * {
+  min-width: 0;
 }

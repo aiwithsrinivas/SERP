@@ -29,6 +29,8 @@ const env = {
   SERP_SESSION_SECRET: process.env.SERP_SESSION_SECRET ?? readFileSync(secretFile, 'utf8').trim(),
   SERP_LOCAL_DATA_DIR: process.env.SERP_LOCAL_DATA_DIR ?? '.local/portal-dev',
   PORTAL_ORIGIN: process.env.PORTAL_ORIGIN ?? `http://localhost:${port}`,
+  // The local public site (pnpm dev:public:local) for the Website Manager's live links.
+  PUBLIC_SITE_BASE_URL: process.env.PUBLIC_SITE_BASE_URL ?? 'http://localhost:3000',
   NEXT_TELEMETRY_DISABLED: '1',
 };
 // SERP_LOCAL_RESET=1: rebuild the local database once for this server run (all of next dev's processes share the token).

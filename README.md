@@ -92,22 +92,22 @@ Demo users and their random passwords are written to `.local/portal-dev/demo-cre
 The stand-in refuses to start on Vercel, staging or production, and production builds cannot contain it (`pnpm bundle-scan`).
 `pnpm --filter @serp/portal dev` / `start` use the real Supabase path (needs `.env.local` from `.env.example`, not available here).
 
-### Results of the last local run (26-Nov-2026, public site slice 1)
+### Results of the last local run (26-Nov-2026, Website Manager slice 1)
 
 | Command | Result |
 |---|---|
-| `pnpm typecheck` | 14 of 14 tasks successful |
-| `pnpm lint` | ESLint 0 problems; literal scan PASS (165 files × 716 LGD names) |
-| `pnpm test` | 11 packages, 180 tests passed, 0 failed (auth 44, local-stack 29, public-web 26, module-sdk 15, seed-gen 15, i18n 12, portal 12, compliance-scan 8, db-harness 7, db 6, rls-lint 6) |
+| `pnpm typecheck` | 15 of 15 tasks successful |
+| `pnpm lint` | ESLint 0 problems; literal scan PASS (205 files × 716 LGD names) |
+| `pnpm test` | 11 packages, 199 tests passed, 0 failed (auth 44, local-stack 31, portal 29, public-web 26, module-sdk 15, seed-gen 15, i18n 12, compliance-scan 8, db-harness 7, db 6, rls-lint 6) |
 | `pnpm db:seed:check` / `db:types:check` | ok / ok |
-| `pnpm db:test` | Files=13, Tests=657, Passed=657, Failed=0 (`120_content_public_site`: 160) |
+| `pnpm db:test` | Files=14, Tests=801, Passed=801, Failed=0 (`130_portal_website`: 144) |
 | `pnpm rls-lint` | 24 tables, PASS (0 violations) |
-| `pnpm build` | both apps built (Next.js 16.4.6); public-web: 18 ISR routes, robots.txt/sitemap.xml dynamic |
-| `pnpm bundle-scan` | 40 client files; local stand-in absent from 402 portal + 491 public-web build files; PASS |
-| `pnpm --filter @serp/public-web budget` | home 142.4 KB gzip, about/contact 141.2 KB (budget 150 KB) |
+| `pnpm build` | both apps built (Next.js 16.4.6) |
+| `pnpm bundle-scan` | PASS (no secret-key patterns; local stand-in absent from both builds) |
+| `pnpm --filter @serp/public-web budget` | home 142.6 KB gzip, about/contact 141.4 KB (budget 150 KB) |
 | `pnpm verify` | exit 0 |
-| `pnpm e2e:public` | 10 passed, 0 failed (3.4 min; desktop + phone, te/en, axe) |
-| `pnpm e2e:portal` | **not run this time**: a portal dev server (port 3001, started before this work) holds the portal's Next.js dev lock. Last recorded result before this slice: 21 passed |
+| `pnpm e2e:portal` | 29 passed, 0 failed (5.8 min; incl. 8 Website Manager tests with axe on 14 screens, desktop + phone, te + en) |
+| `pnpm e2e:public` | 10 passed, 0 failed (1.8 min) |
 
 ## Moving to real Supabase local
 

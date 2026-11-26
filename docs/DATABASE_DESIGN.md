@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Phase 1 foundation slice **migrated locally** (26-Nov-2026): the `core`, `geo`, `iam`, `authz` and `audit` tables in §3.2, slice 2 in §3.3, and the public-site content tables in §10.1, tested on PGlite (ADR-20). No hosted database exists and no remote migration has run. Everything else in this document is still proposed. |
+| **Status** | Phase 1 foundation slice **migrated locally** (26-Nov-2026): the `core`, `geo`, `iam`, `authz` and `audit` tables in §3.2, slice 2 in §3.3, the public-site content tables in §10.1 and the Website Manager staff functions in §10.2, tested on PGlite (ADR-20). No hosted database exists and no remote migration has run. Everything else in this document is still proposed. |
 | **Engine** | PostgreSQL (Supabase) with the `ltree`, `pg_trgm`, `pgcrypto`, `pg_cron` and (optional, Phase 7) `postgis` extensions |
 | **Principle** | Relational core for stable entities, metadata-driven forms for variable fields, and append-only history for assignments, workflow and audit |
 
@@ -694,7 +694,7 @@ Public RLS: anonymous users can `select` only rows with `status = 'published'` (
 
 Migrations: `supabase/migrations/20261126200000_content_public_site.sql` (tables, triggers, RLS) and `20261126200100_public_site_rpc.sql` (the anon read surface). Decisions: ADR-24 (district resolution by host with a path fallback). Same rules as §3.2: RLS on every table, select/insert/update policies through `authz.*`, no delete policy or grant, housekeeping + audit + geo_path triggers, `COMMENT ON` everything.
 
-**Schemas.** `content` and `analytics` are **not exposed** through the API (`supabase/config.toml [api].schemas`). The public site reaches them only through the security-invoker functions of the exposed schema `public_site`, executable by `anon` only. Staff screens (*Public Website Manager*, next slice) will use `portal.*` functions as every other screen does (ADR-22).
+**Schemas.** `content` and `analytics` are **not exposed** through the API (`supabase/config.toml [api].schemas`). The public site reaches them only through the security-invoker functions of the exposed schema `public_site`, executable by `anon` only. Staff screens (*Public Website Manager*) use `portal.*` functions as every other screen does (ADR-22; §10.2).
 
 **Workflow columns (every `content.*` table):** `status` (`draft` · `in_review` · `approved` · `published` · `withdrawn`), `approved_by` / `approved_at`, `published_by` / `published_at`. A guard trigger (`content.tg_workflow_guard`) enforces: a user inserts only `draft` or `in_review`; moving to `approved` needs `content.page.approve`; moving to `published` needs `content.publish` **and** an `approved` row (OPEN_DECISIONS #15: PD approves, District Admin publishes); `withdrawn` needs `content.publish`; changing anything but the status needs `content.page.update`, and changing a `published` row needs `content.publish`. `trust_level` follows the status (`approved` → `approved`, `published` → `published`, otherwise `reported`). Approver and publisher come from the session (`auth.uid()`), never from the client. Body text is **plain text** (paragraphs separated by blank lines), rendered by React without `dangerouslySetInnerHTML`; a rich-text format comes with the Website Manager (OPEN_DECISIONS #50).
 
@@ -725,6 +725,46 @@ Migrations: `supabase/migrations/20261126200000_content_public_site.sql` (tables
 | `pages(code, kind)` · `page(code, kind, slug)` | Published pages with both translations |
 | `posts(code, kind)` | Published posts (`kind` null = all) with `is_open` (closing date not passed) and the attached document |
 | `figures(code)` | Latest published figure per indicator (district level) |
+
+### 10.2 Website Manager slice 1: staff functions (as migrated, 26-Nov-2026)
+
+Migrations: `supabase/migrations/20261126300000_content_workflow_v2.sql` (stricter workflow triggers) and `20261126300100_portal_website_rpc.sql` (the staff surface). **No new table and no new column**: the slice uses the §10.1 tables. Staff reach `content` and `analytics` only through these `portal.*` functions (ADR-22); every one is **security invoker**, so the §10.1 RLS policies and the workflow guard decide every row. Item types covered in this slice: `page` (with both translations), `post`, `office`, `person` (no photo) and published figures. `content.documents` and `content.media` wait for file uploads (next slice).
+
+**Workflow triggers, version 2** (replace the §10.1 functions; same triggers):
+
+| Function | Added rule |
+|---|---|
+| `content.tg_workflow_guard()` | An **approved** item cannot be changed while it stays approved (42501): an edit sends it back to draft or review first, so text can never change between the PD's approval and publication. When the status changes, the approval and publication stamps are first restored from the old row (a client can never write them), then the new stamp is set; moving back to `draft` or `in_review` clears `approved_by` / `approved_at` (the approval no longer applies) |
+| `content.tg_translation_inherit()` | The text of an **approved** page cannot be changed or added to either (42501) |
+
+**Helpers** (schema `content`, not exposed; executable by `authenticated`):
+
+| Function | Purpose |
+|---|---|
+| `content.website_district(code)` | Security invoker. The district id for a code the caller can see (`core.districts` RLS), else 42501 |
+| `content.clean(text)` | Trimmed text, empty → null |
+| `content.status_after_edit(old_status, submit)` | Status a saved edit gets: `published` stays `published` (only `content.publish` may edit it in place); otherwise `in_review` when sent for review, else `draft` |
+| `content.put_translation(page_id, locale, title, summary, body)` | Security invoker. Upserts one live `content.page_translations` row; an empty title soft-deletes it |
+| `content.workflow_history(district_id, item_type, item_id)` | **Security definer** (reads `audit.events`, which has no user grants). Returns only the workflow events (created, edited, status changes, with the send-back or withdrawal note) of `page`/`post`/`office`/`person` rows the caller holds `content.page.read` for (`authz.can` over each row's district and geography). The actor's name is returned only when the caller may read that profile (`authz.can_read_profile`) or is the actor |
+
+**Staff functions** (schema `portal`, security invoker, `authenticated` only):
+
+| Function | What it does |
+|---|---|
+| `website_overview(code)` | jsonb: district (code, names, status), site switch, helpline and grievance URL (effective value and whether the district overrides it), counts per item type × kind × status (rows the caller can see), published/withdrawn figure counts and the published indicator codes, and `can`: what the caller may do **district-wide** (`authz.can` with no geography: create, update, approve, publish, figure read/publish, change the district's Telugu name, write the site settings). An area-scoped user (APM) gets `create_district = false` and works in their own mandals |
+| `website_offices(code, id)` · `website_people(code, id)` · `website_posts(code, id)` · `website_pages(code, id)` | List (id null) or one item, drafts included, with the workflow columns, the last editor's name (when the caller may see it) and, for offices and posts, the mandal names. Pages include both translations |
+| `website_save_office(code, id, row_version, kind, geo_unit_id, name_en, name_te, address_en, address_te, phone, email, hours_en, hours_te, services_en, services_te, sort_order, submit)` | Insert (id null) or update. A mandal office needs a current mandal of the district (security invoker: only mandals the caller reaches); a DRDA office has no geography. `submit` true = `in_review`, else `draft`; a published item stays published (§ `status_after_edit`). `row_version` mismatch = 40001 (someone else saved first) |
+| `website_save_person(code, id, row_version, kind, designation_en, designation_te, name_en, name_te, organisation_en, organisation_te, office_phone, sort_order, submit)` | Same pattern; district level; no photo in this slice |
+| `website_save_post(code, id, row_version, kind, geo_unit_id, title_en, title_te, summary_en, summary_te, body_en, body_te, issued_on, last_date, event_starts_at, event_ends_at, place_en, place_te, reference_no, consent_recorded_on, submit)` | Same pattern. Event fields kept only for `event`, closing date only for `announcement` and `tender`, consent only for `story`. A story cannot be **sent for review** without the date its written consent was recorded (not in the future); publishing still needs it (§10.1 constraint) |
+| `website_save_page(code, id, row_version, kind, slug, category, sort_order, title_en, summary_en, body_en, title_te, summary_te, body_te, submit)` | Page row and both translations in one transaction; at least one title. `category` only for `scheme` pages. Plain text (OPEN_DECISIONS #50) |
+| `website_transition(code, item_type, id, action, note)` | `submit` (draft → in_review, `content.page.update`) · `approve` (in_review → approved, `content.page.approve`) · `send_back` (in_review/approved → draft, `content.page.approve` or `content.publish`, **note required**) · `publish` (approved → published, `content.publish`) · `withdraw` (published → withdrawn, `content.publish`, **reason required**). Permission is checked first (42501), then the current status (22023); the guard trigger enforces it again. The note is written with `audit.log_event` (`content_sent_back` / `content_withdrawn`) |
+| `website_queue(code)` | Every `in_review` and `approved` page, post, office and person the caller can see, with who created, last changed and approved it, and when |
+| `website_history(code, item_type, id)` | Wrapper over `content.workflow_history` (item_type and id null = the latest 300 events of the district) |
+| `website_figures(code)` | Published and withdrawn figures (needs `analytics.figure.read` or `.publish`) |
+| `website_publish_figure(code, indicator_code, value, unit, as_of, period_label, source_note_en, source_note_te)` | Inserts an immutable district-level snapshot (`analytics.figure.publish`). Value ≥ 0, whole number for `count`, ≤ 100 for `percent`; as-of date not in the future; English source note required |
+| `website_withdraw_figure(code, id, reason)` | published → withdrawn with a reason (`analytics.figure.publish`) |
+| `website_save_site_name(code, name_te)` | Sets `core.districts.name_te` (LGD has no Telugu name). RLS: `core.district.update` (District Admin, State Admin). Must contain Telugu script; empty clears it |
+| `website_save_setting(code, key, value)` | District override of `public_site.helpline` or `public_site.grievance_url` (https only); empty = back to the platform default (override soft-deleted). RLS on `core.settings`: Super Admin only until the settings registry delegates these keys (OPEN_DECISIONS #56) |
 
 ---
 

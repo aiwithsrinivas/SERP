@@ -1,6 +1,6 @@
 ---
 helpKey: content.publishing
-related: [auth.sign-in]
+related: [content.website, auth.sign-in]
 audience: జిల్లా అడ్మిన్, పీడీ, డీపీఎం, వెబ్‌సైట్ ఎడిటర్లు, ఏపీఎం
 language: te
 translation: docs/kb/public-site-publishing.en.md

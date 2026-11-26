@@ -131,7 +131,8 @@
       "dashboard": "Dashboard",
       "geography": "District & geography",
       "staff": "Staff & users",
-      "invite": "Invite user"
+      "invite": "Invite user",
+      "website": "Public website"
     },
     "primary": "Main navigation",
     "collapse": "Collapse menu",
@@ -273,5 +274,366 @@
   "publicSite": {
     "title": "District website",
     "notConnected": "This district website is not connected yet. Its content comes from the district registry once the district approves it."
+  },
+  "website": {
+    "title": "Public website",
+    "intro": "Enter, check and publish the content of your district's public website.",
+    "liveNote": "Published items appear on the public site within 5 minutes.",
+    "tabsLabel": "Website sections",
+    "tabs": {
+      "overview": "Overview",
+      "offices": "Offices",
+      "people": "Who's who",
+      "pages": "Pages",
+      "updates": "Updates",
+      "figures": "Published figures",
+      "queue": "Approval queue",
+      "site": "Site details"
+    },
+    "status": {
+      "draft": "Draft",
+      "in_review": "In review",
+      "approved": "Approved",
+      "published": "Published",
+      "withdrawn": "Withdrawn"
+    },
+    "statusLabel": "Status",
+    "itemType": {
+      "page": "Page",
+      "post": "Update",
+      "office": "Office",
+      "person": "Who's who"
+    },
+    "overview": {
+      "siteStatus": "Public site",
+      "on": "On",
+      "off": "Off",
+      "offBody": "The public site of this district is switched off. Only the Platform Super Admin can switch it on.",
+      "liveUrl": "Live address",
+      "openTe": "Telugu site",
+      "openEn": "English site",
+      "newTab": "(opens in a new tab)",
+      "helpline": "Helpline",
+      "grievance": "Grievance link",
+      "notSet": "Not set yet",
+      "platformDefault": "platform default",
+      "districtValue": "set for this district",
+      "countsTitle": "Content by status",
+      "countsNote": "Counts include only the items you can see.",
+      "content": "Content",
+      "total": "Total",
+      "comingSoonTitle": "Still showing “Coming soon”",
+      "comingSoonBody": "Nothing is published yet in these sections, so visitors see a “Coming soon” note there.",
+      "allLive": "Every section has published content.",
+      "waiting": "{count, plural, =0 {Nothing is waiting for approval} one {# item is waiting for approval} other {# items are waiting for approval}}",
+      "toPublish": "{count, plural, =0 {Nothing approved is waiting to be published} one {# approved item is waiting to be published} other {# approved items are waiting to be published}}",
+      "openQueue": "Open the approval queue",
+      "sections": {
+        "about": "About the district and the DRDA",
+        "policies": "Policy pages (shown with template text)",
+        "schemes": "Scheme pages",
+        "notices": "Notices, tenders, news and events",
+        "stories": "Stories",
+        "offices": "Office addresses (Contact)",
+        "people": "Who's who",
+        "figures": "District figures: {names}"
+      }
+    },
+    "list": {
+      "empty": "Nothing here yet.",
+      "emptyHint": "Add the first item. It stays a draft until it is sent for review.",
+      "emptyArea": "Nothing in your area yet.",
+      "updated": "Last changed",
+      "by": "by {name}",
+      "area": "Area",
+      "wholeDistrict": "Whole district",
+      "kind": "Type",
+      "name": "Name",
+      "open": "Open",
+      "openLabel": "Open {title}",
+      "preview": "Preview",
+      "previewLabel": "Preview {title}",
+      "untitled": "(no title)"
+    },
+    "offices": {
+      "title": "Offices",
+      "intro": "Addresses, office phones, e-mail and opening hours of the DRDA office and the mandal offices. They appear on the Contact page.",
+      "new": "Add an office",
+      "kind": {
+        "drda": "DRDA office",
+        "mandal": "Mandal office",
+        "other": "Other office"
+      },
+      "fields": {
+        "kind": "Type of office",
+        "mandal": "Mandal",
+        "name": "Office name",
+        "address": "Address",
+        "phone": "Office phone",
+        "phoneHint": "An office number only, never a personal number.",
+        "email": "Office e-mail",
+        "hours": "Opening hours",
+        "services": "What visitors can get here"
+      },
+      "areaOnly": "You work in your mandal, so you can add mandal offices of your area only."
+    },
+    "people": {
+      "title": "Who's who",
+      "intro": "Designations and, once approved, names of the officials shown on the About page. Officials appear by designation only until a name is approved.",
+      "new": "Add a person",
+      "kind": {
+        "leader": "Who's who",
+        "team": "Our team"
+      },
+      "fields": {
+        "kind": "Section",
+        "designation": "Designation",
+        "name": "Name",
+        "nameHint": "Leave empty to show the designation only.",
+        "organisation": "Organisation",
+        "phone": "Office phone"
+      },
+      "noPhoto": "Photos are added in a later version. The site shows a drawn placeholder.",
+      "districtOnly": "Who's who is kept by the district team (DPM or District Admin)."
+    },
+    "pages": {
+      "title": "Pages",
+      "intro": "The About pages, the policy pages and the scheme pages. Plain text: leave an empty line between paragraphs.",
+      "new": "Add a page",
+      "kind": {
+        "page": "About",
+        "policy": "Policy page",
+        "scheme": "Scheme page"
+      },
+      "slugs": {
+        "district-profile": "District profile",
+        "drda-profile": "DRDA profile",
+        "accessibility": "Accessibility statement",
+        "privacy": "Privacy policy",
+        "terms": "Terms of use",
+        "hyperlink-policy": "Hyperlink policy",
+        "copyright": "Copyright policy",
+        "help": "Help",
+        "screen-reader-access": "Screen reader access"
+      },
+      "categories": {
+        "loan": "Loans",
+        "business": "Business",
+        "skill": "Skills",
+        "farm": "Farming",
+        "machinery": "Machinery",
+        "benefit": "Benefits"
+      },
+      "fields": {
+        "kind": "Type of page",
+        "slot": "Which page",
+        "slug": "Page address",
+        "slugHint": "Lower-case letters, digits and hyphens, for example women-loans.",
+        "category": "Category",
+        "noCategory": "No category",
+        "title": "Title",
+        "summary": "One-line summary",
+        "body": "Text",
+        "bodyHint": "Plain text. Leave an empty line between paragraphs."
+      },
+      "districtOnly": "Pages are kept by the district team (DPM or District Admin)."
+    },
+    "updates": {
+      "title": "Updates",
+      "intro": "Notices, tenders, news, events and stories. Items past their last date move to the archive on the public site.",
+      "new": "Add an update",
+      "kind": {
+        "announcement": "Notice",
+        "tender": "Tender",
+        "news": "News",
+        "event": "Event",
+        "story": "Story"
+      },
+      "fields": {
+        "kind": "Type",
+        "mandal": "Mandal",
+        "mandalHint": "Leave empty for the whole district.",
+        "title": "Title",
+        "summary": "Summary",
+        "body": "Text",
+        "issuedOn": "Date issued",
+        "lastDate": "Last date",
+        "lastDateHint": "After this date the item moves to the archive.",
+        "eventStarts": "Starts",
+        "eventEnds": "Ends",
+        "place": "Place",
+        "referenceNo": "Reference or tender number",
+        "consent": "Written consent recorded on",
+        "consentHint": "A story needs the written consent of the people in it. Keep the signed form in the office file. Needed before sending for review."
+      }
+    },
+    "form": {
+      "english": "English",
+      "telugu": "Telugu",
+      "saveDraft": "Save as draft",
+      "saveSubmit": "Save and send for review",
+      "saveLive": "Save changes",
+      "sortOrder": "Order",
+      "sortOrderHint": "Lower numbers come first.",
+      "approvedWarning": "This item is approved. Saving a change sends it back to draft, and it must be approved again.",
+      "publishedWarning": "This item is live. Your changes go live within 5 minutes, without a new approval.",
+      "withdrawnWarning": "This item was withdrawn. Saving reopens it as a draft.",
+      "readOnly": "You can see this item but not change it.",
+      "saved": {
+        "draft": "Saved as a draft.",
+        "in_review": "Saved and sent for review.",
+        "published": "Saved. The change appears on the public site within 5 minutes."
+      },
+      "back": "Back to {section}",
+      "edit": "Details",
+      "createTitle": "New",
+      "noCreate": "You cannot add items here."
+    },
+    "workflow": {
+      "title": "Next step",
+      "submit": "Send for review",
+      "approve": "Approve",
+      "sendBack": "Send back",
+      "publish": "Publish",
+      "withdraw": "Withdraw",
+      "note": "Note for the sender",
+      "reason": "Reason for withdrawing",
+      "confirmSendBack": "Send back with this note",
+      "confirmWithdraw": "Withdraw with this reason",
+      "itemLabel": "{action}: {title}",
+      "none": "There is no step for you to take on this item now.",
+      "done": {
+        "submit": "Sent for review.",
+        "approve": "Approved. A District Admin can now publish it.",
+        "send_back": "Sent back to draft with your note.",
+        "publish": "Published. It appears on the public site within 5 minutes.",
+        "withdraw": "Withdrawn. It leaves the public site within 5 minutes."
+      }
+    },
+    "history": {
+      "title": "Who did what",
+      "empty": "No history yet.",
+      "created": "Created as {status}",
+      "edited": "Edited",
+      "moved": "{from} → {to}",
+      "note": "Note",
+      "someone": "A colleague"
+    },
+    "preview": {
+      "title": "Preview",
+      "banner": "Preview for staff only. This is how the item reads on the public site.",
+      "notLive": "Not on the public site. Status: {status}.",
+      "live": "This item is on the public site.",
+      "openLive": "Open on the public site",
+      "missing": "No text in this language yet. The site shows the other language.",
+      "phone": "Phone",
+      "email": "E-mail",
+      "hours": "Hours",
+      "services": "Services",
+      "lastDate": "Last date",
+      "issuedOn": "Issued",
+      "place": "Place",
+      "when": "When",
+      "reference": "Reference",
+      "designationOnly": "Shown by designation only"
+    },
+    "queue": {
+      "title": "Approval queue",
+      "intro": "Everything waiting for approval or publication in your area. The PD approves or sends back; the District Admin publishes.",
+      "empty": "Nothing is waiting.",
+      "inReview": "Waiting for approval",
+      "approved": "Approved, waiting to be published",
+      "item": "Item",
+      "created": "Created",
+      "approvedBy": "Approved",
+      "actions": "Actions",
+      "on": "{date}",
+      "byOn": "{name}, {date}"
+    },
+    "figures": {
+      "title": "Published figures",
+      "intro": "District figures shown on the public site, each with its source and date. Publish only numbers checked against the source; never estimate.",
+      "indicator": "Indicator",
+      "indicators": {
+        "cbo_shg_count": "Self Help Groups",
+        "cbo_member_count": "SHG members",
+        "cbo_vo_count": "Village Organisations"
+      },
+      "value": "Value",
+      "unit": "Unit",
+      "units": {
+        "count": "Number",
+        "percent": "Per cent",
+        "inr": "Rupees"
+      },
+      "asOf": "As of",
+      "period": "Period (optional)",
+      "periodHint": "For example 2026-27 Q2.",
+      "source": "Source",
+      "sourceEn": "Source (English)",
+      "sourceTe": "Source (Telugu)",
+      "sourceHint": "Where the number comes from, for example the DRDA SHG register.",
+      "publish": "Publish figure",
+      "publishTitle": "Publish a figure",
+      "publishNote": "A published figure cannot be edited. To correct one, withdraw it and publish a new one.",
+      "empty": "No figure is published. The public site shows “—” and “DRDA to confirm”.",
+      "withdraw": "Withdraw",
+      "reason": "Reason",
+      "withdrawLabel": "Withdraw {indicator}",
+      "published": "Published",
+      "withdrawn": "Withdrawn",
+      "readOnly": "Only a District Admin can publish or withdraw figures.",
+      "done": {
+        "published": "Figure published. It appears on the public site within 5 minutes.",
+        "withdrawn": "Figure withdrawn."
+      }
+    },
+    "site": {
+      "title": "Site details",
+      "intro": "The district's name in Telugu, the helpline and the grievance link shown on every public page.",
+      "nameEn": "District name in English (LGD)",
+      "nameTe": "District name in Telugu",
+      "nameTeHint": "LGD has no Telugu names. Write the name exactly as the DRDA uses it.",
+      "saveName": "Save the Telugu name",
+      "helpline": "Helpline number",
+      "grievance": "Grievance (PGRS) link",
+      "grievanceHint": "The https address of the State grievance portal.",
+      "useDefault": "Leave empty to use the platform default.",
+      "save": "Save",
+      "settingsReadOnly": "For now only the Platform Super Admin can change the helpline and the grievance link.",
+      "nameReadOnly": "Only a District Admin can change the district name.",
+      "saved": "Saved. The public site shows it within 5 minutes."
+    },
+    "errors": {
+      "forbidden": "You are not allowed to do this. Nothing was changed.",
+      "stale": "Someone else changed this item. Reload the page and try again.",
+      "conflict": "Another page of this type already uses this address.",
+      "invalid": "Check the highlighted fields.",
+      "not_found": "This item is not in your area, or it no longer exists.",
+      "wrong_status": "This item changed in the meantime, so this step is no longer possible. Reload the page to see where it is now.",
+      "consent": "A story needs the date its written consent was recorded.",
+      "unavailable": "This could not be saved. Please try again."
+    },
+    "validation": {
+      "required": "This is required.",
+      "tooLong": "This is too long.",
+      "phone": "Use digits, spaces, +, ( ) and - only.",
+      "email": "Enter a valid e-mail address.",
+      "date": "Enter a valid date.",
+      "dateOrder": "This cannot be before the start.",
+      "consentRequired": "Enter the date the written consent was recorded.",
+      "future": "This date cannot be in the future.",
+      "slug": "Use lower-case letters, digits and hyphens.",
+      "telugu": "Write this in Telugu script.",
+      "https": "Enter an address that starts with https://",
+      "number": "Enter a number.",
+      "wholeNumber": "A number of things is a whole number.",
+      "percent": "A percentage is at most 100.",
+      "negative": "The value cannot be below zero.",
+      "titleRequired": "Give a title in at least one language.",
+      "titleForText": "Add a title in this language too.",
+      "mandalRequired": "Choose the mandal.",
+      "invalid": "Check this value."
+    }
   }
 }

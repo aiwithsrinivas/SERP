@@ -128,6 +128,17 @@ covers every public-site content table (pages and translations, posts, documents
 | `analytics.figure.read` | See published figures in the portal, withdrawn ones included | State Admin (S), District Admin, PD, DPM, Module Admin, Public website editor (D); APM, District Coordinator (G) |
 | `analytics.figure.publish` | Publish a verified figure as an immutable snapshot, or withdraw one with a reason | District Admin (D), State Admin (S) |
 
+**Website Manager slice 1** (portal `/d/{district}/website`, DATABASE_DESIGN §10.2) uses only these codes, no new one:
+the *Public website* menu entry needs `content.page.read`; *Add* needs `content.page.create` (district-level pages and
+who's who also need it district-wide, so an APM adds items of their own mandal only); *Send for review* and editing need
+`content.page.update`; *Approve* needs `content.page.approve`; *Send back* needs `content.page.approve` or
+`content.publish`; *Publish*, *Withdraw* and editing a published item need `content.publish`; the figures tab needs
+`analytics.figure.read` (publish / withdraw: `analytics.figure.publish`). The district's Telugu name (*Site details*) uses
+the existing `core.district.update` (District Admin, State Admin). The helpline and grievance link stay Super Admin only
+until the settings registry delegates them (OPEN_DECISIONS #56). The item history ("who did what") shows only workflow
+events of items the user may read, from the audit log; it is not the Audit log screen, which still needs
+`audit.event.read` (OPEN_DECISIONS #54).
+
 The Super Admin holds everything (`platform.full_control`). Partner users and viewers hold none. The public site itself
 holds no permission: it runs as `anon` and reads only published rows of site-enabled districts through `public_site.*`
 (ADR-24). Switching a district's public site on (`core.settings public_site.enabled`) is a platform setting: Super Admin

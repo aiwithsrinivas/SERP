@@ -1,6 +1,6 @@
 import type { IconName } from '@serp/module-sdk';
 
-type Name = IconName | 'chevron' | 'collapse' | 'expand' | 'close' | 'logout' | 'swap' | 'globe' | 'arrow';
+type Name = IconName | 'chevron' | 'collapse' | 'expand' | 'close' | 'logout' | 'swap' | 'arrow' | 'external' | 'eye' | 'plus';
 
 // Inline line icons (no icon font, no network). Decorative: always aria-hidden; labels come from text.
 const PATHS: Record<Name, string> = {
@@ -21,6 +21,9 @@ const PATHS: Record<Name, string> = {
   swap: 'M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3',
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
   arrow: 'M5 12h14m-6-6 6 6-6 6',
+  plus: 'M12 5v14M5 12h14',
+  external: 'M14 4h6v6m0-6L10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
+  eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
 };
 
 export function Icon({ name, className = 'ic' }: { name: Name; className?: string }) {

@@ -6,6 +6,7 @@
   "description": "Generated database types and validated Supabase environment. The secret key lives only behind the server-only entry.",
   "exports": {
     ".": "./src/index.ts",
+    "./website": "./src/website.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

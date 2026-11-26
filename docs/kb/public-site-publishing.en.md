@@ -1,10 +1,10 @@
 ---
 helpKey: content.publishing
-related: [auth.sign-in]
+related: [content.website, auth.sign-in]
 audience: District Admin, PD, DPM, public website editors, APM
 language: en
 translation: docs/kb/public-site-publishing.te.md
-status: draft (the Public Website Manager screens come in the next release; to be loaded into kb.articles with the Help Centre)
+status: draft (the screens are described in docs/kb/website-manager.en.md, helpKey content.website; to be loaded into kb.articles with the Help Centre)
 ---
 
 # How information gets onto your district's public website

@@ -21,7 +21,7 @@ describe('installed module manifests', () => {
     expect(declaredPermissions(manifests).filter((c) => !known.has(c))).toEqual([]);
   });
   it('use module keys registered in core.modules', () => {
-    expect(manifests.map((m) => m.key).sort()).toEqual(['core', 'geography', 'identity']);
+    expect(manifests.map((m) => m.key).sort()).toEqual(['content', 'core', 'geography', 'identity']);
   });
   it('have a te and en label for every nav item and group', () => {
     const all = buildNav(manifests, new Set(declaredPermissions(manifests)));
@@ -37,15 +37,20 @@ describe('installed module manifests', () => {
 });
 
 describe('navigation per permission set (role templates as data)', () => {
-  it('District Admin: dashboard, geography, staff and invite', () => {
-    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'geography.units', 'identity.staff', 'identity.invite']);
+  it('District Admin: dashboard, public website, geography, staff and invite', () => {
+    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'content.website', 'geography.units', 'identity.staff', 'identity.invite']);
   });
   it('PD and DPM: no invite item', () => {
-    expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'geography.units', 'identity.staff']);
-    expect(ids(bundle('dpm'))).toEqual(['core.dashboard', 'geography.units', 'identity.staff']);
+    expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'content.website', 'geography.units', 'identity.staff']);
+    expect(ids(bundle('dpm'))).toEqual(['core.dashboard', 'content.website', 'geography.units', 'identity.staff']);
   });
-  it('CRP: dashboard and geography only', () => {
-    expect(ids(bundle('crp'))).toEqual(['core.dashboard', 'geography.units']);
+  it('CRP: dashboard, public website (own area) and geography', () => {
+    expect(ids(bundle('crp'))).toEqual(['core.dashboard', 'content.website', 'geography.units']);
+  });
+  it('the Website entry needs content.page.read: viewers and partners do not get it', () => {
+    expect(ids(bundle('viewer'))).not.toContain('content.website');
+    expect(ids(bundle('partner_user'))).not.toContain('content.website');
+    expect(permissionOf('content.website')).toBe('content.page.read');
   });
   it('partner user: nothing (no foundation permission)', () => {
     expect(ids(bundle('partner_user'))).toEqual([]);

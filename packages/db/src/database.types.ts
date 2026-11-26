@@ -925,6 +925,74 @@ export type Database = {
         Args: { "p_sidebar_state": string };
         Returns: unknown;
       };
+      "website_figures": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "website_history": {
+        Args: { "p_district_code": string; "p_item_type": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "website_offices": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "website_overview": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "website_pages": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "website_people": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "website_posts": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "website_publish_figure": {
+        Args: { "p_district_code": string; "p_indicator_code": string; "p_value": number; "p_unit": string; "p_as_of": string; "p_period_label": string; "p_source_note_en": string; "p_source_note_te": string };
+        Returns: string;
+      };
+      "website_queue": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "website_save_office": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_kind": string; "p_geo_unit_id": string; "p_name_en": string; "p_name_te": string; "p_address_en": string; "p_address_te": string; "p_phone": string; "p_email": string; "p_hours_en": string; "p_hours_te": string; "p_services_en": string; "p_services_te": string; "p_sort_order": number; "p_submit": boolean };
+        Returns: unknown[];
+      };
+      "website_save_page": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_kind": string; "p_slug": string; "p_category": string; "p_sort_order": number; "p_title_en": string; "p_summary_en": string; "p_body_en": string; "p_title_te": string; "p_summary_te": string; "p_body_te": string; "p_submit": boolean };
+        Returns: unknown[];
+      };
+      "website_save_person": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_kind": string; "p_designation_en": string; "p_designation_te": string; "p_name_en": string; "p_name_te": string; "p_organisation_en": string; "p_organisation_te": string; "p_office_phone": string; "p_sort_order": number; "p_submit": boolean };
+        Returns: unknown[];
+      };
+      "website_save_post": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_kind": string; "p_geo_unit_id": string; "p_title_en": string; "p_title_te": string; "p_summary_en": string; "p_summary_te": string; "p_body_en": string; "p_body_te": string; "p_issued_on": string; "p_last_date": string; "p_event_starts_at": unknown; "p_event_ends_at": unknown; "p_place_en": string; "p_place_te": string; "p_reference_no": string; "p_consent_recorded_on": string; "p_submit": boolean };
+        Returns: unknown[];
+      };
+      "website_save_setting": {
+        Args: { "p_district_code": string; "p_key": string; "p_value": string };
+        Returns: boolean;
+      };
+      "website_save_site_name": {
+        Args: { "p_district_code": string; "p_name_te": string };
+        Returns: boolean;
+      };
+      "website_transition": {
+        Args: { "p_district_code": string; "p_item_type": string; "p_id": string; "p_action": string; "p_note": string };
+        Returns: string;
+      };
+      "website_withdraw_figure": {
+        Args: { "p_district_code": string; "p_id": string; "p_reason": string };
+        Returns: boolean;
+      };
     };
     Enums: {
       [_ in never]: never;

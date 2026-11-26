@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateInviteToken, hashInviteToken, invitationLink, needsTwoStep, type CookieJar } from '@serp/auth';
-import { geoRowSchema, myContextSchema, siteListRowSchema, siteSchema, staffRowSchema } from '@serp/db';
+import {
+  geoRowSchema, historyRowSchema, myContextSchema, officeRowSchema, queueRowSchema, savedItemSchema, siteListRowSchema, siteSchema,
+  staffRowSchema, websiteOverviewSchema,
+} from '@serp/db';
 import { currentTotp, TOTP_PERIOD_SECONDS } from '../src/crypto';
 import { findRepoRoot } from '../src/database';
 import type { DemoUser } from '../src/demo-users';
@@ -214,6 +217,7 @@ describe('local stand-in', () => {
     expect(await auth.completePasswordReset({ token }, 'Brand-new-pass-43')).toEqual({ ok: false, reason: 'invalid' });
     expect(await stack.auth(new Jar()).signInWithPassword(users.dpm1!.email, users.dpm1!.password)).toEqual({ ok: false, reason: 'invalid' });
     expect(await stack.auth(new Jar()).signInWithPassword(users.dpm1!.email, 'Brand-new-pass-42')).toMatchObject({ ok: true });
+    users.dpm1 = { ...users.dpm1!, password: 'Brand-new-pass-42' }; // later tests sign in with the new password
   });
 
   it('a forged session cookie is ignored', async () => {
@@ -249,5 +253,54 @@ describe('public site transport (ADR-24): role anon through public_site.*', () =
       await tx.query(`select set_config('request.jwt.claims', '{"role":"anon"}', true), set_config('role', 'anon', true)`);
       return tx.query('select portal.my_context()');
     })).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('Website Manager (DATABASE_DESIGN §10.2): published in the portal = visible through the public transport', () => {
+  const office = (district: string, id: string | null, name: string, submit: boolean) => ({
+    p_district_code: district, p_id: id, p_row_version: null, p_kind: 'drda', p_geo_unit_id: null, p_name_en: name, p_name_te: null,
+    p_address_en: 'Office address', p_address_te: null, p_phone: null, p_email: null, p_hours_en: null, p_hours_te: null,
+    p_services_en: null, p_services_te: null, p_sort_order: '10', p_submit: submit ? 'true' : 'false',
+  });
+  const move = (district: string, id: string, action: string, note: string | null = null) => ({
+    p_district_code: district, p_item_type: 'office', p_id: id, p_action: action, p_note: note,
+  });
+
+  it('DPM drafts and submits, PD approves (cannot publish), DA publishes and withdraws; anon sees only the published state', async () => {
+    const district = users.dpm1!.districtCode!;
+    const name = `Website manager test office ${Date.now()}`;
+    const dpm = await signIn('dpm1');
+    const saved = savedItemSchema.array().length(1).parse(await stack.rpc(dpm, 'website_save_office', office(district, null, name, false)))[0]!;
+    expect(saved.saved_status).toBe('draft');
+    const publicNames = async () => (officeRowSchema.array().parse(await stack.publicRpc('offices', { p_code: district }))).map((o) => o.name_en);
+    expect(await publicNames()).not.toContain(name);
+
+    expect(await stack.rpc(dpm, 'website_transition', move(district, saved.saved_id, 'submit'))).toBe('in_review');
+    await expect(stack.rpc(dpm, 'website_transition', move(district, saved.saved_id, 'approve'))).rejects.toMatchObject({ code: '42501' });
+
+    const pd = await signIn('pd1');
+    expect(await stack.rpc(pd, 'website_transition', move(district, saved.saved_id, 'approve'))).toBe('approved');
+    await expect(stack.rpc(pd, 'website_transition', move(district, saved.saved_id, 'publish'))).rejects.toMatchObject({ code: '42501' });
+    expect(await publicNames()).not.toContain(name);
+
+    const da = await signIn('da1');
+    expect(await stack.rpc(da, 'website_transition', move(district, saved.saved_id, 'publish'))).toBe('published');
+    expect(await publicNames()).toContain(name);
+
+    const queue = queueRowSchema.array().parse(await stack.rpc(pd, 'website_queue', { p_district_code: district }));
+    expect(queue.map((q) => q.id)).not.toContain(saved.saved_id);
+    const history = historyRowSchema.array().parse(await stack.rpc(pd, 'website_history', { p_district_code: district, p_item_type: 'office', p_id: saved.saved_id }));
+    expect(history.filter((h) => h.event === 'status').map((h) => h.to_status).sort()).toEqual(['approved', 'in_review', 'published']);
+
+    expect(await stack.rpc(da, 'website_transition', move(district, saved.saved_id, 'withdraw', 'Test over'))).toBe('withdrawn');
+    expect(await publicNames()).not.toContain(name);
+    const overview = websiteOverviewSchema.parse(await stack.rpc(da, 'website_overview', { p_district_code: district }));
+    expect(overview.can).toMatchObject({ publish: true, approve: false });
+  });
+
+  it('a user of the other pilot cannot see the items of the first pilot', async () => {
+    const pd2 = await signIn('pd2', false);
+    expect(await stack.rpc(pd2, 'website_offices', { p_district_code: users.dpm1!.districtCode!, p_id: null })).toEqual([]);
+    expect(await stack.rpc(pd2, 'website_overview', { p_district_code: users.dpm1!.districtCode! })).toBeNull();
   });
 });

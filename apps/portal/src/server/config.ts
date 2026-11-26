@@ -31,3 +31,14 @@ export function portalOrigin(): string {
 export function secureCookies(): boolean {
   return portalOrigin().startsWith('https://');
 }
+
+/**
+ * Base URL of the public district sites (path mode, ADR-24: `{base}/{locale}/{district code}`). Configuration, never a
+ * literal in screens: PUBLIC_SITE_BASE_URL, defaulting to the live vercel.app site (OPEN_DECISIONS #48).
+ */
+export function publicSiteBaseUrl(): string {
+  const value = process.env.PUBLIC_SITE_BASE_URL?.trim() || 'https://serp-public-web.vercel.app';
+  const url = new URL(value);
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('PUBLIC_SITE_BASE_URL must be an http(s) URL');
+  return url.origin;
+}
