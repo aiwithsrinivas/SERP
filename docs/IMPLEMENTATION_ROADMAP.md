@@ -121,6 +121,33 @@ From the module prompt, applied to every module:
 - Production deploys only with explicit authorisation. Never from a local machine.
 - Vercel projects: `district-public-web` (all district domains attached) and `district-portal`.
 
+### 5.1 What is live now (26-Nov-2026, authorised by the project owner)
+
+The target set-up above (separate dev, staging and production projects, CI with approval gates) is not in place yet. Until it
+is, there is **one hosted environment that is also production**:
+
+| Part | Where | Access |
+|---|---|---|
+| Code | GitHub `aiwithsrinivas/SERP` (private), branch `main` | Project team |
+| Database | Supabase project `SERP` (`grpcrobgbczjjdixxvfx`), region ap-south-1 (Mumbai), Postgres 17 | Invite-only sign-in (public sign-up off); password ≥ 8 (#44); two-step optional (#45) |
+| Staff portal | Vercel `serp-portal` (root `apps/portal`), https://serp-portal.vercel.app | Public sign-in page; accounts by invitation only |
+| Public site | Vercel `serp-public-web` (root `apps/public-web`), https://serp-public-web.vercel.app | Public. A placeholder until real district content is approved and published |
+| Prototype | Vercel `serp-prototype` (static copy of `prototype/`) | Vercel sign-in only. Not public: it shows sample data with official emblems and names |
+
+- **Release flow:** a change that passes `pnpm verify` (and `pnpm e2e` for UI changes) is pushed to `main`. Vercel's GitHub
+  integration deploys both apps to production; preview deployments of other branches stay behind Vercel sign-in. New
+  migrations are applied to Supabase after the tests pass (`supabase db push --remote`, dry run first). Destructive
+  migrations, domain/DNS changes and opening the prototype still need the owner's approval.
+- **Secrets:** Supabase URL, publishable key, secret key (sensitive), session secret (sensitive) and `PORTAL_ORIGIN` are set on
+  `serp-portal` only (production and preview). `serp-public-web` has no Supabase secret.
+- **Known gaps before real staff use:**
+  - The Vercel Hobby plan is for non-commercial use; move to Pro or a SERP-owned account.
+  - No custom domain yet.
+  - No invitation email provider yet (#39).
+  - No staging project.
+  - CI gates (SAST, SCA, secrets scan, DAST, a11y) are not wired.
+  - Logs are not yet retained for 180 days in India (CERT-In).
+
 ## 6. District rollout playbook (after pilot approval)
 
 Per district: discovery call (1 day) → geography + staff CSVs → district pack in `districts/<code>/` → onboarding wizard → reference import → content approval → domain + DNS → training (2 days) → go-live. **Target: 2–3 districts per week**, with no engineering work per district.
