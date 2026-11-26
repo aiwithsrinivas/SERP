@@ -208,11 +208,38 @@ IFC Anchor enters but does not verify; an IFC Anchor's or CRP's assignment to a 
 the user who last changed the row (separation of duties, §4) and every later edit puts the row back to *reported*. The
 Super Admin holds everything; partner users, viewers and the public website editor hold none of these codes.
 
+**Projects and the women-entrepreneur pipeline** (project spine slice 1, DATABASE_DESIGN §14.1.2, CORE_FOUNDATION §6;
+seeded in `supabase/seed/data/permissions.json` and the role bundles in `roles.json`, module `projects`). Checked in the
+database (`authz.can` over the row's district and place; project reads **reach** with `authz.can_reach`, so an APM sees
+district-wide projects and those of their mandal; units, unit events and unit links are read over the unit's own place),
+never by role name. These codes implement the *Programmes, schemes & targets* and *Participations / achievements* rows of the
+matrix above for the spine; the entrepreneur pipeline (*Livelihoods & enterprises*) uses the same codes because it is data on
+the spine. CORE_FOUNDATION §6 decides who reviews: the **owner / reviewer** side (PD, DPM, Module Admin) accepts or returns,
+the **updater** side (APM, District Coordinator, IFC Anchor, CRP) records updates that wait for review (OPEN_DECISIONS #107).
+
+| Code | What it allows | Default holders (scope) |
+|---|---|---|
+| `proj.project.read` | See projects (district-wide ones too), legs, milestones, project timeline, team and links | State Admin (S); District Admin, PD, DPM, Module Admin (D); APM, District Coordinator, IFC Anchor, CRP (G, reaching district-wide projects) |
+| `proj.project.create` | Create a project from a published template | DPM, Module Admin (D) |
+| `proj.project.update` | Change a project's details, its team (assignments), links and project-milestone delay reasons | DPM, Module Admin (D) |
+| `proj.unit.read` | See units located in scope (sites, facilities, assets, individual enterprises) and the entrepreneur pipeline | State Admin (S); District Admin, PD, DPM, Module Admin (D); APM, District Coordinator, IFC Anchor, CRP (G) |
+| `proj.unit.create` | Add a unit, e.g. an entrepreneur's enterprise with her SHG | DPM, Module Admin (D); APM, District Coordinator, CRP (G) |
+| `proj.unit.update` | Change a unit, its links (e.g. the SHG) and unit-milestone delay reasons | DPM, Module Admin (D); APM, District Coordinator, CRP (G) |
+| `proj.event.create` | Record a tracking event (stage move, progress update, issue, handover). Without `proj.event.review` it waits for review | DPM, Module Admin (D); APM, District Coordinator, IFC Anchor, CRP (G) |
+| `proj.event.review` | Accept or return pending events; one's own events are accepted automatically. **Never one's own pending event** (handovers are always pending; separation of duties, §4; enforced in the database) | PD, DPM, Module Admin (D) |
+
+The PD reviews but does not record or edit (matrix: R A); the District Admin and State Admin read only. The project-type
+templates, canonical statuses and delay reasons are platform configuration: every member reads them, the Super Admin writes
+them (no screen yet). An assignment (owner · updater · reviewer · watcher) names who is responsible but does **not** widen
+access in slice 1 (OPEN_DECISIONS #103). No member is named anywhere (OPEN_DECISIONS #10, #100). The Super Admin holds
+everything; partner users, viewers and the public website editor hold none of these codes. Menu entries: *Projects*
+(`proj.project.read`), *Entrepreneurs* (`proj.unit.read`), *Updates to review* (`proj.event.review`).
+
 ## 4. Separation of duties
 
 | Rule | Enforcement |
 |---|---|
-| A submitter cannot verify or approve their own report or record | `wf.transition` RPC; institution records and registrations: `inst.tg_trust_guard` refuses verifying one's own last change (slice 1) |
+| A submitter cannot verify or approve their own report or record | `wf.transition` RPC; institution records and registrations: `inst.tg_trust_guard` refuses verifying one's own last change (slice 1); project tracking events: `proj.tg_event_guard` refuses reviewing one's own pending event (project spine slice 1) |
 | The verifier and approver must be different users for `achievement_verify` | Workflow definition flag `distinct_actors` |
 | An importer cannot approve their own import commit above N rows (configurable) | `inst.exchange_commit` (and every target commit function): above `core.settings exchange.commit.self_max_rows` (default 200) written rows the uploader cannot commit (slice 1, 27-Nov-2026) |
 | Role grants are limited to lower levels and the granter's own scope | `iam.grant_role` RPC |

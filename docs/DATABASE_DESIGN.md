@@ -1076,8 +1076,8 @@ exists for the design but is blocked (`check (owner_member_id is null)`) until t
 | `proj.assignments` | `project_id`, `leg_id`, `unit_id` (subject), `assignee_user_id` (a user with a current assignment in the district), `role` (`owner` · `updater` · `reviewer` · `watcher`), `valid_from`, `valid_to`, `note` | **The one assignment table** (F5), time-bound. At most one current owner per project / leg / unit. Insert / update `proj.project.update`. In slice 1 an assignment does **not** widen access (RLS is by place; OPEN_DECISIONS #103) |
 | `proj.links` | `project_id`, `unit_id`, `leg_id` (subject), `object_type` (`geo_unit` · `institution` · `ifc_cluster` · `chc_centre` · `programme`) with exactly one of `object_geo_unit_id`, `institution_id`, `ifc_cluster_id`, `chc_centre_id`, `programme_id` (foreign keys), `role`, `members_covered` (SHG links: a **number**), `valid_from`, `valid_to`, `note` | **The one typed link table** (F6). Roles per object type: geography `location` · `coverage`; institution `beneficiary` · `implementing_body` · `fund_recipient` · `enterprise_shg`; IFC cluster `located_in` · `covers` · `action_plan`; CHC `created_by_project` · `delivery_point`; programme `funded_by` · `counts_towards`. `proj.tg_link_guard` (security definer): same district, a live object the user can read, and for institutions a **type whose `inst.institution_types.link_roles` has `proj_<role>`** (configuration, the OPEN_DECISIONS #90 pattern; seeded for FPO, VO, MS, ZS and SHG, #105); `enterprise_shg` only on an individual-enterprise unit and at most one current. Unlinking sets `valid_to` (history kept) |
 
-**Functions (schema `proj`):** `proj.stage_def(template, level, code)` · `proj.stage_index(template, level, code)` (stage
-lookups, immutable), `proj.unit_achievement_values(district_id)` (**security invoker**: per programme, live units of the
+**Functions (schema `proj`):** `proj.stage_list(template, level)` · `proj.stage_seq(template, level, code)` (stage
+lookups over the template; seq counts the non-exception stages), `proj.validate_template` · `proj.check_transition` · `proj.check_details`, `proj.unit_achievement_values(district_id)` (**security invoker**: per programme, live units of the
 district's projects and those whose current stage counts as achievement in their pinned template, as of today IST; rows
 only for a caller who reads units district-wide, so a mandal reader never sees a mandal count as the district figure;
 **not wired to the dashboard tiles yet**, OPEN_DECISIONS #104), and the trigger functions above.
@@ -1087,7 +1087,7 @@ only for a caller who reads units district-wide, so a mandal reader never sees a
 | Function | What it does |
 |---|---|
 | `proj_overview(code)` | jsonb: district; projects by canonical status and by programme; units total / achieved; events waiting for review that the caller may review; delayed milestones; district-wide `can` flags |
-| `proj_vocab()` | jsonb: canonical statuses and delay reasons (labels) |
+| `proj_vocab()` | jsonb: canonical statuses, delay reasons and the programme registry with ids (labels) |
 | `proj_types(code)` | Published templates the district may use (state + own district), latest version per code, with the template |
 | `proj_projects(code, id)` | List or one project with type (code, version, template), programme, place, stage, unit counts, pending events, next and delayed milestones, owner, trust |
 | `proj_save_project(…)` | Create (id null) from a template, or change the editable fields; place inside the district the caller reaches; `row_version` mismatch = 40001 |
