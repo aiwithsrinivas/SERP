@@ -147,6 +147,27 @@ only until the settings registry delegates it.
 `R*` = restricted fields are masked in lists and revealed on the detail page, with an audit event.
 `†` = CRPs may *submit* success stories, photos and product details. These go through the `content_publish` workflow and are never published directly.
 
+**Custom Hiring Centres and IFCs** (CHC and IFC slice 1, DATABASE_DESIGN §14.4.1 / §14.5.1; seeded in
+`supabase/seed/data/permissions.json` and the role bundles in `roles.json`). These codes implement the *FPO / IFC / CHC*
+row of the matrix above for the two registers; the matrix's **A** for the PD is the **verify** step in slice 1 (the
+trust ladder reaches *verified*; approval and publication come later). Checked in the database (`authz.can` over the
+row's district and geography, plus the trust guard `core.tg_trust_verify_guard`), never by role name. One family per
+module; `update` covers the record **and all its registers** (equipment, rate card, hire log, maintenance; areas,
+action plan, achievements, LSC, service log), including removing a wrong entry with a reason.
+
+| Code | What it allows | Default holders (scope) |
+|---|---|---|
+| `chc.centre.read` · `ifc.cluster.read` | See centres / clusters and all their registers | State Admin (S), District Admin, PD, DPM, Module Admin (D); APM, District Coordinator, IFC Anchor (G); CRP (G: a village scope sees only rows located in that village) |
+| `chc.centre.create` · `ifc.cluster.create` | Register a new centre / cluster | DPM, Module Admin (D); IFC Anchor (G) |
+| `chc.centre.update` · `ifc.cluster.update` | Change the record and keep its registers | DPM, Module Admin (D); APM, District Coordinator, IFC Anchor (G) |
+| `chc.centre.verify` · `ifc.cluster.verify` | Verify an entry someone else entered or changed last (reported → verified) | PD, DPM, Module Admin (D); APM (G) |
+
+The District Admin and State Admin read only (the matrix's **I X** wait for the Data Exchange import and exports). The
+IFC Anchor enters but does not verify; an IFC Anchor's or CRP's assignment to a particular cluster becomes a
+`proj.assignments` row later (OPEN_DECISIONS #72), so today their scope is their geography. Verification is refused for
+the user who last changed the row (separation of duties, §4) and every later edit puts the row back to *reported*. The
+Super Admin holds everything; partner users, viewers and the public website editor hold none of these codes.
+
 ## 4. Separation of duties
 
 | Rule | Enforcement |

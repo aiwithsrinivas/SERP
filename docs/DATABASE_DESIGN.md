@@ -26,8 +26,8 @@ Domain schemas keep ownership clear and make RLS review manageable.
 | `proj` | Project spine: programmes, project types, projects, legs, units, events, milestones, funding, assignments, links, documents (§14.1) | yes |
 | `docs` | Circulars and their action items (§14.2) | yes |
 | `part` | Implementing partner registry, partner logins, scorecards (§14.3) | yes (partners: restricted) |
-| `chc` | Custom Hiring Centres: equipment, rates, availability, bookings, maintenance, cashbook (§14.4) | yes |
-| `ifc` | Integrated Farming Clusters and LSCs (§14.5) | yes |
+| `chc` | Custom Hiring Centres: equipment, rates, availability, bookings, maintenance, cashbook (§14.4) | **no** (staff: `portal.chc_*` functions, §14.4.1) |
+| `ifc` | Integrated Farming Clusters and LSCs (§14.5) | **no** (staff: `portal.ifc_*` functions, §14.5.1) |
 | `mkt` | Produce, supply, buyers and trade leads (§14.6) | yes |
 | `support` | Support desk (§14.7) | yes |
 | `credit` | fund sources, MCPs, loans/linkages, recovery | yes |
@@ -809,8 +809,8 @@ Row changes are written by a generic trigger attached to every business table. A
 `proj`: programmes · programme_districts · targets · aggregate_reports · project_types · projects · legs · units · events · milestones · funding_sources · assignments · links · documents · due_diligence_runs
 `docs`: circulars · circular_actions
 `part`: partners · partner_users · performance_snapshots
-`chc`: centres · equipment · rate_cards · slots · bookings · maintenance · cashbook
-`ifc`: clusters · households · plan_lines · achievements · lscs · lsc_services
+`chc`: centres · equipment · rate_cards · bookings · maintenance (migrated, §14.4.1) · slots · cashbook
+`ifc`: clusters · cluster_areas · plan_lines · achievements · lscs · lsc_services (migrated, §14.5.1) · households
 `mkt`: commodities · supply_estimates · stock_positions · buyers · enquiries · leads · lead_events · export_readiness · price_observations
 `support`: tickets · messages
 `field`: visits · reports · report_links · evidence · sync_log
