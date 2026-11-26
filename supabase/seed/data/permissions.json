@@ -46,6 +46,19 @@
     { "code": "ifc.cluster.read", "module_key": "ifc", "action": "read", "description": "See Integrated Farming Clusters, their areas, action plan, achievements, LSC and LSC service log within your scope (DATABASE_DESIGN §14.5.1)." },
     { "code": "ifc.cluster.create", "module_key": "ifc", "action": "create", "description": "Register a new IFC cluster within your scope." },
     { "code": "ifc.cluster.update", "module_key": "ifc", "action": "update", "description": "Change a cluster and keep its registers: areas, action plan, achievements, LSC and service log (add, correct, remove with a reason)." },
-    { "code": "ifc.cluster.verify", "module_key": "ifc", "action": "verify", "description": "Verify IFC entries entered by someone else (trust ladder reported -> verified, ADR-08)." }
+    { "code": "ifc.cluster.verify", "module_key": "ifc", "action": "verify", "description": "Verify IFC entries entered by someone else (trust ladder reported -> verified, ADR-08)." },
+    { "code": "mkt.lot.read", "module_key": "market", "action": "read", "description": "See buyer lots in the portal within your scope, including the hidden producers of each lot (ADR-19, DATABASE_DESIGN §14.6.1)." },
+    { "code": "mkt.lot.create", "module_key": "market", "action": "create", "description": "Enter a new buyer lot as a draft within your scope." },
+    { "code": "mkt.lot.update", "module_key": "market", "action": "update", "description": "Change a draft or withdrawn lot and its hidden producers (any change needs a new check); remove a lot entered by mistake." },
+    { "code": "mkt.lot.check", "module_key": "market", "action": "verify", "description": "Mark a lot as checked: quantity, months and quality confirmed with the producer (OPEN_DECISIONS #32). Not your own last change." },
+    { "code": "mkt.lot.publish", "module_key": "market", "action": "publish", "description": "Publish a checked lot on the public \"For buyers\" pages, or withdraw it with a reason (OPEN_DECISIONS #32). Not a lot you checked yourself." },
+    { "code": "mkt.enquiry.read", "module_key": "market", "action": "read", "description": "See purchase enquiries, their masked buyer contact (full contact on the record, audited), matches and stage history." },
+    { "code": "mkt.enquiry.create", "module_key": "market", "action": "create", "description": "Enter a purchase enquiry the DRDA received by phone, e-mail, letter or visit." },
+    { "code": "mkt.enquiry.update", "module_key": "market", "action": "update", "description": "Change an enquiry, record the call-back check of the buyer (OPEN_DECISIONS #33) and close an enquiry with a reason." },
+    { "code": "mkt.enquiry.match", "module_key": "market", "action": "update", "description": "Match an enquiry with one or more producers (combine to fill an order) and move it through sample, order and delivered." },
+    { "code": "mkt.enquiry.reveal", "module_key": "market", "action": "approve", "description": "Move a matched enquiry to Introduced: the buyer and the matched producers receive each other's contact (ADR-19). Written to the audit log." },
+    { "code": "mkt.buyer.read", "module_key": "market", "action": "read", "description": "See the buyer registry with masked contacts (full contact on the record, audited)." },
+    { "code": "mkt.buyer.manage", "module_key": "market", "action": "update", "description": "Add and change buyer organisations in the registry." },
+    { "code": "mkt.commodity.manage", "module_key": "market", "action": "admin", "description": "Add and change commodities of the platform commodity register (state level)." }
   ]
 }

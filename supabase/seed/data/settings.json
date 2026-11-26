@@ -55,6 +55,11 @@
       "key": "dashboard.register_counts.enabled",
       "value": false,
       "description": "Whether the dashboard shows live counts from the Institution Registry (SHGs, VOs, MSs, ZSs, CLFs, SHG members) for indicators with method = register, ahead of SERP reference and DRDA figures (DATABASE_DESIGN §14.1.1, OPEN_DECISIONS #82, #94). Platform default off: the registers start empty, so a district is switched on (district override) once its register is complete. Boolean."
+    },
+    {
+      "key": "mkt.buyer.reveal_level",
+      "value": "district",
+      "description": "How precisely the public \"For buyers\" pages show where a lot is before the DRDA introduces the producer (ADR-19, DATABASE_DESIGN §7.1, §14.6.1): district (default) or state. Finer levels need a new ADR. Written by the Super Admin until the mkt.cfg setting screen exists (OPEN_DECISIONS #150)."
     }
   ]
 }
