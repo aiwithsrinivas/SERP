@@ -24,6 +24,11 @@ export const CHC_VERIFY_TYPES = ['centre', 'equipment', 'rate', 'hire', 'mainten
 export const CHC_REMOVE_TYPES = ['equipment', 'rate', 'hire', 'maintenance'] as const;
 /** Tabs of a centre's record page (route segments). */
 export const CHC_TABS = ['equipment', 'rates', 'hires', 'maintenance', 'history'] as const;
+/**
+ * Link role of the institution that runs a centre (inst.institution_types.link_roles; trigger argument of
+ * chc.centres.centres_04_institution). Which TYPES have it is configuration (DATABASE_DESIGN §4.5.1).
+ */
+export const CHC_MANAGER_LINK_ROLE = 'chc_manager';
 
 export type CentreStatus = (typeof CENTRE_STATUSES)[number];
 export type ChargeUnit = (typeof CHARGE_UNITS)[number];
@@ -31,7 +36,10 @@ export type ChcVerifyType = (typeof CHC_VERIFY_TYPES)[number];
 export type ChcRemoveType = (typeof CHC_REMOVE_TYPES)[number];
 export type ChcTab = (typeof CHC_TABS)[number];
 
-/** portal.chc_* functions (migration 20261127200100_portal_chc_ifc_rpc.sql); merged into the portal catalogue. */
+/**
+ * portal.chc_* functions (migration 20261127200100_portal_chc_ifc_rpc.sql; chc_centres and chc_save_centre widened by
+ * 20261127400100_portal_register_links_rpc.sql); merged into the portal catalogue.
+ */
 export const chcRpc = {
   chc_overview: { returns: 'json', args: ['p_district_code'], service: false },
   chc_centres: { returns: 'rows', args: ['p_district_code', 'p_id'], service: false },
@@ -42,7 +50,7 @@ export const chcRpc = {
   chc_save_centre: {
     returns: 'rows',
     args: ['p_district_code', 'p_id', 'p_row_version', 'p_name_en', 'p_name_te', 'p_geo_unit_id', 'p_managed_by_kind', 'p_opened_on',
-      'p_committee_formed_on', 'p_committee_size', 'p_committee_note', 'p_status', 'p_notes'],
+      'p_committee_formed_on', 'p_committee_size', 'p_committee_note', 'p_status', 'p_notes', 'p_managed_by_institution_id'],
     service: false,
   },
   chc_save_equipment: {
@@ -115,6 +123,12 @@ export const centreRowSchema = z.object({
   revenue_year: num,
   created_at: isoDateTime,
   ...registerColumns,
+  // The linked institution (null when not linked, or when the caller cannot read it: RLS).
+  managed_by_name_en: text,
+  managed_by_name_te: text,
+  managed_by_type: text,
+  managed_by_official_code: text,
+  managed_by_status: text,
 });
 export type CentreRow = z.infer<typeof centreRowSchema>;
 

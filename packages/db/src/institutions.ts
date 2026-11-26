@@ -209,6 +209,24 @@ export const instParentOptionSchema = z.object({
 });
 export type InstParentOption = z.infer<typeof instParentOptionSchema>;
 
+/** portal.inst_link_options: institutions that may be linked in a role (CHC manager, IFC FPO; types by configuration). */
+export const instLinkOptionSchema = z.object({
+  id: uuid,
+  type_code: z.string(),
+  name_en: z.string(),
+  name_te: text,
+  official_code: text,
+  status: z.string(),
+  place_level: text,
+  place_en: text,
+  place_te: text,
+  mandal_en: text,
+  mandal_te: text,
+});
+export type InstLinkOption = z.infer<typeof instLinkOptionSchema>;
+/** A link role code (inst.institution_types.link_roles). */
+export const LINK_ROLE_PATTERN = /^[a-z][a-z0-9_]{0,39}$/;
+
 export const instHistorySchema = z.object({
   at: isoDateTime,
   entity: z.enum(['institution', 'registration', 'details', 'link']),

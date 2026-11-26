@@ -3,7 +3,7 @@
 import { useActionState, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
-  CENTRE_STATUSES, CHARGE_UNITS, EQUIPMENT_CONDITIONS, EQUIPMENT_TYPES, HIRE_STATUSES, MAINTENANCE_KINDS, MANAGED_BY_KINDS,
+  CENTRE_STATUSES, CHARGE_UNITS, CHC_MANAGER_LINK_ROLE, EQUIPMENT_CONDITIONS, EQUIPMENT_TYPES, HIRE_STATUSES, MAINTENANCE_KINDS, MANAGED_BY_KINDS,
   NOT_WORKING_REASONS, type CentreRow, type EquipmentRow, type HireRow, type MaintenanceRow, type RateRow,
 } from '@serp/db/chc';
 import {
@@ -12,14 +12,18 @@ import {
 import { Bilingual, SelectInput, TextArea, TextInput } from '@/components/website/fields';
 import { submitWithoutReset } from '@/components/website/use-submit';
 import { FormShell, useAgriFieldError } from './form-shell';
+import { InstitutionPicker, type InstitutionOption } from './institution-picker';
 import { PlacePicker, type PlaceOption } from './place-picker';
 
 const str = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
 
-/** Register or change a centre: names (en + te), LGD place, who runs it, committee (counts only) and status. */
-export function CentreForm({ district, item, mandals, villages, placeMandalId, placeVillageId, cancelHref }: {
+/**
+ * Register or change a centre: names (en + te), LGD place, who runs it (kind, and the Institution Registry record through the
+ * picker), committee (counts only) and status.
+ */
+export function CentreForm({ district, item, mandals, villages, placeMandalId, placeVillageId, cancelHref, manager }: {
   district: string; item: CentreRow | null; mandals: PlaceOption[]; villages: PlaceOption[]; placeMandalId: string | null;
-  placeVillageId: string | null; cancelHref: string;
+  placeVillageId: string | null; cancelHref: string; manager: { current: InstitutionOption | null; initial: InstitutionOption[] };
 }) {
   const t = useTranslations('chc');
   const tf = useTranslations('website.form');
@@ -41,6 +45,8 @@ export function CentreForm({ district, item, mandals, villages, placeMandalId, p
             defaultValue={item?.managed_by_kind} options={MANAGED_BY_KINDS.map((v) => ({ value: v, label: t(`vocab.managedBy.${v}`) }))} error={err('managedByKind')} />
           <TextInput name="openedOn" type="date" label={t('centre.fields.openedOn')} defaultValue={item?.opened_on} error={err('openedOn')} />
         </div>
+        <InstitutionPicker district={district} role={CHC_MANAGER_LINK_ROLE} name="managedByInstitutionId" label={t('centre.fields.managedByInstitution')}
+          hint={t('centre.fields.managedByInstitutionHint')} current={manager.current} initial={manager.initial} error={err('managedByInstitutionId')} />
         <fieldset className="grid gap-4 rounded-[var(--radius-control)] border border-border-subtle p-3">
           <legend className="px-1 text-sm font-semibold">{t('centre.fields.committee')}</legend>
           <p className="text-xs text-muted">{t('centre.fields.committeeHint')}</p>

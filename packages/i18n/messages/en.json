@@ -186,7 +186,10 @@
       "alsoShown": "{source} shows {value}",
       "needsReconciliation": "Needs reconciliation",
       "definition": "What this counts",
-      "noData": "No figures for {district} yet."
+      "noData": "No figures for {district} yet.",
+      "fromRegister": "Live count from the registers",
+      "openRegister": "Open the register",
+      "openRegisterOf": "Open the register behind {name}"
     },
     "awaiting": {
       "title": "Awaiting DRDA data for {district}",
@@ -1649,14 +1652,16 @@
         "village": "Village (LGD, optional)",
         "status": "Status",
         "managedBy": "Run by",
-        "managedByHint": "The kind of institution. Linking the FPO or VO record comes with the Institution Registry.",
+        "managedByHint": "The kind of institution; Other for a body outside the Institution Registry.",
         "openedOn": "Opened on",
         "committee": "CHC committee",
         "committeeHint": "Counts only: member names are not recorded here.",
         "committeeFormedOn": "Committee formed on",
         "committeeSize": "Number of members",
         "committeeNote": "Committee reference",
-        "notes": "Notes"
+        "notes": "Notes",
+        "managedByInstitution": "Institution that runs it",
+        "managedByInstitutionHint": "A record of the Institution Registry of a type that may run a CHC (set by the Platform Super Admin). When linked, “Run by” follows its type."
       }
     },
     "equipment": {
@@ -1867,8 +1872,8 @@
       "editResets": "This entry is verified. Saving a change puts it back to Reported, and someone checks it again.",
       "reportedNote": "Saved entries are Reported. A verifier (not you) checks them on the record page.",
       "linked": "Linked",
-      "notLinked": "Not linked yet",
-      "notLinkedHint": "The link to the FPO or VO record is added when the Institution Registry is in place.",
+      "notLinked": "Not linked",
+      "notLinkedHint": "Not linked to an Institution Registry record yet. Link it with Edit once the record is in the registry.",
       "itemType": {
         "centre": "centre",
         "equipment": "equipment",
@@ -1896,6 +1901,25 @@
       "place": {
         "noVillage": "— Whole mandal —",
         "loading": "Loading villages…"
+      },
+      "link": {
+        "notLinked": "Not linked",
+        "notVisible": "Linked to a record outside your area",
+        "search": "Find in the Institution Registry",
+        "searchHint": "Type part of the name or the official code. Only records you can see are offered.",
+        "none": "— Not linked —",
+        "searching": "Searching…",
+        "found": "{n, plural, one {# record} other {# records}} found",
+        "noMatch": "No matching record in your area. Add it in the Institution Registry first.",
+        "current": "Linked now: {name}",
+        "open": "Open record",
+        "openLabel": "Open the record of {name}",
+        "status": {
+          "active": "Active",
+          "dormant": "Dormant",
+          "dissolved": "Dissolved",
+          "merged": "Merged"
+        }
       }
     },
     "validation": {
@@ -1933,7 +1957,8 @@
       "future": "A date cannot be in the future.",
       "place": "Choose a place in your area of this district.",
       "invalid": "Some values are not valid. Check the form.",
-      "unavailable": "This could not be saved just now. Please try again."
+      "unavailable": "This could not be saved just now. Please try again.",
+      "link": "This institution cannot be linked here. It must be a live record of this district, of a type allowed for this link, that you can see."
     }
   },
   "ifc": {
@@ -2006,7 +2031,8 @@
         "coveredAsOf": "Covered count as of",
         "coveredSource": "Source of the covered count",
         "coveredSourceHint": "For example the cluster register or the CRP report.",
-        "notes": "Notes"
+        "notes": "Notes",
+        "fpoHint": "An FPO record of the Institution Registry of this district."
       }
     },
     "areas": {

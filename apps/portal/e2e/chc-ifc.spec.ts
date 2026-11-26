@@ -300,6 +300,58 @@ test('DPM keeps a cluster\'s plan, achievements and LSC; the PD verifies; APM re
   await expect(dpm.page.getByTestId('kpi-lsc')).toContainText(I.overview.lscOperational);
 });
 
+test('DPM links an FPO of the Institution Registry to a centre and a cluster; the APM of that mandal opens it', async ({ browser }) => {
+  const mandal = users().apm1!.scopeName!;
+  const N = en.institutions;
+  const fpoName = `E2E FPO ${stamp}`;
+  const dpm = await as(browser, 'dpm1');
+  // The FPO record (type and its rules come from configuration; labelled E2E, disposable e2e database).
+  await go(dpm.page, `${dpm.d}/institutions/new`);
+  await dpm.page.getByTestId('type-choice').getByRole('link', { name: /^\S+ Farmer Producer Organisation/ }).click();
+  await dpm.page.getByLabel(N.form.nameEn, { exact: true }).fill(fpoName);
+  await dpm.page.getByLabel(N.form.code, { exact: true }).fill(`E2E-FPO-${stamp}`);
+  await dpm.page.getByRole('combobox', { name: new RegExp(`^${N.form.mandal}`) }).selectOption({ label: mandal });
+  await dpm.page.getByRole('button', { name: /^Save / }).click();
+  await expect(dpm.page.getByRole('heading', { level: 1, name: fpoName })).toBeVisible();
+
+  // The centre: pick the FPO with the search box; the kind follows its type.
+  await go(dpm.page, `${dpm.d}/chc/centres?q=${encodeURIComponent(CENTRE)}`);
+  const centreUrl = (await dpm.page.getByTestId('centre-table').getByRole('link', { exact: true, name: CENTRE }).getAttribute('href'))!;
+  await go(dpm.page, `${centreUrl}/edit`);
+  const pick = async (page: Page, field: string) => {
+    await page.getByLabel(C.shared.link.search, { exact: true }).fill(fpoName);
+    const select = byLabel(page, field);
+    await expect(select.locator('option', { hasText: fpoName })).toHaveCount(1);
+    await select.selectOption({ label: (await select.locator('option', { hasText: fpoName }).textContent())! });
+  };
+  await pick(dpm.page, C.centre.fields.managedByInstitution);
+  await audit(dpm.page, 'centre edit with the institution picker');
+  await save(dpm.page);
+  await expect(savedNotice(dpm.page)).toBeVisible();
+  const managed = dpm.page.getByTestId('managed-by-link');
+  await expect(managed).toContainText(fpoName);
+  await expect(managed.getByRole('link')).toHaveAttribute('href', /\/institutions\/[0-9a-f-]{36}$/);
+  await expect(dpm.page.getByTestId('centre-details')).toContainText(C.vocab.managedBy.fpo);
+  await audit(dpm.page, 'centre with a linked FPO');
+
+  // The cluster: the same picker for its FPO.
+  await go(dpm.page, `${dpm.d}/ifc/clusters?q=${encodeURIComponent(CODE)}`);
+  const clusterUrl = (await dpm.page.getByTestId('cluster-table').getByRole('link', { exact: true, name: CLUSTER }).getAttribute('href'))!;
+  await go(dpm.page, `${clusterUrl}/edit`);
+  await pick(dpm.page, I.cluster.fields.fpo);
+  await save(dpm.page);
+  await expect(savedNotice(dpm.page)).toBeVisible();
+  await expect(dpm.page.getByTestId('fpo-link')).toContainText(fpoName);
+  await go(dpm.page, `${dpm.d}/ifc/clusters?q=${encodeURIComponent(CODE)}`);
+  await expect(dpm.page.getByTestId('cluster-table')).toContainText(fpoName);
+
+  // The APM of that mandal sees the link and opens the FPO's record.
+  const apm = await as(browser, 'apm1');
+  await go(apm.page, centreUrl);
+  await apm.page.getByTestId('managed-by-link').getByRole('link', { name: new RegExp(fpoName) }).click();
+  await expect(apm.page.getByRole('heading', { level: 1, name: fpoName })).toBeVisible();
+});
+
 const SCREENS = (centre: string, cluster: string) => [
   ['01-chc-overview', '/chc'], ['02-chc-centres', '/chc/centres'], ['03-chc-centre-new', '/chc/centres/new'],
   ['04-chc-centre', centre], ['05-chc-centre-edit', `${centre}/edit`], ['06-chc-equipment', `${centre}/equipment`],

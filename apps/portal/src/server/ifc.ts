@@ -61,6 +61,7 @@ export async function saveCluster(be: Backend, f: ClusterForm): Promise<string> 
     p_district_code: f.district, p_id: f.id, p_row_version: s(f.rowVersion), p_cluster_code: f.clusterCode, p_name_en: f.nameEn,
     p_name_te: f.nameTe, p_phase: f.phase, p_geo_unit_id: f.geoUnitId, p_target_households: s(f.targetHouseholds),
     p_covered_households: s(f.coveredHouseholds), p_covered_as_of: f.coveredAsOf, p_covered_source: f.coveredSource, p_notes: f.notes,
+    p_linked_fpo_institution_id: f.linkedFpoInstitutionId,
   }));
 }
 

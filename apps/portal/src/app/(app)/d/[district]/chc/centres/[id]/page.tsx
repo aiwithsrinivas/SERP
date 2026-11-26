@@ -7,9 +7,12 @@ import { LoadingBlock } from '@/components/loading-block';
 import { Notice } from '@/components/notice';
 import { VerifyButton } from '@/components/agri/entry-actions';
 import { Kpi } from '@/components/agri/kpi';
+import { LinkedInstitutionView } from '@/components/agri/linked-institution';
 import { ResultNotices } from '@/components/agri/result-notices';
 import { TrustChip } from '@/components/agri/trust-chip';
-import { CHC_PERMISSIONS, canVerifyRow, num, placeName, rupees } from '@/lib/agri-view';
+import { CHC_PERMISSIONS, canVerifyRow, institutionHref, linkedInstitution, num, placeName, rupees } from '@/lib/agri-view';
+import { permissionOf } from '@/lib/nav';
+import { typeShorts } from '@/server/agri-links';
 import { formatDay } from '@/lib/names';
 import { oneCentre, requireChc, type ChcSession } from '@/server/chc';
 
@@ -17,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('chc'))('record.tabs.overview') };
 }
 
-/** Centre overview: place, who runs it (not linked yet), committee, status, the figures of its registers, trust and Verify. */
+/** Centre overview: place, who runs it (kind and the linked Institution Registry record), committee, status, the figures of its registers, trust and Verify. */
 // helpKey: chc.centres
 export default async function CentreOverviewPage({ params, searchParams }: {
   params: Promise<{ district: string; id: string }>; searchParams: Promise<{ saved?: string; done?: string; error?: string }>;
@@ -30,6 +33,12 @@ export default async function CentreOverviewPage({ params, searchParams }: {
 async function Overview({ s, district, id, q }: { s: ChcSession; district: string; id: string; q: { saved?: string; done?: string; error?: string } }) {
   const [t, locale, c] = await Promise.all([getTranslations('chc'), getLocale(), oneCentre(s.be, district, id)]);
   if (!c) notFound();
+  const linked = linkedInstitution(locale, {
+    id: c.managed_by_institution_id, name_en: c.managed_by_name_en, name_te: c.managed_by_name_te, type: c.managed_by_type,
+    official_code: c.managed_by_official_code, status: c.managed_by_status,
+  });
+  const shorts = linked?.visible ? await typeShorts(s.be, locale) : new Map<string, string>();
+  const href = institutionHref(district, linked, s.permissions.has(permissionOf('institutions.registry')));
   const base = `/d/${district}/chc/centres/${id}`;
   const name = placeName(locale, c.name_en, c.name_te);
   const dash = '—';
@@ -54,7 +63,12 @@ async function Overview({ s, district, id, q }: { s: ChcSession; district: strin
             <dt>{t('centre.fields.managedBy')}</dt>
             <dd>
               {c.managed_by_kind ? t(`vocab.managedBy.${c.managed_by_kind}`) : dash}
-              <span className="block text-xs text-muted" data-testid="managed-by-link">{c.managed_by_institution_id ? t('shared.linked') : t('shared.notLinked')}</span>
+              <span className="block text-xs text-muted">
+                <LinkedInstitutionView linked={linked} href={href} testId="managed-by-link"
+                  typeLabel={linked?.typeCode ? shorts.get(linked.typeCode) ?? linked.typeCode : null}
+                  statusLabel={linked?.status ? t(`shared.link.status.${linked.status}`) : null}
+                  labels={{ notLinked: t('shared.notLinked'), notVisible: t('shared.link.notVisible'), openLabel: t('shared.link.openLabel', { name: linked?.name ?? '' }) }} />
+              </span>
             </dd>
           </div>
           <div><dt>{t('centre.fields.openedOn')}</dt><dd>{c.opened_on ? formatDay(locale, c.opened_on) : dash}</dd></div>

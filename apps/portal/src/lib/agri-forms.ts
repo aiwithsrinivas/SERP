@@ -69,6 +69,8 @@ export const centreFormSchema = z.object({
   nameEn: reqText(200),
   nameTe: optText(200),
   managedByKind: z.union([z.enum(MANAGED_BY_KINDS), z.literal('')]).optional().transform((v) => (v ? v : null)),
+  /** The institution that runs the centre (picker; empty = not linked). The database checks district, type and scope. */
+  managedByInstitutionId: optUuid,
   openedOn: optDate.refine(notFuture, V('future')),
   committeeFormedOn: optDate.refine(notFuture, V('future')),
   committeeSize: optNumber({ min: 0, max: 100, integer: true }),
@@ -167,6 +169,8 @@ export const clusterFormSchema = z.object({
   coveredAsOf: optDate.refine(notFuture, V('future')),
   coveredSource: optText(300),
   notes: optText(2000),
+  /** The linked FPO (picker; empty = not linked). The database checks district, type and scope. */
+  linkedFpoInstitutionId: optUuid,
 }).superRefine((v, ctx) => {
   if (v.coveredHouseholds !== null) {
     if (!v.coveredAsOf) ctx.addIssue({ code: 'custom', path: ['coveredAsOf'], message: V('coveredDate') });
@@ -289,7 +293,9 @@ export function agriErrorKey(code: string | undefined, message = ''): string {
       if (/future/i.test(message)) return 'chc.errors.future';
       if (/in your scope|of this district/i.test(message)) return 'chc.errors.place';
       return 'chc.errors.invalid';
-    case '23514': case '23502': case '22P02': case '22007': case '22008': case '22003':
+    case '23514':
+      return /institution link/i.test(message) ? 'chc.errors.link' : 'chc.errors.invalid';
+    case '23502': case '22P02': case '22007': case '22008': case '22003':
       return 'chc.errors.invalid';
     default: return 'chc.errors.unavailable';
   }
@@ -298,7 +304,7 @@ export function agriErrorKey(code: string | undefined, message = ''): string {
 /** Message keys a page may show from `?error=` (anything else is ignored). */
 export const AGRI_ERROR_KEYS = [
   'forbidden', 'own_entry', 'stale', 'duplicate', 'not_found', 'already_verified', 'in_use', 'rate_overlap', 'no_rate', 'future', 'place',
-  'invalid', 'unavailable',
+  'link', 'invalid', 'unavailable',
 ] as const;
 export function agriErrorParam(value: string | undefined): string | null {
   return (AGRI_ERROR_KEYS as readonly string[]).includes(value ?? '') ? `chc.errors.${value}` : null;

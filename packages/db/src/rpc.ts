@@ -81,6 +81,8 @@ export const portalRpc = {
   inst_links: { returns: 'rows', args: ['p_district_code', 'p_id'], service: false },
   inst_registrations: { returns: 'rows', args: ['p_district_code', 'p_id'], service: false },
   inst_parent_options: { returns: 'rows', args: ['p_district_code', 'p_type_code', 'p_geo_unit_id', 'p_search'], service: false },
+  // Wave 1 links (migration 20261127400100_portal_register_links_rpc.sql; DATABASE_DESIGN §4.5.1).
+  inst_link_options: { returns: 'rows', args: ['p_district_code', 'p_link_role', 'p_search', 'p_limit'], service: false },
   inst_history: { returns: 'rows', args: ['p_district_code', 'p_id'], service: false },
   inst_save: {
     returns: 'rows',

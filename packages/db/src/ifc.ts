@@ -18,6 +18,11 @@ export const IFC_VERIFY_TYPES = ['cluster', 'plan_line', 'achievement', 'lsc', '
 export const IFC_REMOVE_TYPES = ['area', 'plan_line', 'achievement', 'lsc_service'] as const;
 /** Tabs of a cluster's record page (route segments). */
 export const IFC_TABS = ['plan', 'achievements', 'lsc', 'history'] as const;
+/**
+ * Link role of a cluster's FPO (inst.institution_types.link_roles; trigger argument of ifc.clusters.clusters_04_institution).
+ * Which TYPES have it is configuration (DATABASE_DESIGN §4.5.1).
+ */
+export const IFC_FPO_LINK_ROLE = 'ifc_fpo';
 
 export type IfcPhase = (typeof IFC_PHASES)[number];
 export type LscStatus = (typeof LSC_STATUSES)[number];
@@ -25,7 +30,10 @@ export type IfcVerifyType = (typeof IFC_VERIFY_TYPES)[number];
 export type IfcRemoveType = (typeof IFC_REMOVE_TYPES)[number];
 export type IfcTab = (typeof IFC_TABS)[number];
 
-/** portal.ifc_* functions (migration 20261127200100_portal_chc_ifc_rpc.sql); merged into the portal catalogue. */
+/**
+ * portal.ifc_* functions (migration 20261127200100_portal_chc_ifc_rpc.sql; ifc_clusters and ifc_save_cluster widened by
+ * 20261127400100_portal_register_links_rpc.sql); merged into the portal catalogue.
+ */
 export const ifcRpc = {
   ifc_overview: { returns: 'json', args: ['p_district_code', 'p_quarter_start'], service: false },
   ifc_clusters: { returns: 'rows', args: ['p_district_code', 'p_id'], service: false },
@@ -37,7 +45,7 @@ export const ifcRpc = {
   ifc_save_cluster: {
     returns: 'rows',
     args: ['p_district_code', 'p_id', 'p_row_version', 'p_cluster_code', 'p_name_en', 'p_name_te', 'p_phase', 'p_geo_unit_id',
-      'p_target_households', 'p_covered_households', 'p_covered_as_of', 'p_covered_source', 'p_notes'],
+      'p_target_households', 'p_covered_households', 'p_covered_as_of', 'p_covered_source', 'p_notes', 'p_linked_fpo_institution_id'],
     service: false,
   },
   ifc_add_area: { returns: 'scalar', args: ['p_district_code', 'p_cluster_id', 'p_area_unit_id'], service: false },
@@ -111,6 +119,12 @@ export const clusterRowSchema = z.object({
   quarter_progress_verified: optNum,
   created_at: isoDateTime,
   ...registerColumns,
+  // The linked FPO (null when not linked, or when the caller cannot read it: RLS).
+  linked_fpo_name_en: text,
+  linked_fpo_name_te: text,
+  linked_fpo_type: text,
+  linked_fpo_official_code: text,
+  linked_fpo_status: text,
 });
 export type ClusterRow = z.infer<typeof clusterRowSchema>;
 

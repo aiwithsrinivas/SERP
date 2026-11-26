@@ -2,9 +2,9 @@ import 'server-only';
 import { forbidden } from 'next/navigation';
 import { cache } from 'react';
 import {
-  instHistorySchema, instLinkSchema, instListRowSchema, instOverviewSchema, instParentOptionSchema, instRecordSchema,
+  instHistorySchema, instLinkOptionSchema, instLinkSchema, instListRowSchema, instOverviewSchema, instParentOptionSchema, instRecordSchema,
   instRegistrationSchema, instTypeSchema, savedInstitutionSchema,
-  type InstHistoryRow, type InstLink, type InstListRow, type InstOverview, type InstParentOption, type InstRecord,
+  type InstHistoryRow, type InstLink, type InstLinkOption, type InstListRow, type InstOverview, type InstParentOption, type InstRecord,
   type InstRegistration, type InstType, type SavedInstitution,
 } from '@serp/db';
 import { permissionOf } from '@/lib/nav';
@@ -62,6 +62,16 @@ export async function institutionRegistrations(be: Backend, district: string, id
 export async function parentOptions(be: Backend, district: string, type: string, geoUnitId: string | null): Promise<InstParentOption[]> {
   return instParentOptionSchema.array().parse(await be.rpc('inst_parent_options', {
     p_district_code: district, p_type_code: type, p_geo_unit_id: geoUnitId, p_search: null,
+  }));
+}
+
+/**
+ * Institutions that may be linked in a role (CHC manager, IFC FPO): the types come from configuration
+ * (inst.institution_types.link_roles); only institutions the caller can read (security invoker).
+ */
+export async function linkOptions(be: Backend, district: string, role: string, search: string | null, limit = 50): Promise<InstLinkOption[]> {
+  return instLinkOptionSchema.array().parse(await be.rpc('inst_link_options', {
+    p_district_code: district, p_link_role: role, p_search: search, p_limit: s(limit),
   }));
 }
 

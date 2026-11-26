@@ -61,6 +61,7 @@ export async function saveCentre(be: Backend, f: CentreForm): Promise<string> {
     p_district_code: f.district, p_id: f.id, p_row_version: s(f.rowVersion), p_name_en: f.nameEn, p_name_te: f.nameTe,
     p_geo_unit_id: f.geoUnitId, p_managed_by_kind: f.managedByKind, p_opened_on: f.openedOn, p_committee_formed_on: f.committeeFormedOn,
     p_committee_size: s(f.committeeSize), p_committee_note: f.committeeNote, p_status: f.status, p_notes: f.notes,
+    p_managed_by_institution_id: f.managedByInstitutionId,
   }));
 }
 

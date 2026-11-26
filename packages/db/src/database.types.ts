@@ -926,7 +926,7 @@ export type Database = {
         Returns: boolean;
       };
       "chc_save_centre": {
-        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_name_en": string; "p_name_te": string; "p_geo_unit_id": string; "p_managed_by_kind": string; "p_opened_on": string; "p_committee_formed_on": string; "p_committee_size": number; "p_committee_note": string; "p_status": string; "p_notes": string };
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_name_en": string; "p_name_te": string; "p_geo_unit_id": string; "p_managed_by_kind": string; "p_opened_on": string; "p_committee_formed_on": string; "p_committee_size": number; "p_committee_note": string; "p_status": string; "p_notes": string; "p_managed_by_institution_id"?: string };
         Returns: string[];
       };
       "chc_save_equipment": {
@@ -1078,7 +1078,7 @@ export type Database = {
         Returns: string[];
       };
       "ifc_save_cluster": {
-        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_cluster_code": string; "p_name_en": string; "p_name_te": string; "p_phase": string; "p_geo_unit_id": string; "p_target_households": number; "p_covered_households": number; "p_covered_as_of": string; "p_covered_source": string; "p_notes": string };
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_cluster_code": string; "p_name_en": string; "p_name_te": string; "p_phase": string; "p_geo_unit_id": string; "p_target_households": number; "p_covered_households": number; "p_covered_as_of": string; "p_covered_source": string; "p_notes": string; "p_linked_fpo_institution_id"?: string };
         Returns: string[];
       };
       "ifc_save_lsc": {
@@ -1103,6 +1103,10 @@ export type Database = {
       };
       "inst_history": {
         Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "inst_link_options": {
+        Args: { "p_district_code": string; "p_link_role": string; "p_search": string; "p_limit": number };
         Returns: unknown[];
       };
       "inst_links": {
