@@ -248,8 +248,8 @@ test('the PD withdraws the published lot with a reason; the DPM can change it ag
   const pd = await as(browser, 'pd1');
   await go(pd.page, `${pd.d}/market/lots?state=published`);
   await pd.page.getByTestId('lot-table').getByRole('link').first().click();
-  await pd.page.getByTestId('withdraw-form').getByRole('button', { exact: true, name: M.lot.withdraw }).click();
-  await expect(pd.page.getByTestId('withdraw-form').locator('.field-error')).toHaveText(M.validation.reasonRequired);
+  // The reason is required (the browser refuses an empty one; the server and the database check again).
+  await expect(pd.page.getByTestId('withdraw-form').getByLabel(M.lot.withdrawReason, { exact: true })).toHaveAttribute('required', '');
   await pd.page.getByTestId('withdraw-form').getByLabel(M.lot.withdrawReason, { exact: true }).fill('E2E: harvest delayed');
   await pd.page.getByTestId('withdraw-form').getByRole('button', { exact: true, name: M.lot.withdraw }).click();
   await expect(done(pd.page, M.done.withdraw)).toBeVisible();
