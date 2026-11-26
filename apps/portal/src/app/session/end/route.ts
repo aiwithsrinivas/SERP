@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextResponse, type NextRequest } from 'next/server';
-import { accessDecision, ACTIVITY_COOKIE, idleDecision, verifyActivity } from '@serp/auth';
+import { accessDecision, ACTIVITY_COOKIE, idleDecision, isSessionCookieName, verifyActivity } from '@serp/auth';
 import { z } from 'zod';
 import { getBackend } from '@/server/backend';
 import { portalOrigin, sessionSecret } from '@/server/config';
@@ -30,6 +30,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
     await be.auth.signOut();
   }
-  (await cookies()).delete(ACTIVITY_COOKIE);
-  return NextResponse.redirect(new URL(`/login?notice=${reason}`, portalOrigin()));
+  // Always clear the session cookies too, even when they no longer match a session (e.g. a stale cookie after the
+  // session or the local database was reset). Otherwise the proxy still sees a session cookie without a valid
+  // activity cookie and sends the browser back here: an endless redirect loop.
+  const jar = await cookies();
+  const response = NextResponse.redirect(new URL(`/login?notice=${reason}`, portalOrigin()));
+  for (const name of [ACTIVITY_COOKIE, ...jar.getAll().map((c) => c.name).filter(isSessionCookieName)]) {
+    jar.delete(name);
+    response.cookies.delete(name);
+  }
+  return response;
 }

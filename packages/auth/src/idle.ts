@@ -105,7 +105,12 @@ export async function verifyActivity(value: string | undefined, secret: string):
 /** Session cookie of the local stand-in (the Supabase path uses @supabase/ssr's `sb-<ref>-auth-token` cookies). */
 export const LOCAL_SESSION_COOKIE = 'serp_local_session';
 
+/** True for a session cookie of either path: the local stand-in's, or @supabase/ssr's (possibly chunked) cookies. */
+export function isSessionCookieName(name: string): boolean {
+  return name === LOCAL_SESSION_COOKIE || /^sb-[a-z0-9]+-auth-token(\.\d+)?$/.test(name);
+}
+
 /** True when the request carries a session cookie of either path (used by the proxy before any database call). */
 export function hasSessionCookie(names: readonly string[]): boolean {
-  return names.some((n) => n === LOCAL_SESSION_COOKIE || /^sb-[a-z0-9]+-auth-token(\.\d+)?$/.test(n));
+  return names.some(isSessionCookieName);
 }

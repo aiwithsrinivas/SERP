@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MyContext } from '@serp/db';
 import {
-  accessDecision, assignmentsIn, effectiveIdleMinutes, idleDecision, isIdle, landingPath, lockSeconds, needsTwoStep,
+  accessDecision, assignmentsIn, effectiveIdleMinutes, hasSessionCookie, isSessionCookieName, LOCAL_SESSION_COOKIE, idleDecision, isIdle, landingPath, lockSeconds, needsTwoStep,
   permissionsIn, recordFailure, retryAfterSeconds, signActivity, signValue, twoStepStatus, verifyActivity, verifyValue,
   type Assurance, type BackoffPolicy,
 } from '../src/index';
@@ -130,5 +130,17 @@ describe('access decisions (off-boarding and two-step verification)', () => {
     });
     const c = ctx({ assignments: [a('1', 'd1', 50), a('2', null, 90), a('3', 'd2', 60), a('4', 'd1', 70, 'ended')] });
     expect(assignmentsIn(c, 'd1').map((x) => x.id)).toEqual(['2', '1']);
+  });
+});
+
+describe('session cookie names (proxy and /session/end)', () => {
+  it('recognises the local and the Supabase (chunked) session cookies, and nothing else', () => {
+    expect(isSessionCookieName(LOCAL_SESSION_COOKIE)).toBe(true);
+    expect(isSessionCookieName('sb-grpcrobgbczjjdixxvfx-auth-token')).toBe(true);
+    expect(isSessionCookieName('sb-grpcrobgbczjjdixxvfx-auth-token.1')).toBe(true);
+    expect(isSessionCookieName('NEXT_LOCALE')).toBe(false);
+    expect(isSessionCookieName('sb-x-auth-token-code-verifier')).toBe(false);
+    expect(hasSessionCookie(['NEXT_LOCALE', LOCAL_SESSION_COOKIE])).toBe(true);
+    expect(hasSessionCookie(['NEXT_LOCALE'])).toBe(false);
   });
 });

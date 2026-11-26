@@ -50,6 +50,16 @@ test.describe('sign-in, two-step verification, reset, off-boarding', () => {
     await expect(page).toHaveURL(new RegExp(`/d/${u.districtCode}$`));
   });
 
+  test('a stale session cookie (e.g. after a database reset) ends on the sign-in page, not in a redirect loop', async ({ page }) => {
+    await english(page.context());
+    await page.context().addCookies([{ name: 'serp_local_session', value: 'stale.from-an-old-database', url: 'http://localhost:3101' }]);
+    const response = await page.goto('/');
+    expect(response?.ok()).toBe(true);
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByRole('heading', { name: en.auth.login.title })).toBeVisible();
+    expect((await page.context().cookies()).map((c) => c.name)).not.toContain('serp_local_session');
+  });
+
   test('password reset through the emailed link (local outbox)', async ({ page }) => {
     const u = users().dpm1!;
     await english(page.context());
