@@ -38,6 +38,12 @@ Owner decisions (25-Nov-2026):
 - The Livelihoods page no longer lists which crops each FPO sells, because that would identify a lot's producer.
 - Prototype tests check every buyer-facing page against all LGD mandal and village names and all registry names for the district.
 
+## Implementation notes (buyer hub slice 1, 28-Nov-2026)
+
+- The public read surface is `public_site.buyer_lots` / `buyer_lot` over the security-definer helper `authz.public_buyer_lots`, not a view: `anon` has no usage on schema `mkt` (OPEN_DECISIONS #140). The fixed public column list has no producer, mandal, village, count, note or staff name.
+- The purchase enquiry form (Decision 5) is **not built**: CLAUDE.md principle 10 keeps the public site content-only, so buyers contact the DRDA and staff enter the enquiry in the portal. A public form needs the owner's approval (OPEN_DECISIONS #141).
+- The checker of a lot cannot publish it, and the last editor cannot check it (OPEN_DECISIONS #143). Matching needs the recorded call-back check (#33, #147).
+
 ## References
 
 - DISTRICT_PROJECTS_AND_SERVICES §2.10

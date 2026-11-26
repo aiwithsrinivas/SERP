@@ -4,7 +4,7 @@ import { cache } from 'react';
 import { z } from 'zod';
 import {
   documentRowSchema, figureRowSchema, mandalRowSchema, mediaRowSchema, officeRowSchema, pageListRowSchema, pageRowSchema,
-  personRowSchema, postRowSchema, resolvedHostSchema, siteListRowSchema, siteSchema, type PageKind, type PostKind,
+  personRowSchema, postRowSchema, publicLotSchema, resolvedHostSchema, siteListRowSchema, siteSchema, type PageKind, type PostKind,
   type PublicSiteRpcArgs, type PublicSiteRpcName,
 } from '@serp/db';
 import { callPublicSite } from './backend';
@@ -66,5 +66,12 @@ export const loadMedia = cached('media', (code) => [tagSite(code)], (code: strin
 
 export const loadFigures = cached('figures', (code) => [tagSite(code)], (code: string) =>
   rows('figures', { p_code: code }, figureRowSchema));
+
+/** Published buyer lots of a district (ADR-19): public columns only, never a producer, mandal or village. */
+export const loadBuyerLots = cached('buyer-lots', (code) => [tagSite(code)], (code: string) =>
+  rows('buyer_lots', { p_code: code }, publicLotSchema));
+
+export const loadBuyerLot = cached('buyer-lot', (code) => [tagSite(code)], async (code: string, lotCode: string) =>
+  (await rows('buyer_lot', { p_code: code, p_lot_code: lotCode }, publicLotSchema))[0] ?? null);
 
 export type { PostKind };

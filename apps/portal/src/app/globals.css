@@ -949,3 +949,70 @@ a.qa:hover {
 [data-help-key='ifc.clusters'] .grid > * {
   min-width: 0;
 }
+
+/* ---------- Buyer hub (market, DATABASE_DESIGN §14.6.1; slice 1) ---------- */
+[data-help-key='market.hub'],
+[data-help-key='market.hub'] .grid > * {
+  min-width: 0;
+}
+.mkt-months {
+  display: grid;
+  gap: 6px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr));
+}
+.mkt-pipeline {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+}
+.mkt-pipeline-step {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 10px 12px;
+  border: 1px solid var(--serp-border-subtle);
+  border-radius: var(--radius-control);
+  color: var(--serp-fg);
+  text-decoration: none;
+}
+.mkt-pipeline-step:hover,
+.mkt-pipeline-step:focus-visible {
+  border-color: var(--serp-primary);
+}
+.mkt-steps {
+  display: grid;
+  gap: 10px;
+}
+.mkt-steps li {
+  padding-left: 14px;
+  border-left: 3px solid var(--serp-border-subtle);
+}
+.mkt-steps li[data-done='true'] {
+  border-left-color: var(--serp-success);
+}
+.mkt-stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+}
+.mkt-stage-bar li {
+  padding: 4px 10px;
+  border: 1px solid var(--serp-border-subtle);
+  border-radius: 999px;
+  color: var(--serp-muted);
+}
+.mkt-stage-bar li[data-state='done'] {
+  color: var(--serp-fg);
+  border-color: color-mix(in srgb, var(--serp-success) 50%, transparent);
+}
+.mkt-stage-bar li[data-state='current'] {
+  color: var(--serp-fg);
+  font-weight: 700;
+  border-color: var(--serp-primary);
+  background: color-mix(in srgb, var(--serp-primary) 12%, transparent);
+}
+.mkt-preview {
+  max-width: 44rem;
+  border-style: dashed;
+}

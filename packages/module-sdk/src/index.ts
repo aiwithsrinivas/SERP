@@ -13,7 +13,7 @@ export const NAV_GROUPS = [
 export type NavGroupKey = (typeof NAV_GROUPS)[number];
 
 /** Icon names the portal knows how to draw (apps/portal/src/components/icon.tsx). */
-export const ICON_NAMES = ['dashboard', 'map', 'users', 'userPlus', 'home', 'menu', 'settings', 'help', 'shield', 'globe', 'upload', 'target', 'chart', 'tractor', 'sprout'] as const;
+export const ICON_NAMES = ['dashboard', 'map', 'users', 'userPlus', 'home', 'menu', 'settings', 'help', 'shield', 'globe', 'upload', 'target', 'chart', 'tractor', 'sprout', 'store'] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
 export interface NavItemDefinition {

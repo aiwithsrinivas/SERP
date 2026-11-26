@@ -121,3 +121,56 @@
 .pd .jd-num { color: #B16700; }
 .pd .gl-fact dd.gl-src-tag, .pd .fact dd.tag { margin: 0; }
 .pd .leader-grid:focus-visible { outline: 3px solid var(--mango-500); outline-offset: 4px; border-radius: 16px; }
+
+/* For buyers lots and supply calendar: the approved prototype design rules (prototype/index.html .byr-*), copied as they
+   are for the buyer-hub slice (ADR-19). Rendering is server-only; no script. */
+.pd .byr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;list-style:none;margin:0;padding:0}
+.pd .byr-rel{margin-top:18px}
+.pd .byr-lot{position:relative;display:flex;flex-direction:column;gap:10px;height:100%;background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px 22px;transition:box-shadow .2s,transform .2s}
+.pd .byr-lot:hover{box-shadow:var(--sh-2);transform:translateY(-2px)}
+.pd .byr-lot:focus-within{outline:3px solid var(--mango-500);outline-offset:2px}
+.pd .byr-stock{border-top:4px solid var(--forest-600)}
+.pd .byr-expected{border-top:4px solid var(--mango-500)}
+.pd .byr-service{border-top:4px solid #3D6FA8}
+.pd .byr-lot-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pd .byr-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78rem;font-weight:700;color:var(--ink-2);background:var(--paper-2);border-radius:6px;padding:2px 7px;letter-spacing:.02em}
+.pd .byr-stage{display:inline-flex;align-items:center;gap:5px;font-size:.75rem;font-weight:750;border-radius:999px;padding:2px 9px}
+.pd .byr-st-stock{background:var(--leaf-100);color:var(--forest-800)}
+.pd .byr-st-expected{background:var(--mango-100);color:var(--mango-ink)}
+.pd .byr-st-service{background:#E4EDF8;color:#1F4A7A}
+.pd .byr-lot-top .badge-sample{margin-left:auto}
+.pd .byr-t{font-size:1.1875rem;letter-spacing:-.012em;margin:2px 0 0}
+.pd .byr-t a{color:var(--ink);text-decoration:none}
+.pd .byr-t a::after{content:"";position:absolute;inset:0;border-radius:22px}
+.pd .byr-t a:focus-visible{outline:none;box-shadow:none}
+.pd .byr-v{margin:-4px 0 0;color:var(--ink-3);font-size:.9rem}
+.pd .byr-dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:4px 0 0}
+.pd .byr-dl > div{min-width:0}
+.pd .byr-dl .byr-wide{grid-column:1 / -1}
+.pd .byr-dl dt{font-size:.6875rem;font-weight:750;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+.pd .byr-dl dd{margin:2px 0 0;font-weight:600;color:var(--ink);font-size:.92rem;overflow-wrap:anywhere}
+.pd .byr-dl .byr-qty{font-size:1.125rem;font-weight:800;color:var(--forest-800)}
+.pd .byr-expected .byr-qty{color:var(--mango-ink)}
+.pd .byr-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.pd .byr-tags span{font-size:.75rem;font-weight:650;background:var(--leaf-50);border:1px solid var(--leaf-200);color:var(--forest-800);border-radius:999px;padding:2px 9px}
+.pd .byr-go{margin-top:auto;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--forest-700);padding-top:6px}
+.pd .byr-cal{margin:0 0 6px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px 18px 12px}
+.pd .byr-cal-h{display:flex;align-items:center;gap:8px;font-size:1.0625rem;margin:0 0 12px;flex-wrap:wrap}
+.pd .byr-cal-h span{font-weight:500;color:var(--ink-3);font-size:.9rem}
+.pd .byr-cal-scroll{position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.pd .byr-cal-scroll:focus-visible{outline:3px solid var(--mango-500);outline-offset:2px}
+.pd .byr-cal table{border-collapse:separate;border-spacing:3px;width:100%;min-width:680px;font-size:.84rem}
+.pd .byr-cal th{font-weight:650;color:var(--ink-2);text-align:center;padding:2px 2px 4px;vertical-align:bottom}
+.pd .byr-cal thead th small{display:block;font-size:.66rem;color:var(--ink-3);font-weight:650}
+.pd .byr-cal abbr{text-decoration:none}
+.pd .byr-cal tbody th{text-align:left;white-space:nowrap;padding-right:12px;font-weight:650;vertical-align:middle}
+.pd .byr-cal tbody th a{color:var(--ink);text-decoration:none}
+.pd .byr-cal tbody th a:hover{text-decoration:underline}
+.pd .byr-cal tbody th small{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ink-3);font-size:.68rem;font-weight:600}
+.pd .byr-cal td{height:30px;min-width:34px;border-radius:7px;background:var(--paper-2)}
+.pd .byr-c-stock{background:var(--forest-600) !important}
+.pd .byr-c-exp{background:repeating-linear-gradient(-45deg,var(--mango-400) 0 5px,var(--mango-100) 5px 10px) !important}
+.pd .byr-legend{display:flex;gap:18px;flex-wrap:wrap;margin:10px 2px 0;font-size:.8125rem;color:var(--ink-2)}
+.pd .byr-legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+@media (max-width: 960px){.pd .byr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width: 760px){.pd .byr-grid{grid-template-columns:1fr}.pd .byr-lot{padding:18px}.pd .byr-cal{padding:14px 12px 10px}}

@@ -685,7 +685,7 @@ Simple values that change behaviour without code, such as alert thresholds, reco
 - **Who can write:** each key names the permission needed for the district row (e.g. `field.sync.configure`) and for the platform row (Super Admin only, e.g. `field.sync.platform_default`). State Admin and District Admin rights come from `core.delegation_policies`. RLS: platform rows are readable by every signed-in user; district rows by users whose scope includes the district.
 - **Example:** `field.sync.stale_hours`: allowed 12 · 24 · 48 · 72 · 168, platform default 24 (MOBILE_ARCHITECTURE §6.4).
 - **As seeded:** `dashboard.register_counts.enabled` (boolean, platform default `false`): whether the dashboard shows live counts from the Institution Registry for a district (§14.1.1, OPEN_DECISIONS #94). Written by the Super Admin until per-key write permissions exist.
-- **Example:** `mkt.buyer.reveal_level`: allowed `district` · `state`, platform default `district`. The district row needs `mkt.cfg` (PD, District Admin). It sets how precisely "For buyers" shows a lot's location before the DRDA introduces the producer; finer levels need a new ADR (ADR-19, §14.6).
+- **As seeded (buyer hub slice 1, 28-Nov-2026):** `mkt.buyer.reveal_level`: allowed `district` · `state`, platform default `district`; any other value is read as `district` (`mkt.reveal_level`). The district row will need `mkt.cfg` (PD, District Admin); until that screen exists the Super Admin writes it (OPEN_DECISIONS #150). It sets how precisely "For buyers" shows a lot's location before the DRDA introduces the producer; finer levels need a new ADR (ADR-19, §14.6).
 
 ### 7.2 Delegation policies (`core.delegation_policies`)
 

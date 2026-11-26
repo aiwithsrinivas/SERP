@@ -22,6 +22,9 @@ export const publicSiteRpc = {
   documents: { returns: 'rows', args: ['p_code'] },
   media: { returns: 'rows', args: ['p_code', 'p_usage'] },
   figures: { returns: 'rows', args: ['p_code'] },
+  // Buyer hub slice 1 (migration 20261128300200_public_site_buyer_lots.sql; ADR-19): published lots, no producer columns.
+  buyer_lots: { returns: 'rows', args: ['p_code'] },
+  buyer_lot: { returns: 'rows', args: ['p_code', 'p_lot_code'] },
 } as const;
 
 export type PublicSiteRpcName = keyof typeof publicSiteRpc;

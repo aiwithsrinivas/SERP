@@ -403,6 +403,9 @@ begin
   if p_qty_per is not null and p_qty_per not in ('week', 'month') then
     raise exception using errcode = '22023', message = 'mkt: unknown supply period';
   end if;
+  -- A JSON text sent as a jsonb string (PostgREST) is read as the JSON it holds.
+  if jsonb_typeof(p_months) = 'string' then p_months := (p_months #>> '{}')::jsonb; end if;
+  if jsonb_typeof(p_certifications) = 'string' then p_certifications := (p_certifications #>> '{}')::jsonb; end if;
   if p_months is null or jsonb_typeof(p_months) <> 'array' then
     raise exception using errcode = '22023', message = 'mkt: choose the months of availability';
   end if;
