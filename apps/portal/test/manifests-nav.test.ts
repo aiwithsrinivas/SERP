@@ -21,7 +21,7 @@ describe('installed module manifests', () => {
     expect(declaredPermissions(manifests).filter((c) => !known.has(c))).toEqual([]);
   });
   it('use module keys registered in core.modules', () => {
-    expect(manifests.map((m) => m.key).sort()).toEqual(['content', 'core', 'geography', 'identity']);
+    expect(manifests.map((m) => m.key).sort()).toEqual(['chc', 'content', 'core', 'geography', 'identity', 'ifc']);
   });
   it('have a te and en label for every nav item and group', () => {
     const all = buildNav(manifests, new Set(declaredPermissions(manifests)));
@@ -37,20 +37,29 @@ describe('installed module manifests', () => {
 });
 
 describe('navigation per permission set (role templates as data)', () => {
-  it('District Admin: dashboard, public website, geography, staff and invite', () => {
-    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'content.website', 'geography.units', 'identity.staff', 'identity.invite']);
+  it('District Admin: dashboard, IFCs and CHCs (read), public website, geography, staff and invite', () => {
+    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'ifc.clusters', 'chc.centres', 'content.website', 'geography.units', 'identity.staff', 'identity.invite']);
   });
   it('PD and DPM: no invite item', () => {
-    expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'content.website', 'geography.units', 'identity.staff']);
-    expect(ids(bundle('dpm'))).toEqual(['core.dashboard', 'content.website', 'geography.units', 'identity.staff']);
+    expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'ifc.clusters', 'chc.centres', 'content.website', 'geography.units', 'identity.staff']);
+    expect(ids(bundle('dpm'))).toEqual(['core.dashboard', 'ifc.clusters', 'chc.centres', 'content.website', 'geography.units', 'identity.staff']);
   });
-  it('CRP: dashboard, public website (own area) and geography', () => {
-    expect(ids(bundle('crp'))).toEqual(['core.dashboard', 'content.website', 'geography.units']);
+  it('CRP: dashboard, IFCs and CHCs, public website (own area) and geography', () => {
+    expect(ids(bundle('crp'))).toEqual(['core.dashboard', 'ifc.clusters', 'chc.centres', 'content.website', 'geography.units']);
   });
   it('the Website entry needs content.page.read: viewers and partners do not get it', () => {
     expect(ids(bundle('viewer'))).not.toContain('content.website');
     expect(ids(bundle('partner_user'))).not.toContain('content.website');
     expect(permissionOf('content.website')).toBe('content.page.read');
+  });
+  it('the CHC and IFC entries need chc.centre.read / ifc.cluster.read: viewers, partners and website editors do not get them', () => {
+    expect(permissionOf('chc.centres')).toBe('chc.centre.read');
+    expect(permissionOf('ifc.clusters')).toBe('ifc.cluster.read');
+    for (const key of ['viewer', 'partner_user', 'content_editor']) {
+      expect(ids(bundle(key))).not.toContain('chc.centres');
+      expect(ids(bundle(key))).not.toContain('ifc.clusters');
+    }
+    expect(ids(bundle('ifc_anchor'))).toEqual(expect.arrayContaining(['ifc.clusters', 'chc.centres']));
   });
   it('partner user: nothing (no foundation permission)', () => {
     expect(ids(bundle('partner_user'))).toEqual([]);

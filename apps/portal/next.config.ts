@@ -28,6 +28,7 @@ const config: NextConfig = {
   transpilePackages: [
     '@serp/i18n', '@serp/design-tokens', '@serp/auth', '@serp/db', '@serp/module-sdk',
     '@serp/module-core', '@serp/module-geography', '@serp/module-identity', '@serp/module-content',
+    '@serp/module-ifc', '@serp/module-chc',
     ...(isProductionBuild ? [] : ['@serp/local-stack']),
   ],
   // PGlite loads its WASM and data files at runtime; it must not be bundled.
