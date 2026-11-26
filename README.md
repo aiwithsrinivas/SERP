@@ -92,22 +92,22 @@ Demo users and their random passwords are written to `.local/portal-dev/demo-cre
 The stand-in refuses to start on Vercel, staging or production, and production builds cannot contain it (`pnpm bundle-scan`).
 `pnpm --filter @serp/portal dev` / `start` use the real Supabase path (needs `.env.local` from `.env.example`, not available here).
 
-### Results of the last local run (26-Nov-2026, Website Manager slice 1)
+### Results of the last local run (27-Nov-2026, Wave 1 merged: Institution Registry + Data Exchange, CHC + IFC, PD dashboard)
 
 | Command | Result |
 |---|---|
-| `pnpm typecheck` | 15 of 15 tasks successful |
-| `pnpm lint` | ESLint 0 problems; literal scan PASS (205 files × 716 LGD names) |
-| `pnpm test` | 11 packages, 199 tests passed, 0 failed (auth 44, local-stack 31, portal 29, public-web 26, module-sdk 15, seed-gen 15, i18n 12, compliance-scan 8, db-harness 7, db 6, rls-lint 6) |
+| `pnpm typecheck` | 21 of 21 tasks successful |
+| `pnpm lint` | ESLint 0 problems; literal scan PASS (295 files × 716 LGD names) |
+| `pnpm test` | 11 packages, 284 tests passed, 0 failed (portal 109, auth 44, local-stack 32, public-web 26, seed-gen 19, module-sdk 15, i18n 12, compliance-scan 8, db-harness 7, db 6, rls-lint 6) |
 | `pnpm db:seed:check` / `db:types:check` | ok / ok |
-| `pnpm db:test` | Files=14, Tests=801, Passed=801, Failed=0 (`130_portal_website`: 144) |
-| `pnpm rls-lint` | 24 tables, PASS (0 violations) |
+| `pnpm db:test` | Files=19, Tests=1440, Passed=1440, Failed=0 |
+| `pnpm rls-lint` | 50 tables, PASS (0 violations) |
 | `pnpm build` | both apps built (Next.js 16.4.6) |
 | `pnpm bundle-scan` | PASS (no secret-key patterns; local stand-in absent from both builds) |
 | `pnpm --filter @serp/public-web budget` | home 142.6 KB gzip, about/contact 141.4 KB (budget 150 KB) |
 | `pnpm verify` | exit 0 |
-| `pnpm e2e:portal` | 29 passed, 0 failed (5.8 min; incl. 8 Website Manager tests with axe on 14 screens, desktop + phone, te + en) |
-| `pnpm e2e:public` | 10 passed, 0 failed (1.8 min) |
+| `pnpm e2e:portal` | 50 passed, 0 failed (41.2 min; incl. institutions, data exchange, CHC/IFC, dashboard and Website Manager specs with axe, desktop + phone, te + en) |
+| `pnpm e2e:public` | 10 passed, 0 failed (4.0 min) |
 
 ## Moving to real Supabase local
 
