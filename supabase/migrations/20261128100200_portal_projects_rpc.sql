@@ -56,10 +56,13 @@ as $$
                              from proj.canonical_statuses c where c.deleted_at is null and c.record_status = 'active'), '[]'::jsonb),
     'reasons', coalesce((select jsonb_agg(jsonb_build_object('code', r.code, 'name_en', r.name_en, 'name_te', r.name_te,
                                                              'note_required', r.note_required) order by r.sort_order)
-                           from proj.delay_reasons r where r.deleted_at is null and r.record_status = 'active'), '[]'::jsonb));
+                           from proj.delay_reasons r where r.deleted_at is null and r.record_status = 'active'), '[]'::jsonb),
+    'programmes', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'code', p.code, 'category_code', p.category_code,
+                                                                'name_en', p.name_en, 'name_te', p.name_te) order by p.category_code, p.sort_order, p.code)
+                              from proj.programmes p where p.deleted_at is null and p.record_status = 'active'), '[]'::jsonb));
 $$;
 
-comment on function portal.proj_vocab() is 'Canonical statuses and delay reasons with their labels (platform configuration, members read). Security invoker.';
+comment on function portal.proj_vocab() is 'Canonical statuses, delay reasons and the programme registry (ids for the project and credit fund-line pickers) with their labels (platform configuration, members read). Security invoker.';
 
 create function portal.proj_types(p_district_code text)
 returns table (id uuid, code text, version integer, is_state boolean, name_en text, name_te text, description_en text,

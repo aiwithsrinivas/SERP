@@ -21,7 +21,7 @@ describe('installed module manifests', () => {
     expect(declaredPermissions(manifests).filter((c) => !known.has(c))).toEqual([]);
   });
   it('use module keys registered in core.modules', () => {
-    expect(manifests.map((m) => m.key).sort()).toEqual(['chc', 'content', 'core', 'dashboard', 'exchange', 'geography', 'identity', 'ifc', 'institutions', 'programmes']);
+    expect(manifests.map((m) => m.key).sort()).toEqual(['chc', 'content', 'core', 'dashboard', 'exchange', 'geography', 'identity', 'ifc', 'institutions', 'programmes', 'projects']);
   });
   it('have a te and en label for every nav item and group', () => {
     const all = buildNav(manifests, new Set(declaredPermissions(manifests)));
@@ -38,14 +38,14 @@ describe('installed module manifests', () => {
 
 describe('navigation per permission set (role templates as data)', () => {
   it('District Admin: dashboard, institutions, strategic targets, IFCs and CHCs (read), public website, aggregate figures, data exchange, geography, staff and invite', () => {
-    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'institutions.registry', 'programmes.targets', 'ifc.clusters', 'chc.centres', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'identity.invite']);
+    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'identity.invite']);
   });
   it('PD and DPM: no invite item', () => {
-    expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'institutions.registry', 'programmes.targets', 'ifc.clusters', 'chc.centres', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff']);
-    expect(ids(bundle('dpm'))).toEqual(['core.dashboard', 'institutions.registry', 'programmes.targets', 'ifc.clusters', 'chc.centres', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff']);
+    expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'projects.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff']);
+    expect(ids(bundle('dpm'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'projects.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff']);
   });
   it('CRP: dashboard, institutions, IFCs and CHCs, public website (own area) and geography; no data exchange', () => {
-    expect(ids(bundle('crp'))).toEqual(['core.dashboard', 'institutions.registry', 'ifc.clusters', 'chc.centres', 'content.website', 'geography.units']);
+    expect(ids(bundle('crp'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'content.website', 'geography.units']);
   });
   it('the Institutions entry needs inst.institution.read and Data Exchange exchange.import.read', () => {
     expect(permissionOf('institutions.registry')).toBe('inst.institution.read');
@@ -75,6 +75,18 @@ describe('navigation per permission set (role templates as data)', () => {
       expect(ids(bundle(key))).not.toContain('ifc.clusters');
     }
     expect(ids(bundle('ifc_anchor'))).toEqual(expect.arrayContaining(['ifc.clusters', 'chc.centres']));
+  });
+  it('projects and the entrepreneur pipeline need proj.project.read / proj.unit.read; the review queue proj.event.review', () => {
+    expect(permissionOf('projects.projects')).toBe('proj.project.read');
+    expect(permissionOf('projects.entrepreneurs')).toBe('proj.unit.read');
+    expect(permissionOf('projects.review')).toBe('proj.event.review');
+    for (const key of ['viewer', 'partner_user', 'content_editor']) {
+      expect(ids(bundle(key)), key).not.toContain('projects.projects');
+      expect(ids(bundle(key)), key).not.toContain('projects.entrepreneurs');
+    }
+    expect(ids(bundle('apm'))).toEqual(expect.arrayContaining(['projects.projects', 'projects.entrepreneurs']));
+    expect(ids(bundle('apm'))).not.toContain('projects.review');
+    expect(ids(bundle('crp'))).not.toContain('projects.review');
   });
   it('partner user: nothing (no foundation permission)', () => {
     expect(ids(bundle('partner_user'))).toEqual([]);

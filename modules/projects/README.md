@@ -1,0 +1,26 @@
+# Module: projects (project spine and the women-entrepreneur pipeline)
+
+The ADR-17 project lifecycle spine (CORE_FOUNDATION §2–§13): projects created from versioned project-type templates, their
+legs, units (what gets grounded and counted), the append-only tracking history with its review queue, milestones (planned vs
+actual), assignments and typed links (DATABASE_DESIGN §14.1.2, slice 1). The portal (`apps/portal`, `/d/{district}/projects/…`
+and `/d/{district}/entrepreneurs/…`) reads and writes only through `portal.proj_*` functions; the schema `proj` is not exposed.
+
+**Why the women-entrepreneur pipeline is not a module of its own:** schemes are data, modules are code (CLAUDE.md principle 5).
+The pipeline is a state **template** (`ent.women_entrepreneurs`, migration `20261128100100_proj_templates.sql`) whose units
+are `individual_enterprise` units moving through SERP's stages (SCHEME_CATALOGUE §2). The `/entrepreneurs` screens show every
+published template whose `unit.kinds` contains `individual_enterprise`, so a second pipeline needs a template row, not code.
+
+| | |
+|---|---|
+| **Manifest** | `manifest.ts`: `projects.projects` (group *Overview*, icon `folder`, `proj.project.read`, `helpKey: projects.register`), `projects.entrepreneurs` (group *Livelihoods*, icon `briefcase`, `proj.unit.read`, `helpKey: entrepreneurs.pipeline`), `projects.review` (group *Approvals*, icon `shield`, `proj.event.review`) |
+| **Tables** | `proj.canonical_statuses`, `proj.delay_reasons`, `proj.project_types` (configuration); `proj.projects`, `proj.legs`, `proj.units`, `proj.events`, `proj.milestones`, `proj.assignments`, `proj.links` (district tables; migration `20261128100000_proj_spine.sql`). `proj.programmes` and `proj.aggregate_reports` belong to the programmes module and are unchanged |
+| **Rules in the database** | Read model (stage, canonical status, progress stage) only from accepted events; stage order without skipping, reasons for exceptions and backward corrections, a delay reason when a milestone is reached late; review state by permission (`auto_accepted` with `proj.event.review`, else `pending`; handovers always pending); review never by the author; acceptance re-checked against the current stage; events never changed or deleted; codes `PRJ-…` / `UNT-…` per district and year; units inside their project's place; links same-district, readable, institution types by configured link role (`proj_<role>` in `inst.institution_types.link_roles`); one current owner per subject |
+| **Staff functions** | `portal.proj_*` (migration `20261128100200_portal_projects_rpc.sql`), all security invoker: vocab, types, overview, projects, legs, milestones, events, assignments, links, units, review queue, pipeline, save project, save unit, record event (idempotent on `client_uuid`), review event, delay reason, save assignment, add / end link |
+| **Achievement** | `proj.unit_achievement_values(district)` (security invoker): per programme, live units and those whose stage counts as achievement. For the dashboard to use later; **not wired** into the tiles (OPEN_DECISIONS #104) |
+| **Permissions** | `proj.project.read/create/update`, `proj.unit.read/create/update`, `proj.event.create/review` (ROLE_PERMISSION_MATRIX §3 "Projects and the women-entrepreneur pipeline") |
+| **Vocabulary** | `packages/db/src/projects.ts` (`@serp/db/projects`, client-safe): the spine's structural codes (unit kinds, event kinds, review states, roles, link types and roles) and pure template helpers (`stagesOf`, `stageOptions` mirroring `proj.check_transition`, `stageName`). Stage names, sectors, milestones, documents and fields come from the template |
+| **Portal screens** | `apps/portal/src/app/(app)/d/[district]/projects/` (list, new from a template, record tabs, unit pages, record an update, team, links, review queue) and `…/entrepreneurs/` (pipeline, add, record, edit). Forms in `apps/portal/src/components/projects/`, validation in `apps/portal/src/lib/projects-forms.ts` (Zod), presentation rules in `apps/portal/src/lib/projects-view.ts` |
+| **Personal data** | None. An individual enterprise is known by its code and its SHG; `proj.units.owner_member_id` is blocked by a check until the DPDP review (OPEN_DECISIONS #10, #100). No phone, Aadhaar or bank column anywhere in `proj` (pgTAP 180) |
+| **Tests** | pgTAP `supabase/tests/database/180_projects.test.sql` (structure, configuration, templates, RLS matrix for projects and units) and `181_project_events.test.sql` (stage order, reasons, delay reasons, review, append-only, idempotency, handover, milestones, assignments, links, pipeline, achievement); Vitest `apps/portal/test/projects-forms.test.ts`, `apps/portal/test/manifests-nav.test.ts`; Playwright `apps/portal/e2e/projects.spec.ts` (+ axe, desktop + phone, te + en) |
+| **Help** | `docs/kb/projects.{en,te}.md` (`helpKey: projects.register`, `entrepreneurs.pipeline`) |
+| **Not in slice 1** | Documents (upload and milestone gating), funding sources and fund events, visits, tasks and reminders, due diligence, programme targets and dashboard tiles from units, kanban board and map, the wizard steps of CORE_FOUNDATION §11, partner logins and assignment-based access, SERP central view, template editor screen, Data Exchange import of entrepreneurs |

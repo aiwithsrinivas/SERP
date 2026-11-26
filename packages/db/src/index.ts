@@ -73,5 +73,17 @@ export type {
   PlanLineRow,
 } from './ifc';
 // TRUST_LEVELS / TrustLevel are identical in './dashboard' (exported above).
+export {
+  ALL_EVENT_KINDS, ASSIGNMENT_ROLES, ENTERPRISE_SHG_ROLE, ENTERPRISE_UNIT_KIND, EVENT_KINDS, LEG_STATUSES, LINK_OBJECT_TYPES, LINK_ROLES,
+  MILESTONE_STATES, PROJECT_FIELD_KINDS, PROJECT_TABS, REVIEW_STATES, UNIT_KINDS, assignmentRowSchema, eventRowSchema, institutionLinkRole,
+  isEnterpriseTemplate, legRowSchema, linkRowSchema, milestoneRowSchema, pipelineSchema, projOverviewSchema, projectRowSchema,
+  projectTypeSchema, projectsRpc, recordedEventSchema, reviewRowSchema, stageName, stageOptions, stagesOf, templateSchema as projectTemplateSchema, unitKindsOf,
+  unitRowSchema, vocabSchema,
+} from './projects';
+export type {
+  AssignmentRole, AssignmentRow, EventKind, EventRow, LegRow, LinkObjectType, LinkRow, MilestoneRow, MilestoneState, Pipeline, ProjOverview,
+  ProjVocab, ProjectRow, ProjectTab, ProjectType, RecordedEvent, ReviewRow, ReviewState, StageLevel, StageOption, Template, TemplateSector,
+  TemplateStage, UnitKind, UnitRow,
+} from './projects';
 export { historyEventSchema, savedRowSchema } from './agri-common';
 export type { HistoryEvent, SavedRow } from './agri-common';
