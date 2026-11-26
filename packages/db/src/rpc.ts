@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dashboardRpc } from './dashboard';
 
 /**
  * The portal's data contract (ADR-22): the SQL functions in schema `portal` (migration
@@ -66,6 +67,8 @@ export const portalRpc = {
   website_withdraw_figure: { returns: 'scalar', args: ['p_district_code', 'p_id', 'p_reason'], service: false },
   website_save_site_name: { returns: 'scalar', args: ['p_district_code', 'p_name_te'], service: false },
   website_save_setting: { returns: 'scalar', args: ['p_district_code', 'p_key', 'p_value'], service: false },
+  // PD dashboard slice 1 (migration 20261127300100_portal_dashboard_rpc.sql; DATABASE_DESIGN §14.1.1).
+  ...dashboardRpc,
   invitation_preview: { returns: 'rows', args: ['p_token_hash'], service: true },
   accept_invitation: { returns: 'scalar', args: ['p_token_hash', 'p_user_id', 'p_full_name'], service: true },
 } as const;

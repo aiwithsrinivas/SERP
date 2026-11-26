@@ -1,0 +1,39 @@
+{
+  "$comment": "Role default dashboards (config.dashboards + config.dashboard_widgets; ROLE_PERMISSION_MATRIX §5, DATABASE_DESIGN §14.1.1). The district home shows the first active dashboard (lowest priority) whose view_permission the user holds in the district; no role name is ever checked. Which indicator each tile or table shows is configuration here, never app code. Slice 1 has the PD template (district_overview, placement home) and the full strategic-targets board (targets_page, placement page: a section page drawn from configuration, never a home); other roles keep the honest empty state. Insert-if-missing: the Super Admin owns the rows after the first load (Customise comes later, dashboard.role_default.manage).",
+  "dashboards": [
+    {
+      "key": "district_overview",
+      "template": "district_overview",
+      "name_en": "District overview",
+      "name_te": "జిల్లా అవలోకనం",
+      "description_en": "PD default dashboard (ROLE_PERMISSION_MATRIX §5): institution and livelihood indicators, women entrepreneurs, programme target vs achievement, credit linkages and FNHW, each with its trust level and source.",
+      "view_permission": "dashboard.district.view",
+      "priority": 10,
+      "widgets": [
+        { "kind": "kpi", "indicator": "cbo.shg_count", "sub": ["cbo.vo_count", "cbo.member_count"] },
+        { "kind": "kpi", "indicator": "ent.grounded", "of": "ent.identified", "sub": ["ent.credit_sanctioned"] },
+        { "kind": "kpi", "indicator": "credit.linkage_amount", "programme": "fund.bank_linkage", "sub": ["credit.recovery_pct"] },
+        { "kind": "kpi", "indicator": "credit.linkage_amount", "programme": "fund.stree_nidhi", "sub": ["credit.recovery_pct"] },
+        { "kind": "kpi", "indicator": "fnhw.total_registered", "sub": ["fnhw.kitchen_garden"] },
+        { "kind": "targets_board", "indicator": "targets.strategic", "settings": { "programme_categories": ["strategic_target.farm", "strategic_target.nonfarm"], "limit": 8 } },
+        { "kind": "livelihood_sectors", "indicator": "liv.members" },
+        { "kind": "entrepreneur_split", "indicator": "ent.identified", "sub": ["ent.farm_identified", "ent.farm_grounded", "ent.nonfarm_identified", "ent.nonfarm_grounded", "ent.new", "ent.existing"], "settings": { "sector_indicator": "ent.sector_count" } },
+        { "kind": "credit_linkages", "indicator": "credit.linkage_amount", "sub": ["credit.recovery_pct"], "settings": { "programme_category": "credit.fund_source" } },
+        { "kind": "fnhw", "indicator": "fnhw.total_registered", "sub": ["fnhw.food_basket", "fnhw.nutri_enterprise", "fnhw.cold_pressed_oil", "fnhw.kitchen_garden", "fnhw.bio_resource_centre", "fnhw.circular_economy_unit"] }
+      ]
+    },
+    {
+      "key": "strategic_targets",
+      "template": "targets_page",
+      "name_en": "Strategic targets",
+      "name_te": "వ్యూహాత్మక లక్ష్యాలు",
+      "description_en": "The full strategic-targets board (PORTAL_SCREEN_INVENTORY #12): farm and non-farm programmes, identified vs achieved, sortable.",
+      "view_permission": "proj.aggregate.read",
+      "placement": "page",
+      "priority": 10,
+      "widgets": [
+        { "kind": "targets_board", "indicator": "targets.strategic", "settings": { "programme_categories": ["strategic_target.farm", "strategic_target.nonfarm"] } }
+      ]
+    }
+  ]
+}

@@ -15,17 +15,28 @@ export interface DemoUser {
 }
 
 const OVERRIDES = join(dataDir, 'password-overrides.json');
+const TOTP_OVERRIDES = join(dataDir, 'totp-overrides.json');
 
-/** Demo users of this e2e database, with passwords changed by earlier tests (e.g. the reset test) applied. */
+/**
+ * Demo users of this e2e database, with passwords changed by earlier tests (e.g. the reset test) and two-step
+ * verification turned on by earlier tests (e.g. pd2 in auth.spec) applied, so later specs can still sign them in.
+ */
 export function users(): Record<string, DemoUser> {
   const file = JSON.parse(readFileSync(join(dataDir, 'demo-credentials.json'), 'utf8')) as { users: DemoUser[] };
   const changed = existsSync(OVERRIDES) ? (JSON.parse(readFileSync(OVERRIDES, 'utf8')) as Record<string, string>) : {};
-  return Object.fromEntries(file.users.map((u) => [u.key, { ...u, password: changed[u.key] ?? u.password }]));
+  const totp = existsSync(TOTP_OVERRIDES) ? (JSON.parse(readFileSync(TOTP_OVERRIDES, 'utf8')) as Record<string, string>) : {};
+  return Object.fromEntries(file.users.map((u) => [u.key, { ...u, password: changed[u.key] ?? u.password, totpSecret: totp[u.key] ?? u.totpSecret }]));
 }
 
 export function rememberPassword(key: string, password: string): void {
   const changed = existsSync(OVERRIDES) ? (JSON.parse(readFileSync(OVERRIDES, 'utf8')) as Record<string, string>) : {};
   writeFileSync(OVERRIDES, JSON.stringify({ ...changed, [key]: password }));
+}
+
+/** Records a TOTP secret a test enrolled for a demo user (users() then answers the challenge for that user). */
+export function rememberTotp(key: string, secret: string): void {
+  const known = existsSync(TOTP_OVERRIDES) ? (JSON.parse(readFileSync(TOTP_OVERRIDES, 'utf8')) as Record<string, string>) : {};
+  writeFileSync(TOTP_OVERRIDES, JSON.stringify({ ...known, [key]: secret }));
 }
 
 export function outbox(): { to: string; kind: string; link: string }[] {
@@ -42,7 +53,7 @@ export async function english(context: BrowserContext): Promise<void> {
 /**
  * A TOTP code (generated in the test, RFC 6238) for a time step the server has not seen for this secret yet:
  * the server accepts steps now-1..now+1 and refuses replays, so successive sign-ins use increasing steps and
- * wait only when all three are used.
+ * wait only when both the current and the next step are used.
  */
 const STEPS = join(dataDir, 'totp-steps.json');
 export async function freshCode(secret: string): Promise<string> {
@@ -50,8 +61,10 @@ export async function freshCode(secret: string): Promise<string> {
   for (;;) {
     const now = Math.floor(Date.now() / 30_000);
     const last = used[secret] ?? -Infinity;
-    const step = [now - 1, now, now + 1].find((s) => s > last);
-    if (step !== undefined && step >= now - 1) {
+    // Not now-1: on a slow machine it can expire between generating the code and the server checking it (the
+    // sign-in then waits on /mfa until the test times out). The current or next step is always still valid.
+    const step = [now, now + 1].find((s) => s > last);
+    if (step !== undefined) {
       used[secret] = step;
       writeFileSync(STEPS, JSON.stringify(used));
       const totp = new OTPAuth.TOTP({ algorithm: 'SHA1', digits: 6, period: 30, secret: OTPAuth.Secret.fromBase32(secret) });

@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./website": "./src/website.ts",
+    "./dashboard": "./src/dashboard.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

@@ -11,7 +11,9 @@ insert into core.modules (key, name_en, kind, is_core, depends_on, version) valu
   ('audit', 'Audit', 'platform', true, array['core']::text[], '0.1.0'),
   ('platform-control', 'Platform control', 'platform', true, array['core', 'identity']::text[], '0.1.0'),
   ('content', 'Public website content', 'public', false, array['core', 'geography', 'identity']::text[], '0.1.0'),
-  ('analytics', 'Published figures', 'platform', false, array['core', 'geography']::text[], '0.1.0')
+  ('analytics', 'Published figures', 'platform', false, array['core', 'geography']::text[], '0.1.0'),
+  ('dashboard', 'Dashboards', 'platform', false, array['core', 'identity']::text[], '0.1.0'),
+  ('programmes', 'Programmes and aggregate figures', 'domain', false, array['core', 'geography', 'identity']::text[], '0.1.0')
 on conflict (key) do update
   set name_en = excluded.name_en, kind = excluded.kind, is_core = excluded.is_core,
       depends_on = excluded.depends_on, version = excluded.version
@@ -45,7 +47,11 @@ insert into iam.permissions (code, module_key, action, description) values
   ('content.page.approve', 'content', 'approve', 'Approve public-site content for publication (OPEN_DECISIONS #15: the PD approves).'),
   ('content.publish', 'content', 'publish', 'Publish approved public-site content, edit published content, or withdraw it (OPEN_DECISIONS #15: the District Admin publishes).'),
   ('analytics.figure.read', 'analytics', 'read', 'See published figures of the district in the portal, including withdrawn ones.'),
-  ('analytics.figure.publish', 'analytics', 'publish', 'Publish a verified and approved figure as an immutable snapshot for the public site, or withdraw one with a reason.')
+  ('analytics.figure.publish', 'analytics', 'publish', 'Publish a verified and approved figure as an immutable snapshot for the public site, or withdraw one with a reason.'),
+  ('dashboard.district.view', 'dashboard', 'read', 'Get the District overview dashboard (PD template, ROLE_PERMISSION_MATRIX §5) as the district home. Which dashboard a user gets is chosen by this permission, never by role name.'),
+  ('proj.aggregate.read', 'programmes', 'read', 'See aggregate figures (reference, reported and verified) of the district and the state reference figures, with their source and trust level.'),
+  ('proj.aggregate.create', 'programmes', 'create', 'Record a reported aggregate figure for the district, with its source (never pre-filled).'),
+  ('proj.aggregate.verify', 'programmes', 'verify', 'Verify a reported aggregate figure (reported -> verified). Not your own figure (separation of duties).')
 on conflict (code) do update
   set module_key = excluded.module_key, action = excluded.action, description = excluded.description
   where (iam.permissions.module_key, iam.permissions.action, iam.permissions.description)
@@ -95,6 +101,10 @@ select r.id, v.permission_code
     ('state_admin', 'content.publish'),
     ('state_admin', 'analytics.figure.read'),
     ('state_admin', 'analytics.figure.publish'),
+    ('state_admin', 'dashboard.district.view'),
+    ('state_admin', 'proj.aggregate.read'),
+    ('state_admin', 'proj.aggregate.create'),
+    ('state_admin', 'proj.aggregate.verify'),
     ('project_director', 'core.district.read'),
     ('project_director', 'geo.unit.read'),
     ('project_director', 'iam.user.read'),
@@ -103,6 +113,9 @@ select r.id, v.permission_code
     ('project_director', 'content.page.read'),
     ('project_director', 'content.page.approve'),
     ('project_director', 'analytics.figure.read'),
+    ('project_director', 'dashboard.district.view'),
+    ('project_director', 'proj.aggregate.read'),
+    ('project_director', 'proj.aggregate.verify'),
     ('district_admin', 'core.district.read'),
     ('district_admin', 'core.district.update'),
     ('district_admin', 'core.module.enable'),
@@ -122,6 +135,8 @@ select r.id, v.permission_code
     ('district_admin', 'content.publish'),
     ('district_admin', 'analytics.figure.read'),
     ('district_admin', 'analytics.figure.publish'),
+    ('district_admin', 'proj.aggregate.read'),
+    ('district_admin', 'proj.aggregate.create'),
     ('dpm', 'core.district.read'),
     ('dpm', 'geo.unit.read'),
     ('dpm', 'iam.user.read'),
@@ -130,12 +145,18 @@ select r.id, v.permission_code
     ('dpm', 'content.page.create'),
     ('dpm', 'content.page.update'),
     ('dpm', 'analytics.figure.read'),
+    ('dpm', 'proj.aggregate.read'),
+    ('dpm', 'proj.aggregate.create'),
+    ('dpm', 'proj.aggregate.verify'),
     ('module_admin', 'core.district.read'),
     ('module_admin', 'geo.unit.read'),
     ('module_admin', 'content.page.read'),
     ('module_admin', 'content.page.create'),
     ('module_admin', 'content.page.update'),
     ('module_admin', 'analytics.figure.read'),
+    ('module_admin', 'proj.aggregate.read'),
+    ('module_admin', 'proj.aggregate.create'),
+    ('module_admin', 'proj.aggregate.verify'),
     ('apm', 'core.district.read'),
     ('apm', 'geo.unit.read'),
     ('apm', 'iam.user.read'),
@@ -143,11 +164,13 @@ select r.id, v.permission_code
     ('apm', 'content.page.read'),
     ('apm', 'content.page.create'),
     ('apm', 'analytics.figure.read'),
+    ('apm', 'proj.aggregate.read'),
     ('district_coordinator', 'core.district.read'),
     ('district_coordinator', 'geo.unit.read'),
     ('district_coordinator', 'content.page.read'),
     ('district_coordinator', 'content.page.create'),
     ('district_coordinator', 'analytics.figure.read'),
+    ('district_coordinator', 'proj.aggregate.read'),
     ('content_editor', 'core.district.read'),
     ('content_editor', 'geo.unit.read'),
     ('content_editor', 'content.page.read'),
@@ -198,8 +221,8 @@ begin
   then
     raise exception 'seed: platform settings incomplete';
   end if;
-  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics']::text[])) <> 7
-     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish']::text[])) <> 27
+  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics', 'dashboard', 'programmes']::text[])) <> 9
+     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'dashboard.district.view', 'proj.aggregate.read', 'proj.aggregate.create', 'proj.aggregate.verify']::text[])) <> 31
      or (select count(*) from iam.roles where district_id is null and key = any (array['platform_super_admin', 'state_admin', 'project_director', 'district_admin', 'dpm', 'module_admin', 'apm', 'district_coordinator', 'content_editor', 'ifc_anchor', 'crp', 'partner_user', 'viewer']::text[])) <> 13
   then
     raise exception 'seed: platform catalogue incomplete';

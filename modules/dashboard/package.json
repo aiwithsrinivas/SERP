@@ -1,0 +1,19 @@
+{
+  "name": "@serp/module-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Module manifest (ARCHITECTURE §5.2) for the dashboard module: role default dashboards chosen by permission (config.dashboards).",
+  "exports": {
+    ".": "./manifest.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@serp/module-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@serp/config": "workspace:*"
+  }
+}

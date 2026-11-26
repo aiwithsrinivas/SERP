@@ -21,7 +21,7 @@ describe('installed module manifests', () => {
     expect(declaredPermissions(manifests).filter((c) => !known.has(c))).toEqual([]);
   });
   it('use module keys registered in core.modules', () => {
-    expect(manifests.map((m) => m.key).sort()).toEqual(['content', 'core', 'geography', 'identity']);
+    expect(manifests.map((m) => m.key).sort()).toEqual(['content', 'core', 'dashboard', 'geography', 'identity', 'programmes']);
   });
   it('have a te and en label for every nav item and group', () => {
     const all = buildNav(manifests, new Set(declaredPermissions(manifests)));
@@ -37,12 +37,12 @@ describe('installed module manifests', () => {
 });
 
 describe('navigation per permission set (role templates as data)', () => {
-  it('District Admin: dashboard, public website, geography, staff and invite', () => {
-    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'content.website', 'geography.units', 'identity.staff', 'identity.invite']);
+  it('District Admin: dashboard, strategic targets, public website, aggregate figures, geography, staff and invite', () => {
+    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'programmes.targets', 'content.website', 'programmes.figures', 'geography.units', 'identity.staff', 'identity.invite']);
   });
   it('PD and DPM: no invite item', () => {
-    expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'content.website', 'geography.units', 'identity.staff']);
-    expect(ids(bundle('dpm'))).toEqual(['core.dashboard', 'content.website', 'geography.units', 'identity.staff']);
+    expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'programmes.targets', 'content.website', 'programmes.figures', 'geography.units', 'identity.staff']);
+    expect(ids(bundle('dpm'))).toEqual(['core.dashboard', 'programmes.targets', 'content.website', 'programmes.figures', 'geography.units', 'identity.staff']);
   });
   it('CRP: dashboard, public website (own area) and geography', () => {
     expect(ids(bundle('crp'))).toEqual(['core.dashboard', 'content.website', 'geography.units']);
@@ -51,6 +51,14 @@ describe('navigation per permission set (role templates as data)', () => {
     expect(ids(bundle('viewer'))).not.toContain('content.website');
     expect(ids(bundle('partner_user'))).not.toContain('content.website');
     expect(permissionOf('content.website')).toBe('content.page.read');
+  });
+  it('strategic targets and aggregate figures need proj.aggregate.read: CRPs, IFC Anchors, viewers and partners do not get them', () => {
+    for (const role of ['crp', 'ifc_anchor', 'viewer', 'partner_user', 'content_editor']) {
+      expect(ids(bundle(role)), role).not.toContain('programmes.figures');
+      expect(ids(bundle(role)), role).not.toContain('programmes.targets');
+    }
+    expect(permissionOf('programmes.figures')).toBe('proj.aggregate.read');
+    expect(ids(bundle('apm'))).toContain('programmes.figures');
   });
   it('partner user: nothing (no foundation permission)', () => {
     expect(ids(bundle('partner_user'))).toEqual([]);

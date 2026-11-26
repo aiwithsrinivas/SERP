@@ -53,12 +53,18 @@ importers:
       '@serp/module-core':
         specifier: workspace:*
         version: link:../../modules/core
+      '@serp/module-dashboard':
+        specifier: workspace:*
+        version: link:../../modules/dashboard
       '@serp/module-geography':
         specifier: workspace:*
         version: link:../../modules/geography
       '@serp/module-identity':
         specifier: workspace:*
         version: link:../../modules/identity
+      '@serp/module-programmes':
+        specifier: workspace:*
+        version: link:../../modules/programmes
       '@serp/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
@@ -193,6 +199,16 @@ importers:
         specifier: workspace:*
         version: link:../../packages/config
 
+  modules/dashboard:
+    dependencies:
+      '@serp/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@serp/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+
   modules/geography:
     dependencies:
       '@serp/module-sdk':
@@ -204,6 +220,16 @@ importers:
         version: link:../../packages/config
 
   modules/identity:
+    dependencies:
+      '@serp/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@serp/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+
+  modules/programmes:
     dependencies:
       '@serp/module-sdk':
         specifier: workspace:*

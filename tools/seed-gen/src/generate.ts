@@ -1,4 +1,5 @@
 import type { SeedInputs } from './inputs.ts';
+import { programmesSeed } from './programmes.ts';
 import { chunk, sqlJsonb, sqlLiteral, sqlRow, sqlString, sqlTextArray } from './sql.ts';
 
 /**
@@ -276,5 +277,9 @@ export function generateSeeds(inputs: SeedInputs): SeedFile[] {
     { name: '00_platform_catalogue.sql', content: catalogueSeed(inputs) },
     { name: '10_core_districts.sql', content: districtsSeed(inputs) },
     { name: '20_geo_lgd_units.sql', content: geographySeed(inputs) },
+    {
+      name: '30_programmes_reference.sql',
+      content: programmesSeed(inputs.programmes, new Set(inputs.permissions.map((p) => p.code)), new Set(inputs.lgd.districts.map((d) => d.district_code))),
+    },
   ];
 }

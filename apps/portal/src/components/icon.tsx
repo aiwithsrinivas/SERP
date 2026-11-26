@@ -20,6 +20,8 @@ const PATHS: Record<Name, string> = {
   logout: 'M15 4h4v16h-4M10 17l5-5-5-5m5 5H3',
   swap: 'M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3',
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
+  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-4a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0-4a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+  chart: 'M4 20V10m6 10V4m6 16v-7m4 7H2',
   arrow: 'M5 12h14m-6-6 6 6-6 6',
   plus: 'M12 5v14M5 12h14',
   external: 'M14 4h6v6m0-6L10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',

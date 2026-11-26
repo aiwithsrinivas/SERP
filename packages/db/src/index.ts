@@ -28,3 +28,12 @@ export type {
   ContentStatus, FigureItem, HistoryRow, OfficeItem, OfficeKind, PageItem, PersonItem, PersonKind, PostItem, QueueRow, SavedItem,
   SiteSectionKey, WebsiteItemType, WebsiteOverview, WebsitePageKind, WebsitePostKind, WorkflowAction,
 } from './website';
+export {
+  FIGURE_SCOPES, INDICATOR_UNITS, QUALITY_FLAGS, SECTOR_CODES, TARGET_SORTS, TRUST_LEVELS, WIDGET_KINDS, dashboardHomeSchema, dashboardPageSchema, dashboardRpc,
+  dashboardValueSchema, figureKey, aggregateRowSchema, indexValues, indicatorSchema, lowestTrust, mainNumber, programmeSchema,
+  progressPct, settingList, settingNumber, sortTargets, summarise, targetRows, targetState, widgetSchema,
+} from './dashboard';
+export type {
+  BoardSummary, DashboardHome, DashboardPage, DashboardValue, FigureIndex, AggregateRow, FigureScope, Indicator, IndicatorUnit, Programme,
+  QualityFlag, TargetRow, TargetSort, TargetState, TrustLevel, Widget, WidgetKind,
+} from './dashboard';

@@ -1,0 +1,251 @@
+{
+  "$comment": "SERP reference figures (proj.aggregate_reports, trust_level = reference) transcribed from docs/REFERENCE_DATA_SERP.md §1-8 (captured 24-Nov-2026 from serp.ap.gov.in screenshots in screemshots/). ONLY the State and Parvathipuram Manyam columns are loaded. The unidentified 'Dist-X' column is deliberately not loaded (OPEN_DECISIONS #17). The Vizianagaram row of the FNHW district table (§8) is not loaded either: Vizianagaram shows 'awaiting DRDA data' until its DRDA enters or imports its own figures (OPEN_DECISIONS #81). A value is a number, a [target_or_identified, achieved_or_grounded] pair, or an object with value/pair plus a quality flag and note. '—' on the SERP page = no row. Where SERP sources disagree, both rows are kept and flagged sources_disagree (REFERENCE_DATA_SERP §10). Districts are identified by LGD code (scopes), never by a name in code. Source attribution: §1-7 SERP dashboard; §1 static text, the Unnathi recovery claim and the FNHW district table (§8) SERP public website (as labelled in the approved prototype).",
+  "captured_on": "2026-11-24",
+  "scopes": { "state": null, "manyam": "743" },
+  "captures": {
+    "pd_dashboard": {
+      "source_system": "serp_pd_dashboard",
+      "period_label": "Cumulative, as shown on 24-Nov-2026",
+      "note_en": "SERP dashboard (serp.ap.gov.in), screenshot captured 24-Nov-2026, not verified by the district",
+      "note_te": "సెర్ప్ డాష్‌బోర్డ్ (serp.ap.gov.in), 24-11-2026న తీసిన స్క్రీన్‌షాట్, జిల్లా ధృవీకరించలేదు"
+    },
+    "public_site": {
+      "source_system": "serp_public_site",
+      "period_label": "As shown on 24-Nov-2026",
+      "note_en": "SERP public website (serp.ap.gov.in), as shown on 24-Nov-2026, not verified by the district",
+      "note_te": "సెర్ప్ పబ్లిక్ వెబ్‌సైట్ (serp.ap.gov.in), 24-11-2026న చూపినది, జిల్లా ధృవీకరించలేదు"
+    }
+  },
+  "sections": [
+    {
+      "ref": "§1", "capture": "pd_dashboard", "title_en": "Institution building (CBOs)", "title_te": "సంస్థల నిర్మాణం (సీబీఓలు)",
+      "rows": [
+        { "indicator": "cbo.vo_count", "state": { "value": 28316, "flag": "sources_disagree", "note_en": "The SERP public website shows 28,122 Village Organisations for the state on the same date." }, "manyam": 630 },
+        { "indicator": "cbo.shg_count", "state": { "value": 829254, "flag": "sources_disagree", "note_en": "The SERP public website shows 8,29,258 SHGs for the state on the same date." }, "manyam": 19973 },
+        { "indicator": "cbo.member_count", "state": { "value": 8463406, "flag": "sources_disagree", "note_en": "The SERP public website shows 84,64,090 members for the state on the same date." }, "manyam": 223468 },
+        { "indicator": "cbo.voa_count", "state": 28020, "manyam": 618 },
+        { "indicator": "cbo.crp_count", "state": 36560, "manyam": 824 },
+        { "indicator": "cbo.enaari_count", "state": 81473, "manyam": 1950 },
+        { "indicator": "cbo.shg_meetings_month", "state": 758621, "manyam": 18646 },
+        { "indicator": "cbo.frs_registration_pct", "state": 83.27, "manyam": 87.71 },
+        { "indicator": "cbo.geofencing_pct", "state": 99.88, "manyam": 99.65 }
+      ]
+    },
+    {
+      "ref": "§1", "capture": "public_site", "title_en": "Institution building (public website text)", "title_te": "సంస్థల నిర్మాణం (పబ్లిక్ వెబ్‌సైట్ పాఠ్యం)",
+      "rows": [
+        { "indicator": "cbo.member_count", "state": { "value": 8464090, "flag": "sources_disagree", "note_en": "The SERP dashboard shows 84,63,406 members for the state on the same date." } },
+        { "indicator": "cbo.shg_count", "state": { "value": 829258, "flag": "sources_disagree", "note_en": "The SERP dashboard shows 8,29,254 SHGs for the state on the same date." } },
+        { "indicator": "cbo.vo_count", "state": { "value": 28122, "flag": "sources_disagree", "note_en": "The SERP dashboard shows 28,316 Village Organisations for the state on the same date." } },
+        { "indicator": "cbo.ms_count", "state": 660 },
+        { "indicator": "cbo.zs_count", "state": 28 },
+        { "indicator": "cbo.clf_count", "state": 2780 }
+      ]
+    },
+    {
+      "ref": "§2", "capture": "pd_dashboard", "title_en": "Women entrepreneurs", "title_te": "మహిళా వ్యవస్థాపకులు",
+      "rows": [
+        { "indicator": "ent.identified", "state": 509448, "manyam": 9110 },
+        { "indicator": "ent.farm_identified", "state": 240241, "manyam": 3956 },
+        { "indicator": "ent.nonfarm_identified", "state": 269207, "manyam": 5154 },
+        { "indicator": "ent.credit_sanctioned", "manyam": 5721 },
+        { "indicator": "ent.grounded", "state": 168067, "manyam": 3241 },
+        { "indicator": "ent.farm_grounded", "state": 79415, "manyam": 1247 },
+        { "indicator": "ent.nonfarm_grounded", "state": 88652, "manyam": 1994 },
+        { "indicator": "ent.new", "state": 360908, "manyam": 6792 },
+        { "indicator": "ent.existing", "state": 148540, "manyam": 2318 }
+      ]
+    },
+    {
+      "ref": "§2", "capture": "pd_dashboard", "title_en": "Women entrepreneurs by sector", "title_te": "రంగాల వారీగా మహిళా వ్యవస్థాపకులు", "indicator": "ent.sector_count",
+      "rows": [
+        { "sector": "agriculture", "manyam": 1638 },
+        { "sector": "apiculture", "manyam": 3 },
+        { "sector": "fisheries", "manyam": 117 },
+        { "sector": "horticulture", "manyam": 35 },
+        { "sector": "livestock", "manyam": 2291 },
+        { "sector": "sericulture", "manyam": 3 },
+        { "sector": "manufacturing", "manyam": 390 },
+        { "sector": "services", "manyam": 2390 },
+        { "sector": "trading", "manyam": 2498 }
+      ]
+    },
+    {
+      "ref": "§3", "capture": "pd_dashboard", "title_en": "Livelihood activities (members)", "title_te": "జీవనోపాధి కార్యకలాపాలు (సభ్యులు)", "indicator": "liv.members",
+      "rows": [
+        { "sector": "agriculture", "state": [1580405, 697444], "manyam": [39969, 21229] },
+        { "sector": "sericulture", "state": [3497, 1466], "manyam": [12, 1] },
+        { "sector": "fisheries", "state": [58401, 28448], "manyam": [322, 190] },
+        { "sector": "horticulture", "state": [35434, 15363], "manyam": [1226, 556] },
+        { "sector": "livestock", "state": [611853, 276394], "manyam": [6565, 3182] },
+        { "sector": "manufacturing", "state": [43790, 18225], "manyam": [898, 507] },
+        { "sector": "services", "state": [499492, 219827], "manyam": [5549, 2971] },
+        { "sector": "trading", "state": [391321, 170361], "manyam": [4638, 2295] }
+      ]
+    },
+    {
+      "ref": "§4", "capture": "pd_dashboard", "title_en": "Farm strategic targets", "title_te": "వ్యవసాయ వ్యూహాత్మక లక్ష్యాలు", "indicator": "targets.strategic",
+      "rows": [
+        { "programme": "farm.crps_as_eps", "state": [267, 33], "manyam": [0, 0] },
+        { "programme": "farm.crps_as_eps_farm", "state": [27455, 134], "manyam": [4, 0] },
+        { "programme": "farm.mksp_ifcs", "state": [89, 4], "manyam": [0, 0] },
+        { "programme": "farm.mini_rice_mills", "state": [50, 19], "manyam": [3, 3] },
+        { "programme": "farm.mini_dairy_units", "state": [6620, 1707], "manyam": [210, 68] },
+        { "programme": "farm.sheep_goat_units", "state": [13240, 2320], "manyam": [328, 128] },
+        { "programme": "farm.ramlamb_units", "state": [3310, 489], "manyam": [58, 23] },
+        { "programme": "farm.processing_units", "state": [102, 27], "manyam": [5, 3] },
+        { "programme": "farm.agri_model", "state": [89, 38], "manyam": [5, 2] },
+        { "programme": "farm.raithu_angadi", "state": [28, 9], "manyam": [2, 2] },
+        { "programme": "farm.brc_input_shops", "state": [89, 31], "manyam": [5, 4] },
+        { "programme": "farm.fishery_cas", "state": [4075, 247], "manyam": [33, 14] },
+        { "programme": "farm.other_fishery", "state": [3883, 643], "manyam": [9, 2] },
+        { "programme": "farm.millet_carts", "state": [500, 51], "manyam": [7, 2] },
+        { "programme": "farm.moringa_processing_1", "state": [11, 3], "manyam": [2, 1] },
+        { "programme": "farm.new_moringa_processing_1", "state": [11, 0], "manyam": [0, 0] },
+        { "programme": "farm.bamboo_processing", "state": [5, 1], "manyam": [0, 0] },
+        { "programme": "farm.bamboo_intervention_1", "state": [35000, 514], "manyam": [207, 23] },
+        { "programme": "farm.vegetable_nurseries", "state": [84, 34], "manyam": [5, 3] },
+        { "programme": "farm.shadenets", "state": [520, 23], "manyam": [9, 3] },
+        { "programme": "farm.a3_vanam", "state": [268, 67], "manyam": [9, 5] },
+        { "programme": "farm.backyard_poultry", "state": [65000, 3650], "manyam": [919, 275] },
+        { "programme": "farm.bamboo_intervention_2", "state": [26, 3], "manyam": [0, 0] },
+        { "programme": "farm.dairy_units", "state": [218228, 25436], "manyam": [1515, 546] },
+        { "programme": "farm.exotic_vegetables", "state": [1300, 43], "manyam": [14, 6] },
+        { "programme": "farm.fishery_seaweed", "state": [1250, 69], "manyam": [0, 0] },
+        { "programme": "farm.fodder_plots", "state": [12998, 642], "manyam": [100, 29] },
+        { "programme": "farm.mksp_ifcs_hh", "state": [26400, 138], "manyam": [0, 0] },
+        { "programme": "farm.moringa_processing_2", "state": [970, 3], "manyam": [0, 0] },
+        { "programme": "farm.mother_poultry_1", "state": [98, 14], "manyam": [2, 1] },
+        { "programme": "farm.mother_poultry_2", "state": [24500, 55], "manyam": [1, 1] },
+        { "programme": "farm.natural_farming", "state": [641256, 4124], "manyam": [736, 317] },
+        { "programme": "farm.new_moringa_processing_2", "state": [330, 1], "manyam": [1, 0] },
+        { "programme": "farm.pashu_aushadi_kendra", "state": [71, 2], "manyam": [0, 0] }
+      ]
+    },
+    {
+      "ref": "§5", "capture": "pd_dashboard", "title_en": "Non-farm strategic targets", "title_te": "వ్యవసాయేతర వ్యూహాత్మక లక్ష్యాలు", "indicator": "targets.strategic",
+      "rows": [
+        { "programme": "nonfarm.agey", "state": [80, 14], "manyam": [4, 0] },
+        { "programme": "nonfarm.artisan_cluster", "state": [1710, 31], "manyam": [0, 0] },
+        { "programme": "nonfarm.chai_rasta", "state": [140, 7], "manyam": [1, 1] },
+        { "programme": "nonfarm.circular_economy", "state": [5000, 961], "manyam": [35, 5] },
+        { "programme": "nonfarm.ezimart", "state": [6500, 599], "manyam": [78, 49] },
+        { "programme": "nonfarm.gatos_cafe", "state": [140, 10], "manyam": [0, 0] },
+        { "programme": "nonfarm.med", "state": [1000, 259], "manyam": [13, 5] },
+        { "programme": "nonfarm.native_araku_coffee", "state": [140, 8], "manyam": [1, 0] },
+        { "programme": "nonfarm.osf", "state": [2400, 931], "manyam": [0, 0] },
+        { "programme": "nonfarm.pmegp", "state": [2650, 474], "manyam": [47, 14] },
+        { "programme": "nonfarm.pmfme_hoe", "state": [9934, 578], "manyam": [41, 17] },
+        { "programme": "nonfarm.pmfme_seed_capital", "state": [2600, 325], "manyam": [34, 9] },
+        { "programme": "nonfarm.recycle_seed_capital", "state": [7745, 169], "manyam": [61, 21] },
+        { "programme": "nonfarm.sectoral_cluster", "state": [3430, 65], "manyam": [60, 32] },
+        { "programme": "nonfarm.svep", "state": [4543, 426], "manyam": [0, 0] },
+        { "programme": "nonfarm.thick_shake_factory", "state": [560, 38], "manyam": [6, 2] },
+        { "programme": "nonfarm.trupthi_canteen", "state": [140, 7], "manyam": [1, 0] }
+      ]
+    },
+    {
+      "ref": "§6", "capture": "pd_dashboard", "title_en": "Credit linkages (₹ crore)", "title_te": "రుణ అనుసంధానాలు (₹ కోట్లు)", "indicator": "credit.linkage_amount",
+      "rows": [
+        { "programme": "fund.bank_linkage", "state": [35830, 21862], "manyam": [483, 294] },
+        { "programme": "fund.stree_nidhi", "state": [11702, 5679], "manyam": [180, 81] },
+        { "programme": "fund.unnathi", "state": [309, 201], "manyam": [6, 3] },
+        { "programme": "fund.cif", "state": [654, 794] },
+        { "programme": "fund.pmfme", "state": [0, 0] }
+      ]
+    },
+    {
+      "ref": "§6", "capture": "pd_dashboard", "title_en": "Credit linkage recovery", "title_te": "రుణ అనుసంధాన వసూలు", "indicator": "credit.recovery_pct",
+      "rows": [
+        { "programme": "fund.bank_linkage", "state": 61.01, "manyam": 60.87 },
+        { "programme": "fund.stree_nidhi", "state": 69.20, "manyam": 70.01 },
+        { "programme": "fund.unnathi", "state": { "value": 13.88, "flag": "sources_disagree", "note_en": "SERP's Unnathi page claims 95% recovery; it may be a different metric (REFERENCE_DATA_SERP §10.3)." } },
+        { "programme": "fund.cif", "state": 5.97 },
+        { "programme": "fund.pmfme", "state": 0 }
+      ]
+    },
+    {
+      "ref": "§10.3", "capture": "public_site", "title_en": "Unnathi page", "title_te": "ఉన్నతి పేజీ", "indicator": "credit.recovery_pct",
+      "rows": [
+        { "programme": "fund.unnathi", "state": { "value": 95, "flag": "sources_disagree", "note_en": "The SERP credit-linkage card shows 13.88% Unnathi recovery for the state; the two may be different metrics (REFERENCE_DATA_SERP §10.3)." } }
+      ]
+    },
+    {
+      "ref": "§7", "capture": "pd_dashboard", "title_en": "MCP analysis, state view (₹ crore)", "title_te": "ఎంసీపీ విశ్లేషణ, రాష్ట్ర దృశ్యం (₹ కోట్లు)",
+      "rows": [
+        { "indicator": "credit.fund_allocated", "state": 68347.20 },
+        { "indicator": "credit.fund_allocated_members", "state": 8330110 },
+        { "indicator": "credit.mcp_generated_total", "state": { "value": 50548.71, "flag": "needs_reconciliation", "note_en": "The 13 fund-source rows on the same page add up to 50,584.99." } },
+        { "indicator": "credit.mcp_generated_members", "state": 6416953 },
+        { "indicator": "credit.sanctioned_total", "state": { "value": 24871.68, "flag": "needs_reconciliation", "note_en": "Bank Linkage alone shows 24,901.49 sanctioned on the same page, more than this total (REFERENCE_DATA_SERP §7)." } },
+        { "indicator": "credit.sanctioned_members", "state": 1544122 }
+      ]
+    },
+    {
+      "ref": "§7", "capture": "pd_dashboard", "title_en": "MCP analysis by fund source: generated", "title_te": "నిధి వనరుల వారీ ఎంసీపీ: రూపొందినవి", "indicator": "credit.mcp_generated",
+      "rows": [
+        { "programme": "fund.bank_linkage", "state": 35712.93 },
+        { "programme": "fund.stree_nidhi", "state": 9245.82 },
+        { "programme": "fund.internal_lending", "state": 1992.97 },
+        { "programme": "fund.unnathi", "state": 1645.60 },
+        { "programme": "fund.cif", "state": 1614.79 },
+        { "programme": "fund.pmegp", "state": 182.90 },
+        { "programme": "fund.pmfme", "state": 60.05 },
+        { "programme": "fund.mudra", "state": 49.42 },
+        { "programme": "fund.shg_internal_lending", "state": 34.78 },
+        { "programme": "fund.lakhpati_didi", "state": 27.28 },
+        { "programme": "fund.cef", "state": 7.35 },
+        { "programme": "fund.svep", "state": 6.09 },
+        { "programme": "fund.osf", "state": 5.01 }
+      ]
+    },
+    {
+      "ref": "§7", "capture": "pd_dashboard", "title_en": "MCP analysis by fund source: sanctioned", "title_te": "నిధి వనరుల వారీ ఎంసీపీ: మంజూరైనవి", "indicator": "credit.mcp_sanctioned",
+      "rows": [
+        { "programme": "fund.bank_linkage", "state": { "value": 24901.49, "flag": "needs_reconciliation", "note_en": "More than the total sanctioned shown on the same page (24,871.68) (REFERENCE_DATA_SERP §7)." } },
+        { "programme": "fund.stree_nidhi", "state": 3697.33 },
+        { "programme": "fund.internal_lending", "state": 0 },
+        { "programme": "fund.unnathi", "state": 158.87 },
+        { "programme": "fund.cif", "state": 103.43 },
+        { "programme": "fund.pmegp", "state": 0 },
+        { "programme": "fund.pmfme", "state": 0 },
+        { "programme": "fund.mudra", "state": 0 },
+        { "programme": "fund.shg_internal_lending", "state": 0 },
+        { "programme": "fund.lakhpati_didi", "state": 0 },
+        { "programme": "fund.cef", "state": 0 },
+        { "programme": "fund.svep", "state": 0 },
+        { "programme": "fund.osf", "state": 0 }
+      ]
+    },
+    {
+      "ref": "§7", "capture": "pd_dashboard", "title_en": "MCP analysis by fund source: grounded", "title_te": "నిధి వనరుల వారీ ఎంసీపీ: అమలైనవి", "indicator": "credit.mcp_grounded",
+      "rows": [
+        { "programme": "fund.bank_linkage", "state": 18776.49 },
+        { "programme": "fund.stree_nidhi", "state": 2237.96 },
+        { "programme": "fund.internal_lending", "state": 0 },
+        { "programme": "fund.unnathi", "state": 130.56 },
+        { "programme": "fund.cif", "state": 72.63 },
+        { "programme": "fund.pmegp", "state": 0 },
+        { "programme": "fund.pmfme", "state": 0 },
+        { "programme": "fund.mudra", "state": 0 },
+        { "programme": "fund.shg_internal_lending", "state": 0 },
+        { "programme": "fund.lakhpati_didi", "state": 0 },
+        { "programme": "fund.cef", "state": 0 },
+        { "programme": "fund.svep", "state": 0 },
+        { "programme": "fund.osf", "state": 0 }
+      ]
+    },
+    {
+      "ref": "§8", "capture": "public_site", "title_en": "FNHW district table", "title_te": "FNHW జిల్లా పట్టిక",
+      "rows": [
+        { "indicator": "fnhw.food_basket", "state": 8432, "manyam": 113 },
+        { "indicator": "fnhw.nutri_enterprise", "state": 13235, "manyam": 71 },
+        { "indicator": "fnhw.cold_pressed_oil", "state": 300, "manyam": 7 },
+        { "indicator": "fnhw.kitchen_garden", "state": 760216, "manyam": 13836 },
+        { "indicator": "fnhw.bio_resource_centre", "state": 822, "manyam": 13 },
+        { "indicator": "fnhw.circular_economy_unit", "state": 5753, "manyam": 11 },
+        { "indicator": "fnhw.total_registered", "state": 788758, "manyam": 14051 }
+      ]
+    }
+  ]
+}

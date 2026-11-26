@@ -43,6 +43,7 @@ district status are insert-if-missing).
 | `00_platform_catalogue.sql` | 5 modules, 20 permissions, 13 role templates, their bundles, 7 delegation defaults |
 | `10_core_districts.sql` | 28 LGD districts; 2 with `status = 'pilot'` (from `seed/data/districts.json`) |
 | `20_geo_lgd_units.sql` | 28 district units, 688 mandals, 17,957 villages (`trust_level = reference`) |
+| `30_programmes_reference.sql` | PD dashboard slice 1 (DATABASE_DESIGN §14.1.1): 42 indicators, 64 programmes, 2 dashboards (+ widgets), 243 SERP reference figures (State 145, Parvathipuram Manyam 98; `trust_level = reference`) from `seed/data/{indicators,programmes,dashboards,reference_serp}.json` |
 
 ## Tests
 

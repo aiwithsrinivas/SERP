@@ -9,7 +9,9 @@
     "portal",
     "content",
     "analytics",
-    "public_site"
+    "public_site",
+    "config",
+    "proj"
   ],
   "anonReadable": {
     "core.districts": "public sites resolve pilot/live districts (display columns only)",
@@ -36,6 +38,9 @@
     "audit.events": "audit log",
     "authz.user_scopes": "derived scope cache",
     "core.settings": "platform table with optional district override (DATABASE_DESIGN §7.1: no geography)"
+  },
+  "nullableDistrict": {
+    "proj.aggregate_reports": "district_id null = a state-wide figure (SERP state view); standard columns, geo_path trigger and RLS still checked (DATABASE_DESIGN §14.1.1)"
   },
   "geoPathOverrides": {
     "geo.geo_units": {

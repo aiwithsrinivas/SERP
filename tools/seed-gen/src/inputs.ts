@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { parseCsv } from './csv.ts';
+import { loadProgrammeInputs, type ProgrammeInputs } from './programmes.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const repoRoot = resolve(here, '..', '..', '..');
@@ -102,6 +103,8 @@ export interface SeedInputs {
   settings: z.infer<typeof SettingsFile>['settings'];
   delegation: z.infer<typeof DelegationFile>['policies'];
   districtsConfig: z.infer<typeof DistrictsFile>;
+  /** PD dashboard slice 1: indicators, programmes, dashboards, SERP reference figures (programmes.ts). */
+  programmes: ProgrammeInputs;
   lgd: {
     manifest: z.infer<typeof LgdManifest>;
     districts: z.infer<typeof LgdDistrictRow>[];
@@ -133,6 +136,7 @@ export function loadInputs(): SeedInputs {
     settings: json(SettingsFile, join(c, 'settings.json')).settings,
     delegation: json(DelegationFile, join(c, 'delegation_policies.json')).policies,
     districtsConfig: json(DistrictsFile, join(c, 'districts.json')),
+    programmes: loadProgrammeInputs(c),
     lgd: {
       manifest: json(LgdManifest, join(l, 'manifest.json')),
       districts: csv(LgdDistrictRow, join(l, 'districts.csv')),

@@ -27,6 +27,10 @@
     { "code": "content.page.approve", "module_key": "content", "action": "approve", "description": "Approve public-site content for publication (OPEN_DECISIONS #15: the PD approves)." },
     { "code": "content.publish", "module_key": "content", "action": "publish", "description": "Publish approved public-site content, edit published content, or withdraw it (OPEN_DECISIONS #15: the District Admin publishes)." },
     { "code": "analytics.figure.read", "module_key": "analytics", "action": "read", "description": "See published figures of the district in the portal, including withdrawn ones." },
-    { "code": "analytics.figure.publish", "module_key": "analytics", "action": "publish", "description": "Publish a verified and approved figure as an immutable snapshot for the public site, or withdraw one with a reason." }
+    { "code": "analytics.figure.publish", "module_key": "analytics", "action": "publish", "description": "Publish a verified and approved figure as an immutable snapshot for the public site, or withdraw one with a reason." },
+    { "code": "dashboard.district.view", "module_key": "dashboard", "action": "read", "description": "Get the District overview dashboard (PD template, ROLE_PERMISSION_MATRIX §5) as the district home. Which dashboard a user gets is chosen by this permission, never by role name." },
+    { "code": "proj.aggregate.read", "module_key": "programmes", "action": "read", "description": "See aggregate figures (reference, reported and verified) of the district and the state reference figures, with their source and trust level." },
+    { "code": "proj.aggregate.create", "module_key": "programmes", "action": "create", "description": "Record a reported aggregate figure for the district, with its source (never pre-filled)." },
+    { "code": "proj.aggregate.verify", "module_key": "programmes", "action": "verify", "description": "Verify a reported aggregate figure (reported -> verified). Not your own figure (separation of duties)." }
   ]
 }

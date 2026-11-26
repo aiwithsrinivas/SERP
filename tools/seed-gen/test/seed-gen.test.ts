@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { parseCsv } from '../src/csv.ts';
 import { districtCode, generateSeeds } from '../src/generate.ts';
 import { inputPaths, loadInputs } from '../src/inputs.ts';
+import { referenceRows } from '../src/programmes.ts';
 import { chunk, sqlIdent, sqlJsonb, sqlLiteral, sqlRow, sqlString, sqlTextArray } from '../src/sql.ts';
 
 describe('sql literal encoding', () => {
@@ -100,5 +101,35 @@ describe('generated seeds', () => {
     const broken = structuredClone(inputs);
     broken.roles[0]?.permissions.push('nope.not.real');
     expect(() => generateSeeds(broken)).toThrow(/unknown permission/);
+  });
+});
+
+describe('SERP reference figures (PD dashboard slice 1)', () => {
+  const inputs = loadInputs();
+  const lgd = new Set(inputs.lgd.districts.map((d) => d.district_code));
+  const rows = referenceRows(inputs.programmes, lgd);
+  it('load only the state view and the configured district columns (never an unidentified column)', () => {
+    const scopes = new Set(rows.map((r) => r.lgd ?? 'state'));
+    const configured = new Set(Object.values(inputs.programmes.reference.scopes).map((v) => v ?? 'state'));
+    expect([...scopes].sort()).toEqual([...configured].sort());
+    expect(rows.length).toBe(243);
+  });
+  it('give every figure a stable source id, a source system and a source note', () => {
+    expect(new Set(rows.map((r) => `${r.sourceSystem}|${r.sourceRecordId}`)).size).toBe(rows.length);
+    for (const r of rows) {
+      expect(r.sourceRecordId).toMatch(/^[a-z_]+:(state|[0-9]+):[a-z0-9_.]+:[a-z0-9_.-]+:[a-z0-9_-]+$/);
+      expect(['serp_pd_dashboard', 'serp_public_site']).toContain(r.sourceSystem);
+      expect(r.noteEn).toMatch(/REFERENCE_DATA_SERP/);
+    }
+  });
+  it('keep both values where SERP sources disagree, flagged', () => {
+    const shg = rows.filter((r) => r.indicator === 'cbo.shg_count' && r.lgd === null);
+    expect(shg.map((r) => r.sourceSystem).sort()).toEqual(['serp_pd_dashboard', 'serp_public_site']);
+    expect(shg.every((r) => r.flag === 'sources_disagree')).toBe(true);
+  });
+  it('refuse a figure whose shape does not match its indicator', () => {
+    const broken = structuredClone(inputs.programmes);
+    (broken.reference.sections[0]!.rows[0] as Record<string, unknown>).state = [1, 2];
+    expect(() => referenceRows(broken, lgd)).toThrow(/shape/);
   });
 });

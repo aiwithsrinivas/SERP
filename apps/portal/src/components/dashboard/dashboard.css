@@ -1,0 +1,181 @@
+/* PD dashboard slice 1 (DESIGN_DIRECTION §4–5; approved prototype: KPI cards, trust badges, target bars).
+   Built on the design tokens only; imported by the dashboard and figures screens. */
+
+.trust {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--serp-border-subtle);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--serp-muted);
+  white-space: normal;
+}
+.trust[data-tone='ref'] {
+  color: var(--serp-warning);
+  border-color: color-mix(in srgb, var(--serp-warning) 45%, transparent);
+  background: color-mix(in srgb, var(--serp-warning) 8%, transparent);
+}
+.trust[data-tone='warn'] {
+  color: var(--serp-info);
+  border-color: color-mix(in srgb, var(--serp-info) 45%, transparent);
+}
+.trust[data-tone='info'],
+.trust[data-tone='ok'] {
+  color: var(--serp-success);
+  border-color: color-mix(in srgb, var(--serp-success) 45%, transparent);
+}
+.flag {
+  display: inline;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--serp-warning);
+}
+
+.kpi-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 640px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1500px) {
+  .kpi-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.kpi {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+.kpi-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--serp-muted);
+}
+.kpi-value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.kpi-value[data-empty='true'] {
+  color: var(--serp-muted);
+}
+.kpi-sub {
+  font-size: 13px;
+  color: var(--serp-muted);
+  overflow-wrap: anywhere;
+}
+.kpi-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.bar {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--serp-surface-raised);
+  overflow: hidden;
+  min-width: 48px;
+}
+.bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--serp-primary);
+}
+[data-help-key='dashboard.district_overview'] .data-table tbody th,
+[data-help-key='programmes.figures'] .data-table tbody th,
+[data-help-key='programmes.targets'] .data-table tbody th {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 14px;
+  color: var(--serp-fg);
+  text-align: left;
+  white-space: normal;
+  font-weight: 500;
+  min-width: 140px;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.widget-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--serp-border-subtle);
+}
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.seg a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--serp-border-subtle);
+  color: var(--serp-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.seg a[aria-current='true'],
+.seg a[aria-current='page'] {
+  color: var(--serp-fg);
+  background: var(--serp-primary-soft);
+  border-color: color-mix(in srgb, var(--serp-primary) 45%, transparent);
+}
+.facts {
+  display: grid;
+  gap: 10px 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 760px) {
+  .facts {
+    grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+  }
+}
+.facts dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--serp-muted);
+}
+.facts dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-help-key='dashboard.district_overview'] > *,
+[data-help-key='programmes.figures'] > *,
+[data-help-key='programmes.targets'] > * {
+  min-width: 0;
+}

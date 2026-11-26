@@ -15,6 +15,8 @@ export const LintConfig = z.object({
   anonReadable: z.record(z.string(), Reason),
   auditExempt: z.record(z.string(), Reason),
   districtConfigTables: z.record(z.string(), Reason),
+  /** District tables whose district_id may be null (e.g. state-wide figures); every other district-table rule still applies. */
+  nullableDistrict: z.record(z.string(), Reason).default({}),
   geoPathOverrides: z.record(z.string(), z.object({
     pathColumn: z.string(),
     trigger: z.string(),
@@ -150,7 +152,7 @@ export async function lintDatabase(db: PGlite, config: LintConfig, exposed: stri
       for (const c of [...expected, pathColumn]) {
         if (!names.has(c)) add('district_columns', fq, `district table lacks standard column ${c}`);
       }
-      if (!cols.find((c) => c.column === 'district_id')?.not_null) add('district_columns', fq, 'district_id must be NOT NULL');
+      if (!(fq in config.nullableDistrict) && !cols.find((c) => c.column === 'district_id')?.not_null) add('district_columns', fq, 'district_id must be NOT NULL');
       const geoTrigger = override?.trigger ?? 'geo.tg_set_geo_path';
       if (!trigFuncsOf(fq).has(geoTrigger)) add('missing_geo_path_trigger', fq, `no ${geoTrigger} trigger`);
     }
@@ -166,7 +168,7 @@ export async function lintDatabase(db: PGlite, config: LintConfig, exposed: stri
   }
 
   for (const key of [...Object.keys(config.anonReadable), ...Object.keys(config.auditExempt),
-    ...Object.keys(config.districtConfigTables), ...Object.keys(config.geoPathOverrides)]) {
+    ...Object.keys(config.districtConfigTables), ...Object.keys(config.nullableDistrict), ...Object.keys(config.geoPathOverrides)]) {
     if (!tables.some((t) => `${t.schema}.${t.name}` === key)) add('stale_exception', key, 'exception for a table that does not exist');
   }
   return v;
