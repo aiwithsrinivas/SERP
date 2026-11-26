@@ -1,0 +1,75 @@
+/*
+ * Design tokens (DESIGN_DIRECTION §4.2). Every colour is a CSS variable so mode and accent switch at
+ * runtime without code changes. Portal = dark first; public sites = light first (GIGW contrast).
+ * Usage (Tailwind v4):  @import "tailwindcss"; @import "@serp/design-tokens/tokens.css";
+ * Then put data-theme="dark" or data-theme="light" on <html>.
+ */
+
+:root,
+[data-theme='light'] {
+  --serp-canvas: #f7f8fa;
+  --serp-sidebar: #ffffff;
+  --serp-surface: #ffffff;
+  --serp-surface-raised: #f2f4f7;
+  --serp-border-subtle: #e4e7ec;
+  --serp-fg: #111827;
+  --serp-muted: #5b6475;
+  --serp-primary: #15803d;
+  --serp-primary-solid: #15803d;
+  --serp-primary-soft: #e7f7ee;
+  --serp-link: #2557d6;
+  --serp-success: #15803d;
+  --serp-warning: #b45309;
+  --serp-danger: #b91c1c;
+  --serp-info: #0369a1;
+}
+
+[data-theme='dark'] {
+  --serp-canvas: #0b1220;
+  --serp-sidebar: #0d1526;
+  --serp-surface: #111a2e;
+  --serp-surface-raised: #161d2b;
+  --serp-border-subtle: #1f2836;
+  --serp-fg: #e6eaf0;
+  --serp-muted: #8b95a7;
+  --serp-primary: #22c55e;
+  --serp-primary-solid: #16a34a;
+  --serp-primary-soft: rgba(34, 197, 94, 0.12);
+  --serp-link: #3b82f6;
+  --serp-success: #22c55e;
+  --serp-warning: #f59e0b;
+  --serp-danger: #ef4444;
+  --serp-info: #38bdf8;
+}
+
+@theme inline {
+  --color-canvas: var(--serp-canvas);
+  --color-sidebar: var(--serp-sidebar);
+  --color-surface: var(--serp-surface);
+  --color-surface-raised: var(--serp-surface-raised);
+  --color-border-subtle: var(--serp-border-subtle);
+  --color-fg: var(--serp-fg);
+  --color-muted: var(--serp-muted);
+  --color-primary: var(--serp-primary);
+  --color-primary-solid: var(--serp-primary-solid);
+  --color-primary-soft: var(--serp-primary-soft);
+  --color-link: var(--serp-link);
+  --color-success: var(--serp-success);
+  --color-warning: var(--serp-warning);
+  --color-danger: var(--serp-danger);
+  --color-info: var(--serp-info);
+  --font-sans: var(--font-inter), var(--font-anek-telugu), system-ui, sans-serif;
+  --font-telugu: var(--font-anek-telugu), var(--font-inter), sans-serif;
+  --radius-card: 12px;
+  --radius-control: 8px;
+}
+
+:lang(te) {
+  font-family: var(--font-anek-telugu), var(--font-inter), sans-serif;
+  line-height: 1.65;
+}
+
+:focus-visible {
+  outline: 2px solid var(--serp-primary);
+  outline-offset: 2px;
+}

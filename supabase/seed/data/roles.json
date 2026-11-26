@@ -1,0 +1,68 @@
+{
+  "$comment": "State role templates (ROLE_PERMISSION_MATRIX §1) with their foundation bundles (§3). Levels control delegation. Designations are to be validated with SERP and the pilot districts (OPEN_DECISIONS #11). Telugu names are not seeded until supplied. mfa_required / idle_timeout_minutes (SECURITY_DESIGN §3): TOTP two-step verification and a 30-minute idle timeout for the Super Admin, State Admin, District Admin and PD templates; other roles take the defaults.",
+  "defaults": { "mfa_required": false, "idle_timeout_minutes": 120 },
+  "roles": [
+    {
+      "key": "platform_super_admin", "name_en": "Platform Super Admin", "level": 100, "mfa_required": true, "idle_timeout_minutes": 30,
+      "permissions": ["platform.full_control", "platform.delegation.manage", "platform.module.manage", "platform.permission.manage"]
+    },
+    {
+      "key": "state_admin", "name_en": "State Admin", "level": 90, "mfa_required": true, "idle_timeout_minutes": 30,
+      "permissions": [
+        "core.district.read", "core.district.update", "core.domain.manage", "core.module.enable", "core.delegation.read",
+        "geo.unit.read", "geo.unit.create", "geo.unit.update",
+        "iam.user.read", "iam.user.invite", "iam.user.update", "iam.assignment.read", "iam.assignment.manage", "iam.role.manage",
+        "audit.event.read"
+      ]
+    },
+    {
+      "key": "project_director", "name_en": "Project Director", "level": 80, "mfa_required": true, "idle_timeout_minutes": 30,
+      "permissions": ["core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read", "audit.event.read"]
+    },
+    {
+      "key": "district_admin", "name_en": "District Admin", "level": 70, "mfa_required": true, "idle_timeout_minutes": 30,
+      "permissions": [
+        "core.district.read", "core.district.update", "core.module.enable", "core.delegation.read",
+        "geo.unit.read", "geo.unit.update",
+        "iam.user.read", "iam.user.invite", "iam.user.update", "iam.assignment.read", "iam.assignment.manage", "iam.role.manage",
+        "audit.event.read"
+      ]
+    },
+    {
+      "key": "dpm", "name_en": "District Project Manager", "level": 60,
+      "permissions": ["core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read"]
+    },
+    {
+      "key": "module_admin", "name_en": "Module Admin", "level": 55,
+      "permissions": ["core.district.read", "geo.unit.read"]
+    },
+    {
+      "key": "apm", "name_en": "Assistant Project Manager", "level": 50,
+      "permissions": ["core.district.read", "geo.unit.read", "iam.user.read", "iam.assignment.read"]
+    },
+    {
+      "key": "district_coordinator", "name_en": "District Coordinator", "level": 50,
+      "permissions": ["core.district.read", "geo.unit.read"]
+    },
+    {
+      "key": "content_editor", "name_en": "Public website editor", "level": 40,
+      "permissions": ["core.district.read", "geo.unit.read"]
+    },
+    {
+      "key": "ifc_anchor", "name_en": "IFC Anchor Person", "level": 30,
+      "permissions": ["core.district.read", "geo.unit.read"]
+    },
+    {
+      "key": "crp", "name_en": "Community Resource Person", "level": 20,
+      "permissions": ["core.district.read", "geo.unit.read"]
+    },
+    {
+      "key": "partner_user", "name_en": "Implementing partner user", "level": 15,
+      "permissions": []
+    },
+    {
+      "key": "viewer", "name_en": "Viewer", "level": 10,
+      "permissions": ["core.district.read", "geo.unit.read"]
+    }
+  ]
+}

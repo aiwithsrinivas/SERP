@@ -1,0 +1,856 @@
+# DATABASE DESIGN
+
+| | |
+|---|---|
+| **Status** | Phase 1 foundation slice **migrated locally** (26-Nov-2026): the `core`, `geo`, `iam`, `authz` and `audit` tables in §3.2, tested on PGlite (ADR-20). No hosted database exists and no remote migration has run. Everything else in this document is still proposed. |
+| **Engine** | PostgreSQL (Supabase) with the `ltree`, `pg_trgm`, `pgcrypto`, `pg_cron` and (optional, Phase 7) `postgis` extensions |
+| **Principle** | Relational core for stable entities, metadata-driven forms for variable fields, and append-only history for assignments, workflow and audit |
+
+---
+
+## 1. Schema layout
+
+Domain schemas keep ownership clear and make RLS review manageable.
+
+| Schema | Owns | Exposed to API |
+|---|---|---|
+| `core` | districts, domains, modules, settings, reporting periods | yes |
+| `geo` | geo_units (hierarchy), boundaries | yes |
+| `iam` | profiles, roles, permissions, assignments | yes (restricted) |
+| `authz` | security-definer helper functions, derived scope table | **no** (functions only) |
+| `inst` | Institution Registry: ZS, MS, VO, SHG, FPO, FPG, CLF; persons, memberships, registrations, documents, meetings | yes |
+| `prog` | *Superseded by `proj` (ADR-17).* Conceptual origin only (§5); not created | no |
+| `liv` | livelihood activities, enterprises, assets | yes |
+| `agri` | farmers, farms, crop cycles | yes |
+| `fpo` | FPO operations: business plans, procurement, sales (module `fpo`; FPO records are in `inst`) | yes |
+| `proj` | Project spine: programmes, project types, projects, legs, units, events, milestones, funding, assignments, links, documents (§14.1) | yes |
+| `docs` | Circulars and their action items (§14.2) | yes |
+| `part` | Implementing partner registry, partner logins, scorecards (§14.3) | yes (partners: restricted) |
+| `chc` | Custom Hiring Centres: equipment, rates, availability, bookings, maintenance, cashbook (§14.4) | yes |
+| `ifc` | Integrated Farming Clusters and LSCs (§14.5) | yes |
+| `mkt` | Produce, supply, buyers and trade leads (§14.6) | yes |
+| `support` | Support desk (§14.7) | yes |
+| `credit` | fund sources, MCPs, loans/linkages, recovery | yes |
+| `field` | visits, field reports, evidence, device sync | yes |
+| `work` | tasks from every source (field, projects, circulars, visits), task templates and reporting calendar, reminder rules, reminders, escalations | yes |
+| `config` | forms, workflows, dashboards, menus, indicators metadata | yes (admin) |
+| `data` | form submissions (metadata-driven payloads) | yes |
+| `wf` | workflow instances and events | yes |
+| `exchange` | external systems, import templates, batches, rows, matches | yes (admin) |
+| `content` | pages, posts, media, products, enquiries | yes |
+| `analytics` | indicator values, rollups, published figures | yes (read) |
+| `audit` | audit events (append-only, partitioned) | **no** (read via RPC) |
+| `integ` | API clients, keys, events outbox, webhooks, automations, connectors, MCP registry, data consumers | admin only |
+| `ai` | agents, versions, tool catalogue, knowledge sources, runs, budgets | admin / RPC |
+| `kb` | knowledge-base articles, categories, feedback, learning paths | yes |
+| `notify` | notifications, deliveries, preferences | yes |
+
+---
+
+## 2. Standard columns (every business table)
+
+```sql
+id               uuid primary key default gen_random_uuid(),
+district_id      uuid not null references core.districts(id),   -- omitted only on true platform/state tables
+geo_unit_id      uuid references geo.geo_units(id),              -- lowest applicable geography
+geo_path         ltree,                                          -- denormalised from geo_unit_id by trigger; drives RLS
+record_status    text not null default 'active',                 -- active | inactive | merged | deleted
+trust_level      core.trust_level not null default 'reported',   -- reference|reported|verified|approved|published
+data_class       core.data_class not null default 'internal',    -- public|internal|restricted|sensitive
+source_system    text,                                           -- 'portal' | 'field_app' | 'serp_tcs_export' | 'serp_public_site' | ...
+source_record_id text,                                           -- ID in the source system
+import_batch_id  uuid references exchange.import_batches(id),
+created_at       timestamptz not null default now(),
+created_by       uuid references auth.users(id),
+updated_at       timestamptz not null default now(),
+updated_by       uuid references auth.users(id),
+row_version      integer not null default 1,                     -- optimistic locking
+deleted_at       timestamptz                                     -- soft delete; hard delete only via approved purge
+```
+
+Indexes on every district table: `(district_id)`, a GiST index on `(geo_path)`, `(source_system, source_record_id)` unique where not null, and trigram indexes on name columns that the UI searches.
+
+---
+
+## 3. Core ERD: tenancy, geography, identity
+
+```mermaid
+erDiagram
+  DISTRICTS ||--o{ DISTRICT_DOMAINS : "served at"
+  DISTRICTS ||--o{ DISTRICT_MODULES : enables
+  MODULES ||--o{ DISTRICT_MODULES : "enabled in"
+  DISTRICTS ||--o{ GEO_UNITS : contains
+  GEO_UNITS ||--o{ GEO_UNITS : parent_of
+  USERS ||--|| PROFILES : has
+  PROFILES ||--o{ STAFF_ASSIGNMENTS : "posted as"
+  USERS ||--o{ USER_ASSIGNMENTS : granted
+  ROLES ||--o{ USER_ASSIGNMENTS : "via"
+  ROLES ||--o{ ROLE_PERMISSIONS : bundles
+  PERMISSIONS ||--o{ ROLE_PERMISSIONS : "in"
+  DISTRICTS ||--o{ USER_ASSIGNMENTS : "scoped to (null = state)"
+  GEO_UNITS ||--o{ USER_ASSIGNMENTS : "scope root (null = whole district)"
+
+  DISTRICTS {
+    uuid id PK
+    text code UK "vizianagaram"
+    text name_en
+    text name_te
+    text lgd_code
+    text status "planned|onboarding|pilot|live|suspended"
+    jsonb branding "logo, hero, accent token"
+    text default_locale
+  }
+  DISTRICT_DOMAINS {
+    text hostname PK
+    uuid district_id FK
+    bool is_primary
+    text status
+  }
+  GEO_UNITS {
+    uuid id PK
+    uuid district_id FK
+    text level "district|mandal|cluster|village|habitation"
+    uuid parent_id FK
+    ltree path "vzm.m03.c12.v0457"
+    text code
+    text lgd_code
+    text name_en
+    text name_te
+    date valid_from
+    date valid_to
+  }
+  ROLES {
+    uuid id PK
+    text key "project_director"
+    uuid district_id "null = state template"
+    bool is_system
+  }
+  PERMISSIONS {
+    text code PK "cbo.shg.update"
+    text module_key
+    text action "read|create|update|delete|verify|approve|publish|import|export|admin"
+  }
+  USER_ASSIGNMENTS {
+    uuid id PK
+    uuid user_id FK
+    uuid role_id FK
+    uuid district_id "null = all districts (state)"
+    uuid scope_geo_unit_id "null = whole district"
+    text[] module_keys "null = all modules the role allows"
+    date valid_from
+    date valid_to
+    uuid assigned_by
+  }
+```
+
+**Geography notes**
+- The operational SERP hierarchy is used for drill-down: **District → Mandal → Cluster → Village (→ Habitation)**. Revenue/LGD codes are stored as attributes so that official codes can be reconciled later (OPEN_DECISIONS #5).
+- Geography is versioned with `valid_from / valid_to`, so mandal reorganisations keep history. District bifurcations (AP has had them) are handled by closing old units and opening new ones, with a mapping table `geo.unit_lineage`.
+- `path` uses short stable codes (`vzm.m03.c12.v0457`). RLS checks scope with `record.geo_path <@ scope_path`.
+
+### 3.1 Geography master: all districts, mandals and villages from an authorised source
+
+**Goal.** Every form that asks "where?" uses **cascading dropdowns** (District → Mandal → Cluster → Village → Habitation) filled from an **authorised master list**, not free text. Users can still add a missing place manually, through an approval step.
+
+| Item | Design |
+|---|---|
+| **Authorised source** | **LGD, the Local Government Directory** (Ministry of Panchayati Raj, `lgdirectory.gov.in`): official codes for state → district → sub-district (mandal) → village, plus local bodies (gram panchayats). Loaded through the Data Exchange as a downloaded file first, and later via the LGD web service if access is approved. SERP's own operational units (**clusters**) and **habitations** are added from SERP/district lists. (OPEN_DECISIONS #5) |
+| **Coverage** | Seed **all 28 districts of Andhra Pradesh** with all their mandals and villages on day one, even before a district is onboarded. Onboarding a new district then needs no geography work. |
+| **Codes** | `lgd_code` (official) + `code` (short stable code used in `geo_path`) + names in English and Telugu. Revenue villages and gram panchayats are both kept, linked by LGD mapping. |
+| **Versioning** | Each unit has `valid_from / valid_to`. New, renamed, merged or bifurcated units are recorded in `geo.unit_lineage`, so old records still roll up correctly (AP's districts have been reorganised more than once). |
+| **Sync** | Periodic LGD re-import produces a **diff report** (new, renamed, moved, closed units). A State Admin reviews it before anything is applied. Nothing changes silently. |
+| **Manual additions** | "Not in the list? Add a place": a District Admin (or a delegated role) can add a habitation, cluster or missing village for **their own district only**. It is marked `source = manual`, `status = pending`, and is usable immediately in drafts. It needs approval to count in official reports. When a later LGD import contains the same place, the two are matched and merged. |
+| **Locked official units** | LGD-sourced names and codes cannot be edited in the portal. Districts can raise a **correction request** that goes to the State Admin. |
+| **Dropdown component** | Searchable (type-ahead in Telugu or English), shows codes on hover, remembers the last selection, and limits choices to the **user's assigned geography** (an APM only sees their mandals; a CRP only their villages). Built once in `packages/ui` and used by every form, import mapping and filter bar. |
+
+**District isolation for geography and everything under it**
+
+- Every geography unit carries `district_id`. RLS on `geo.geo_units` lets a user see **only the units in their assigned districts** (State and Super Admin see all). A Vizianagaram user's dropdown never lists Manyam villages, and API or AI queries can't reach them either.
+- Every business record stores the `district_id` and `geo_path` of the place chosen. The database rejects a record whose geography belongs to a different district than the record (a check constraint plus trigger).
+- Manual additions are scoped to the adder's district and can never be attached to another district.
+- Public sites read only their own district's published geography (for mandal pages).
+
+**Derived scope table (RLS performance)**
+`authz.user_scopes(user_id, permission_code, district_id, scope_path)` is materialised from assignments, roles and permissions by trigger whenever any of them changes. RLS reads only this table, which is indexed on `(user_id, permission_code)`.
+
+### 3.2 Phase 1 foundation tables (as migrated)
+
+Migrations: `supabase/migrations/20261125100000` … `20261125100800`. Every table has RLS enabled, `COMMENT ON` for the table and every column, the housekeeping trigger (`core.tg_row_housekeeping`: `created_*`, `updated_*`, `row_version`) and the audit trigger (`audit.tg_row_change`), except where noted. No table has a DELETE policy or a DELETE grant for `anon`/`authenticated` (soft delete). Write policies go through `authz.*` functions (ADR-21).
+
+| Table | Key columns (besides `created_at/by`, `updated_at/by`, `row_version`, `deleted_at`) | Notes |
+|---|---|---|
+| `core.districts` | `id`, `code` (URL-safe, unique), `name_en`, `name_te`, `lgd_code` (unique), `status` (`planned·onboarding·pilot·live·suspended`), `branding` jsonb, `contact` jsonb, `default_locale` (`te·en`), `source_system`, `source_record_id` | All 28 LGD districts seeded; pilots set by configuration (`supabase/seed/data/districts.json`). `anon` may read display columns of `pilot`/`live` rows only |
+| `core.district_domains` | `hostname` (PK), `district_id`, `is_primary` (one per district), `status` (`pending·active·disabled`) | `anon` resolves only `active` hostnames of `pilot`/`live` districts |
+| `core.modules` | `key` (PK), `name_en`, `name_te`, `kind` (`platform·domain·operations·public`), `is_core`, `depends_on` text[], `version`, `record_status` | Platform registry from manifests; written only with `platform.module.manage` |
+| `core.district_modules` | `id`, `district_id`, `module_key`, `status` (`enabled·disabled·archived`), `settings` jsonb; unique (`district_id`, `module_key`) | Write = `core.module.enable` **and** delegation `module.enable` |
+| `core.delegation_policies` | as §7.2: `id`, `capability`, `grantee_role_id`, `district_id`, `effect`, `limits`, `valid_from`, `valid_to`, `reason`; unique nulls-not-distinct (`capability`, `grantee_role_id`, `district_id`) | Platform table (no `geo_path`). Written only with `platform.delegation.manage` |
+| `geo.geo_units` | standard columns of §2 **except** `geo_unit_id`/`geo_path`: the unit's own `path` (ltree) is its geo path. Plus `level`, `parent_id`, `code`, `lgd_code`, `name_en`, `name_te`, `valid_from`, `valid_to` | `path` = parent path · `code`, set by trigger; parent must be in the same district and one level up (village may sit under mandal or cluster). LGD units (`source_system = 'lgd'`) are locked for portal edits (Super Admin and system LGD sync excepted). LGD codes: `d<district>`, `m<sub-district>`, `v<village>` (OPEN_DECISIONS #36). `trust_level = reference` until checked against an official LGD download |
+| `iam.permissions` | `code` (PK, `<area>.<entity>.<action>`), `module_key`, `action`, `description` | Catalogue; new codes only with `platform.permission.manage` |
+| `iam.roles` | `id`, `key`, `district_id` (null = state template), `name_en`, `name_te`, `level` 0–100, `is_system`, `record_status`; unique nulls-not-distinct (`key`, `district_id`) | 13 templates seeded from ROLE_PERMISSION_MATRIX §1. System templates editable only by the Super Admin |
+| `iam.role_permissions` | (`role_id`, `permission_code`) PK | Removal = soft delete. A bundle may hold only permissions the editor holds in that district; `platform.*` only by the Super Admin |
+| `iam.profiles` | `id` (= `auth.users.id`), `full_name`, `email`, `preferred_locale`, `status` (`invited·active·suspended`) | Created by trigger on `auth.users`. Users edit their own name and language; status and email only by an administrator of higher level in scope |
+| `iam.user_assignments` | ERD columns: `id`, `user_id`, `role_id`, `district_id`, `scope_geo_unit_id`, `module_keys`, `valid_from`, `valid_to`, `assigned_by` | `valid_to` is **exclusive** (setting it to today revokes now). Scope unit and district role must be in the assignment's district. Grants need `iam.assignment.manage` + delegation `user.manage` + a role level lower than the granter's |
+| `authz.user_scopes` | `assignment_id`, `permission_code` (PK), `user_id`, `district_id`, `scope_path`, `valid_from`, `valid_to`, `refreshed_at` | Derived by trigger; no audit trigger (its inputs are audited); no grants to API roles |
+| `audit.events` | §11 columns; `entity_id` is text (composite keys joined with `:`) | Partitioned by month (+ default partition); append-only guard trigger; no grants to `anon`/`authenticated` |
+
+Not yet migrated from §13 (next foundation steps): `core.reporting_periods`, `core.feature_flags`, `core.recycle_bin`, `core.consents`, `geo.unit_lineage`, `geo.lgd_sync_batches`, `geo.place_requests`, `iam.staff_profiles`, `iam.staff_assignments`.
+
+### 3.3 Phase 1 slice 2: sign-in, two-step verification, invitations and the portal shell (as migrated)
+
+Migrations: `supabase/migrations/20261126100000` … `20261126100400`. Same rules as §3.2 (RLS, comments, housekeeping and audit triggers, no delete path). Decisions: ADR-22 (one RPC surface for Supabase and the local stand-in), ADR-23 (two-step verification enforced in the database).
+
+| Object | Key columns / signature | Notes |
+|---|---|---|
+| `core.settings` | §7.1: `id`, `key` (dotted), `district_id` (null = platform default), `value` jsonb, `description`; unique nulls-not-distinct (`key`, `district_id`) | Platform table with an optional district (no `geo_path`). Platform rows readable by members, district rows by users who reach the district. Written only by the Super Admin until the per-key settings registry exists (manifests). `core.setting(key, district_id)` returns the effective value (district row, else platform row). Seeded keys: `iam.invitation.ttl_hours`, `auth.signin.backoff`, `auth.reset.ttl_minutes` (`supabase/seed/data/settings.json`) |
+| `iam.roles` (added columns) | `mfa_required` boolean (default false), `idle_timeout_minutes` integer 5–1440 (default 120) | Configuration, never a role-name check. Seeded `true` / `30` for the Platform Super Admin, State Admin, District Admin and PD templates (ROLE_PERMISSION_MATRIX §1). Effective idle timeout of a user = the lowest value among their active assignments |
+| `authz.user_scopes` (added column) | `mfa_required` boolean | Copied from the role by `authz.refresh_user_scopes`. A scope with `mfa_required` counts in `authz.can`, `can_reach`, `can_anywhere`, `has_full_control` and `is_member` **only when the JWT has `aal = 'aal2'`** (`authz.session_is_aal2()`) |
+| `iam.invitations` | standard columns of §2 (`geo_unit_id` = scope root, null = whole district; `geo_path` by `geo.tg_set_geo_path`; `data_class` default `restricted`; `source_system` default `portal`) plus `email` (lower-case), `full_name`, `role_id`, `token_hash` (SHA-256 hex of the link token; the token itself is never stored), `expires_at`, `status` (`pending·accepted·revoked·expired`), `invited_by` (from the session), `accepted_at`, `accepted_user_id` | District-owned. One pending invitation per (`district_id`, `email`). Select: `iam.user.read` or `iam.user.invite` over the scope. Insert/update: `authz.can_invite` = `iam.user.invite` over the scope **and** delegation `user.manage` **and** `authz.can_grant_role` (lower level, own district, no `platform.*` bundle). Token, email, district, role, scope and inviter are fixed after insert; users may only move `pending` → `revoked`/`expired`; `accepted` is set only by the server-only acceptance path. `authenticated` cannot select `token_hash`; the audit trigger redacts it |
+| `iam.user_preferences` | `user_id` (PK, = `auth.users.id`), `sidebar_state` (`expanded·rail`) | One row per user (no district). Each user reads and writes only their own row (`authz.is_self`). More preference columns (mode, accent, density, font size, pinned items) arrive with *Appearance* (DESIGN_DIRECTION §4.3) |
+| schema `portal` (functions only) | `my_context()` jsonb · `district_geo(code, parent_id)` · `geo_unit(code, id)` · `district_staff(code)` · `district_invitations(code)` · `invite_roles(code)` · `create_invitation(…)` · `revoke_invitation(id)` · `set_my_preferences(sidebar_state)` · `set_my_locale(locale)` · service-only `invitation_preview(token_hash)`, `accept_invitation(token_hash, user_id, full_name)` | **The only data surface of the portal** (ADR-22). Exposed through the API (`supabase/config.toml` `[api].schemas`). Every function except `my_context` (security definer, returns only the caller's own data) and the two service-only functions runs as **security invoker**, so RLS decides every row. `invitation_preview` and `accept_invitation` are executable by `service_role` only |
+
+Local development only (never in `supabase/migrations`): `tools/db-harness/sql/local-auth.sql` creates schema `local_auth` (password hashes, TOTP factors, sessions, sign-in back-off, reset tokens) for the local stand-in of Supabase Auth (ADR-22).
+
+---
+
+## 4. Institution Registry: ZS · MS · VO · SHG · FPO (one model, typed extensions)
+
+**Principle.** Every community institution is one row in `inst.institutions`, with a **configurable institution type**. All types share the same building blocks: **profile, registrations, documents, members, office bearers, federation links, bank accounts, meetings, scheme participation and history**. Type-specific fields live in small extension tables (stable, queried often) or in the type's profile form (variable). A new institution type (e.g. Producer Group, CLF, Enterprise Group) is added by **configuration**, not code.
+
+### 4.1 Institution types (seeded, editable in Platform control)
+
+| Type | Members are | Federates into / linked to | Registration (to confirm with SERP) | Type-specific profile |
+|---|---|---|---|---|
+| **SHG** | Persons (women members) | VO (member of) | SERP SHG code. Bank account. (Usually not registered under an Act.) | Formation date, category, grade, savings, internal lending, bank linkage (CCL/TL), meeting regularity |
+| **VO** (Village Organisation) | SHGs | MS (member of) | Societies / MACS Act (TBC) | VOA, CIF corpus, office bearers, sub-committees |
+| **MS** (Mandal Samakhya) | VOs | ZS (member of) | Societies / MACS Act (TBC) | Staff, Stree Nidhi linkage, mandal coverage |
+| **ZS** (Zilla Samakhya) | MSs | State federation (optional) | Societies Act (TBC) | District coverage, EC members |
+| **CLF** (where used) | VOs | MS | TBC | Configurable |
+| **FPO** | Persons (farmer shareholders) and/or SHGs / FPGs | **Promoted by** MS / VO / agency (a relationship, not federation) | Companies Act 2013 (Producer Company) or Cooperative Act | Equity, board, CEO, commodities, licences (GST, FSSAI, seed/fertiliser), business plan, turnover |
+| **FPG** (Farmer Producer Group) | Persons | FPO (member of) | — | Commodity, cluster |
+
+Each type's configuration defines: allowed **member kinds** (person / institution type), allowed **parent types**, the **office-bearer roles**, the **registration types**, the **document checklist** (required, optional, renewal period, public or private), the **profile form**, and the **indicators** shown on its overview.
+
+### 4.2 ERD
+
+```mermaid
+erDiagram
+  INSTITUTION_TYPES ||--o{ INSTITUTIONS : "typed as"
+  INSTITUTIONS ||--o{ INSTITUTION_LINKS : "parent / child"
+  INSTITUTIONS ||--o{ MEMBERSHIPS : "has members"
+  PERSONS ||--o{ MEMBERSHIPS : "is member"
+  INSTITUTIONS ||--o{ OFFICE_BEARERS : "led by"
+  PERSONS ||--o{ OFFICE_BEARERS : "holds"
+  INSTITUTIONS ||--o{ REGISTRATIONS : "registered as"
+  INSTITUTIONS ||--o{ DOCUMENTS : "holds"
+  DOCUMENT_TYPES ||--o{ DOCUMENTS : "classifies"
+  INSTITUTIONS ||--o{ BANK_ACCOUNTS : "banks with"
+  INSTITUTIONS ||--o{ MEETINGS : "holds"
+  INSTITUTIONS ||--o| SHG_DETAILS : "extends"
+  INSTITUTIONS ||--o| FPO_DETAILS : "extends"
+
+  INSTITUTION_TYPES {
+    text code PK "shg|vo|ms|zs|clf|fpo|fpg"
+    text name_en
+    text name_te
+    jsonb member_kinds "person | institution types"
+    jsonb parent_types "allowed parents + link kind"
+    jsonb bearer_roles
+    uuid profile_form_id
+  }
+  INSTITUTIONS {
+    uuid id PK
+    uuid district_id FK
+    text type_code FK
+    uuid geo_unit_id FK
+    ltree geo_path
+    text official_code "SERP code / CIN / reg no."
+    text name_en
+    text name_te
+    date formed_on
+    text status "active|dormant|dissolved|merged"
+    int profile_completeness "computed %"
+    bool is_public "approved for public profile"
+    uuid profile_submission_id "type-specific fields"
+  }
+  INSTITUTION_LINKS {
+    uuid id PK
+    uuid parent_id FK
+    uuid child_id FK
+    text link_kind "member_of | promoted_by | supported_by"
+    date valid_from
+    date valid_to
+  }
+  PERSONS {
+    uuid id PK
+    uuid district_id FK
+    text name
+    text name_te
+    int birth_year
+    text social_category
+    text phone_masked
+    text data_class "restricted"
+  }
+  MEMBERSHIPS {
+    uuid id PK
+    uuid institution_id FK
+    text member_kind "person | institution"
+    uuid member_person_id
+    uuid member_institution_id
+    numeric shares "FPO only"
+    date joined_on
+    date left_on
+    text status
+  }
+  OFFICE_BEARERS {
+    uuid id PK
+    uuid institution_id FK
+    uuid person_id FK
+    text role "president|secretary|treasurer|leader|bookkeeper|director|ceo"
+    date from_date
+    date to_date
+  }
+  REGISTRATIONS {
+    uuid id PK
+    uuid institution_id FK
+    text registration_type "societies|macs|companies_act_pc|cooperative|gst|fssai"
+    text authority
+    text number
+    date registered_on
+    date valid_until
+    text compliance_status "compliant|due|overdue"
+    text verification_status
+  }
+  DOCUMENT_TYPES {
+    text code PK "bylaws|reg_certificate|audit_report|agm_minutes|resolution|moa_aoa|business_plan|licence"
+    jsonb applies_to "institution types"
+    bool required
+    int renew_every_months
+    bool public_allowed
+  }
+  DOCUMENTS {
+    uuid id PK
+    uuid institution_id FK
+    text document_type FK
+    int version
+    text storage_path "private bucket"
+    text sha256
+    date issued_on
+    date expires_on
+    text verification_status "uploaded|verified|rejected"
+    bool is_public
+  }
+```
+
+### 4.3 Rules
+
+| Rule | How |
+|---|---|
+| Valid hierarchy | A trigger checks every `institution_links` row against the type configuration (SHG → VO → MS → ZS; FPG → FPO; FPO *promoted_by* MS/VO). Links are time-bound, so re-federation keeps history. |
+| Same district only | Parent, child and members must belong to the **same district**. A cross-district link is rejected by the database. |
+| Geography consistency | A child's `geo_path` must sit under its parent's (a VO lies inside its MS's mandal). Exceptions are flagged for review, not blocked silently. |
+| Membership history | Members are never deleted. `left_on` closes them. Counts are always "as of" a date. |
+| A person in many institutions | A woman can be an SHG member, an FPO shareholder and an office bearer. One `persons` row, many memberships, no duplicates (matched on official codes, then name + geography). |
+| Documents | Private by default (signed URLs). Versioned. Checked against the type's checklist: missing, expiring (30/60/90-day alerts) and expired show on the record and in data-quality dashboards. Verification goes through a workflow. |
+| Registrations and compliance | Each registration carries authority, number, validity and annual-compliance status (audit done, AGM held, returns filed). Overdue items create tasks. |
+| Profile completeness | Computed % from required fields, documents and registrations. Shown on every record and rolled up by mandal. |
+| Public profiles | Only `is_public` institutions (typically FPOs, MS, ZS) get a public page, after approval. SHGs and VOs appear publicly only as **aggregates**. **No member names or phone numbers are ever public.** |
+| Extension tables | `inst.shg_details` (grade, savings, corpus, bank-linkage cycle) and `inst.fpo_details` (equity, CEO, commodities, turnover by year). Other type-specific fields live in the profile form. |
+
+### 4.4 Record page (same layout for every type)
+
+Header: type badge · name (te/en) · status · official code · geography · **profile completeness** · actions.
+Tabs: **Overview** · **Profile** · **Registrations** · **Documents** · **Members** · **Office bearers** · **Federation** (parent chain and children) · **Bank & finance** · **Meetings** · **Schemes** · **Reports** · **History** (workflow + audit timeline).
+Which tabs show, and their fields, come from the institution-type configuration.
+
+**Pilot depth (OPEN_DECISIONS #10).** Member-level person records may start as counts only until SERP approves member-level PII. The model supports both.
+
+---
+
+## 5. Generic Intervention Model (the core of "all schemes")
+
+> **Superseded and unified by [CORE_FOUNDATION](CORE_FOUNDATION.md)** ([ADR-17](adr/ADR-17-project-lifecycle-spine.md)): scheme = Programme, participation = Unit, and progress is recorded as tracking events with canonical statuses. The tables below remain as the conceptual origin. Implement them as the `proj` tables in §14.1.
+
+Every target-vs-achievement programme in the SERP dashboards has the same shape: *a scheme, a beneficiary unit, a pipeline of stages, targets per geography and period, and achievements.* One model handles all of them.
+
+```mermaid
+erDiagram
+  SCHEME_CATEGORIES ||--o{ SCHEMES : groups
+  SCHEMES ||--o{ SCHEME_STAGES : "pipeline"
+  SCHEMES ||--o{ SCHEME_DISTRICT_SETTINGS : "enabled per district"
+  SCHEMES ||--o{ TARGETS : "targets"
+  SCHEME_STAGES ||--o{ TARGETS : "for stage"
+  SCHEMES ||--o{ PARTICIPATIONS : enrols
+  PARTICIPATIONS ||--o{ PARTICIPATION_EVENTS : "stage history"
+  SCHEMES ||--o{ AGGREGATE_REPORTS : "when only totals exist"
+  FORM_VERSIONS ||--o{ PARTICIPATIONS : "extra fields"
+
+  SCHEMES {
+    uuid id PK
+    text code UK "farm.mini_dairy_unit"
+    text name_en
+    text name_te
+    text category_code "farm|non_farm|credit|fnhw|cbo|social|infrastructure"
+    text sector_code "livestock|agriculture|..."
+    text beneficiary_type "member|shg|vo|fpo|enterprise|farmer|household"
+    text unit "units|households|members|amount_inr_cr"
+    text funding_source "e.g. PMFME, SVEP, State"
+    uuid form_definition_id "optional custom fields"
+    bool is_state_defined
+    text status
+  }
+  SCHEME_STAGES {
+    uuid id PK
+    uuid scheme_id FK
+    int seq
+    text code "identified|mcp_generated|sanctioned|disbursed|grounded|achieved"
+    text name_en
+    bool counts_as_achievement
+  }
+  TARGETS {
+    uuid id PK
+    uuid scheme_id FK
+    uuid stage_id FK
+    uuid district_id FK
+    uuid geo_unit_id FK
+    uuid period_id FK
+    numeric target_value
+    text trust_level
+  }
+  PARTICIPATIONS {
+    uuid id PK
+    uuid scheme_id FK
+    uuid district_id FK
+    ltree geo_path
+    text beneficiary_type
+    uuid beneficiary_id "polymorphic: member/shg/fpo/enterprise..."
+    uuid current_stage_id FK
+    numeric amount_inr
+    uuid form_submission_id "custom fields"
+    text trust_level
+  }
+  AGGREGATE_REPORTS {
+    uuid id PK
+    uuid scheme_id FK
+    uuid stage_id FK
+    uuid district_id FK
+    uuid geo_unit_id FK
+    uuid period_id FK
+    numeric value
+    text trust_level
+    text source_system
+  }
+```
+
+**Two levels of granularity, by design:**
+- `participations` for **record-level** tracking: this SHG member got a dairy unit, sanctioned on a date, grounded with photo evidence.
+- `aggregate_reports` for **count-level** data, e.g. "Mini Dairy Units, Manyam, identified 210, achieved 68" imported from SERP. The pilot can start with aggregates from day 1 and move to record-level tracking scheme by scheme.
+
+**Achievement** is computed by the indicator engine: the count or sum of participations at a stage with `counts_as_achievement`, **or** the latest approved aggregate report if no record-level data exists for that scheme and geography. The indicator records which method it used.
+
+**Polymorphic beneficiary.** `beneficiary_id` is validated by a trigger against `beneficiary_type`. A view, `prog.participation_beneficiaries`, resolves display names under RLS.
+
+---
+
+## 6. Domain-specific tables (beyond the generic model)
+
+These get proper tables because they have their own lifecycle, not just targets.
+
+| Schema.table | Purpose | Key columns |
+|---|---|---|
+| `credit.fund_sources` | Bank Linkage, Stree Nidhi, Unnathi, CIF, CEF, PMEGP, PMFME, Mudra, SVEP, OSF, Lakhpati Didi, SHG internal lending, VO internal lending | code, name, type (bank/state/central/internal), interest_subvention flag |
+| `credit.mcps` | Micro Credit Plans | shg_id, member_id (opt), fund_source_id, purpose_sector, amount_planned, status, period |
+| `credit.linkages` | Sanctions / disbursements | mcp_id, fund_source_id, sanctioned_amount, sanctioned_on, disbursed_amount, disbursed_on, bank_branch_code |
+| `credit.recovery_snapshots` | Recovery % by fund source and geography and period | fund_source_id, geo_unit_id, period_id, demand, collection, recovery_pct |
+| `liv.enterprises` | Enterprises / units (grounded assets) | owner type and id, sector, activity, scheme_id, grounded_on, asset_description, evidence |
+| `liv.enterprise_assets` | Assets per enterprise | asset_type, quantity, value, photo refs |
+| `agri.farmers` | Farmer profile (links to member where applicable) | member_id (opt), land_holding_acres, category |
+| `agri.farms` | Plots | farmer_id, village_id, area_acres, irrigation, geo point (opt) |
+| `agri.crop_cycles` | Seasons | farm_id, season (kharif/rabi/zaid), crop, practice (natural farming…), sown_on, harvested_on, yield |
+| `ifc.*` | Integrated Farming Clusters and LSCs | See §14.5 (replaces `fpo.ifcs`) |
+| `chc.*` | Custom Hiring Centres, equipment, rates, bookings, cashbook | See §14.4 (replaces `fpo.chcs`, `fpo.chc_equipment`, `fpo.chc_hirings`) |
+| `inst.meetings` | Meetings of any institution (SHG monthly, VO/MS general body and EC, FPO board/AGM), attendance, decisions | institution_id, meeting_type, held_on, attendance, minutes document, decisions (form) |
+| `inst.crps` | CRP registry (CRPs are SHG members working as community resource persons) | person_id, crp_type, assigned_geo, active |
+| `content.products` | Product catalogue | producer type and id, category, name_en/te, description, price_range, images, status |
+| `content.enquiries` | Buyer enquiries | product_id, name, phone, message, status (no payment) |
+
+---
+
+## 7. Configuration, forms and workflow
+
+```mermaid
+erDiagram
+  FORM_DEFINITIONS ||--o{ FORM_VERSIONS : versions
+  FORM_VERSIONS ||--o{ FORM_SUBMISSIONS : "filled as"
+  WORKFLOW_DEFINITIONS ||--o{ WORKFLOW_INSTANCES : runs
+  WORKFLOW_INSTANCES ||--o{ WORKFLOW_EVENTS : history
+  DASHBOARDS ||--o{ DASHBOARD_WIDGETS : contains
+  INDICATORS ||--o{ DASHBOARD_WIDGETS : feeds
+  INDICATORS ||--o{ INDICATOR_VALUES : computed
+
+  FORM_DEFINITIONS {
+    uuid id PK
+    text key "field.crp_monthly_report"
+    uuid district_id "null = state template"
+    text module_key
+  }
+  FORM_VERSIONS {
+    uuid id PK
+    uuid form_definition_id FK
+    int version
+    jsonb schema "sections, fields, options, rules, conditions"
+    text status "draft|published|retired"
+    timestamptz published_at
+  }
+  FORM_SUBMISSIONS {
+    uuid id PK
+    uuid form_version_id FK
+    uuid district_id FK
+    ltree geo_path
+    text subject_type "shg|vo|village|cluster|participation..."
+    uuid subject_id
+    jsonb data "validated against version.schema"
+    uuid client_uuid UK "offline idempotency key"
+    text trust_level
+  }
+  WORKFLOW_DEFINITIONS {
+    uuid id PK
+    text key "field_report|content_publish|import_commit"
+    int version
+    jsonb states
+    jsonb transitions "from, to, permission, approval_level, sla_hours"
+  }
+  WORKFLOW_INSTANCES {
+    uuid id PK
+    uuid definition_id FK
+    uuid district_id FK
+    text entity_type
+    uuid entity_id
+    text current_state
+    uuid assigned_to
+    timestamptz due_at
+  }
+  WORKFLOW_EVENTS {
+    uuid id PK
+    uuid instance_id FK
+    text from_state
+    text to_state
+    uuid actor
+    text comment
+    timestamptz at
+  }
+  INDICATORS {
+    text code PK "cbo.shg_count"
+    text name_en
+    text unit
+    text method "count|sum|ratio|custom_sql|aggregate_report"
+    text sql_function
+    text periodicity
+    text aggregation "sum|avg|latest|max"
+    text source_note
+  }
+  INDICATOR_VALUES {
+    text indicator_code FK
+    uuid district_id
+    uuid geo_unit_id
+    uuid period_id
+    text trust_level
+    numeric value
+    timestamptz computed_at
+  }
+```
+
+**Rules for metadata-driven forms**
+- Form versions are **immutable once published**. A change creates a new version, and old submissions stay valid against their own version.
+- `form_submissions.data` is validated server-side against its version schema (Zod schemas are generated from the form JSON).
+- A field that is frequently filtered or aggregated gets **promoted**, either into an indicator function or (by migration) into a real column. Business data is never kept only in JSON.
+- Stable entities (SHG, FPO, enterprise, loan) are **never** modelled as form submissions.
+
+**Standard workflows (seeded)**
+
+| Key | States |
+|---|---|
+| `field_report` | draft → submitted → under_review → (correction_required ↺) → verified → approved → closed |
+| `content_publish` | draft → submitted → reviewed → approved → published → archived |
+| `achievement_verify` | reported → verified → approved → published |
+| `import_commit` | uploaded → mapped → validated → previewed → committed → (rolled_back) |
+
+### 7.1 Settings and thresholds (`core.settings`)
+
+Simple values that change behaviour without code, such as alert thresholds, recovery %, overdue days and the field app's stale-sync hours, live in one table in `core`. Structured configuration (forms, workflows, dashboards, menus, indicators) stays in the `config` schema. There is no `config.settings`.
+
+| Column | Meaning |
+|---|---|
+| `key` | Dotted name, owned by a module manifest, e.g. `field.sync.stale_hours` |
+| `district_id` | `null` = platform default (one row per key). A value = that district's override. Unique on (`key`, `district_id`) |
+| `value` | `jsonb`, validated against the key's schema (allowed values or range) declared in the module manifest. Checked server-side (Zod) and by a database check function |
+| `updated_by`, `updated_at` | Last change. Each change also writes an `audit.events` row with the old and new value |
+
+- **Resolution:** a district reads its own row if one exists, otherwise the platform default (`core.setting(key, district_id)` returns the effective value). Removing a district row goes back to the default. Nothing is copied into district rows.
+- **Who can write:** each key names the permission needed for the district row (e.g. `field.sync.configure`) and for the platform row (Super Admin only, e.g. `field.sync.platform_default`). State Admin and District Admin rights come from `core.delegation_policies`. RLS: platform rows are readable by every signed-in user; district rows by users whose scope includes the district.
+- **Example:** `field.sync.stale_hours`: allowed 12 · 24 · 48 · 72 · 168, platform default 24 (MOBILE_ARCHITECTURE §6.4).
+- **Example:** `mkt.buyer.reveal_level`: allowed `district` · `state`, platform default `district`. The district row needs `mkt.cfg` (PD, District Admin). It sets how precisely "For buyers" shows a lot's location before the DRDA introduces the producer; finer levels need a new ADR (ADR-19, §14.6).
+
+### 7.2 Delegation policies (`core.delegation_policies`)
+
+The Platform Super Admin controls everything. This table records what the Super Admin has handed down to other roles, and which part of each power. A role's permissions (`iam.role_permissions`) say what it may do with **data**. Delegation says what it may **manage**: configuration, other users' access, and publishing. Both are data; neither is code.
+
+| Column | Meaning |
+|---|---|
+| `id` | uuid |
+| `capability` | Code of a manageable power, declared in a module manifest with `delegable: true`. Examples: `module.enable`, `user.manage`, `role.create`, `site_design.publish`, `dashboard.role_default.manage`, `reminder_rules.override`, `settings.write:field.sync.stale_hours` |
+| `grantee_role_id` | → `iam.roles`. The role receiving the power (State Admin, District Admin, PD, …). A role id, never a role name in code |
+| `district_id` | `null` = applies in every district. A value = a district-specific exception that overrides the all-district row for that district |
+| `effect` | `allow` · `request` (the role may draft the change, but the Super Admin approves it) · `deny` |
+| `limits` | `jsonb`, validated against the capability's schema in its manifest. Examples: `{"fields":["before","daily","skipSunday","channels.inapp","channels.email"]}` for reminder rules; `{"own_district":true,"max_role_level":40}` for user management; `{"from_templates_only":true}` for AI agents |
+| `valid_from`, `valid_to` | Optional window, e.g. extra rights during onboarding |
+| `reason`, `updated_by`, `updated_at` | Why and who. Every change also writes `audit.events` with the old and new row |
+
+Unique on (`capability`, `grantee_role_id`, `district_id`).
+
+**How a check works** (`authz.delegated(capability, district_id, field?)`, used inside `authz.can()`):
+1. The Platform Super Admin is always allowed; nothing in this table can restrict them.
+2. A delegable action needs **both** the role's permission and a delegation row allowing it. Either one alone is not enough.
+3. The district-specific row wins over the all-district row. No row means not delegated, so only the Super Admin can do it.
+4. `request` lets the user prepare the change, which waits in the Super Admin's approvals. `deny` hides the control. In the portal, a field the role may not change shows read-only with "Set by Super Admin" (or by whoever holds it).
+5. `limits` narrow an `allow`. A field not in `limits.fields` stays read-only, and a role above `max_role_level` cannot be granted. Role grants are still limited to lower levels within the granter's scope (`iam.grant_role`, ROLE_PERMISSION_MATRIX §4).
+6. Expired rows (`valid_to` passed) are ignored. Changes take effect on the next request; `authz.user_scopes` is refreshed by trigger.
+
+**Writes and visibility:** only the Super Admin writes, with permission `platform.delegation.manage`, through *Platform control → Delegation*. Administrators can read the rows for their own tier and districts, so the UI can explain why something is locked. Other users only ever see the effect. This is a platform table, not a district-owned business table: `district_id` is optional and it has no `geo_path`. It still has RLS enabled, policies and pgTAP tests, including "District Admin cannot write delegation_policies" and "a district exception does not leak to another district".
+
+**Seeded defaults** (idempotent, editable afterwards by the Super Admin):
+
+| Source | Default |
+|---|---|
+| PLATFORM_CONTROL_INTEGRATIONS_AI §1.3 | The admin-tier matrix. Examples: State Admin may enable modules for any district; District Admin may *request* it; District Admin may manage users in their own district below their own level |
+| CORE_FOUNDATION §14.7.1 | `reminder_rules.override` for PD and District Admin, with `limits.fields` = reminder offsets, overdue reminders, holiday shift and in-app/email channels. Ladder, blocked threshold, acknowledge hold and SMS/WhatsApp stay with the Super Admin |
+| DESIGN_DIRECTION §4.4 (site design) | `site_design.publish` for PD, own district, all six elements. The library and GIGW-locked parts stay with the Super Admin |
+| ROLE_PERMISSION_MATRIX (dashboards) | `dashboard.role_default.manage` for PD and District Admin, own district |
+| MOBILE_ARCHITECTURE §6.4 | `settings.write:field.sync.stale_hours` for PD and District Admin, own district. The platform row stays with the Super Admin |
+
+---
+
+## 8. Field operations
+
+| Table | Purpose |
+|---|---|
+| `field.visits` | Visit log: who, where, when, GPS (optional, consent-based), linked tasks (`work.tasks`) |
+| `field.reports` | Report header: reporter role (CRP/IFC), period, subject geography, workflow instance, `form_submission_id`, optional `task_id` (the `work.tasks` row it completes) |
+| `field.report_links` | IFC consolidation: the IFC report references the CRP reports it summarises, so nothing is entered twice |
+| `field.evidence` | Files: storage path, type, hash (sha256), captured_at, GPS (opt), linked report or participation |
+| `field.sync_log` | Device sync history: device id, client_uuid, status, conflict resolution |
+
+Field tasks (e.g. "CRP monthly SHG visit", the IFC monthly report) are not kept here. They are `work.tasks` rows like every other task (§8.1), so a CRP has one to-do list, with the same reminders and escalation as project and circular tasks.
+
+### 8.1 Tasks, reminders and escalation (`work`)
+
+One task model for the whole platform (module `work`, ARCHITECTURE #30). It replaces the earlier `field.tasks` and `field.task_templates`. Behaviour (sources, boards, ladder, jobs) is in CORE_FOUNDATION §14.7.
+
+| Table | Purpose |
+|---|---|
+| `work.task_templates` | Recurring task definitions and the reporting calendar: e.g. "CRP monthly SHG visit", "IFC monthly report, due 5th". Title, recurrence, owner rule (resolved from assignments, never a name), `form_key` when the task is done by sending a form, district scope. A job creates the `work.tasks` rows |
+| `work.tasks` | Every task. `source_type` (`template` · `milestone` · `circular` · `visit_plan` · `visit_followup` · `visit_review` · `due_diligence` · `fund_rule` · `document` · `assignment` · `manual`) + `source_id`. Also: `project_id` (null for district and field tasks), owner (a user, or a role group such as "APMs (all mandals)"), due, `letter_due` (a circular's original deadline, kept for audit), priority, status (`open` · `in_progress` · `blocked` + reason · `done`), checklist, `form_key`, standard columns incl. `district_id` + `geo_path` |
+| `work.task_watchers` | People informed about a task without owning it (e.g. the other roles a circular names). One owner per task |
+| `work.reminder_rules` | Reminder and escalation rule set: one platform default + optional district override. Which fields a district may change is set by `core.delegation_policies` (capability `reminder_rules.override`, §7.2). Task types may carry their own offsets |
+| `work.task_reminders` | Append-only log of reminders sent (task, offset, channel, day). Idempotent per task and day |
+| `work.task_escalations` | Append-only escalation levels (task, level, target resolved from assignments, reason overdue/blocked, acknowledged by/at). Idempotent per task, level and day |
+
+- **Field link:** a task with a `form_key` closes when the matching `field.reports` row is submitted with its `task_id`. A report that is returned reopens nothing; the correction is tracked on the report (§7 `field_report` workflow).
+- **Events:** `task.overdue`, `task.reminded`, `task.escalated`, `task.escalation_acknowledged` go to `integ.event_outbox` and `notify`. `notify` delivers messages; it does not hold the rules.
+- **RLS:** owners and watchers see their tasks; supervisors see tasks in their geography (`geo_path`); PD and admins see the district. The state roll-up reads counts only, through an aggregate view with no names.
+
+---
+
+## 9. Data exchange
+
+| Table | Purpose |
+|---|---|
+| `exchange.external_systems` | Registry of source systems (SERP/TCS MIS, HRMS…), owner, approved exchange mode |
+| `exchange.templates` | Import templates per target entity, column dictionary, required columns |
+| `exchange.import_batches` | Batch: file, uploader, template, district, counts, status (workflow `import_commit`) |
+| `exchange.import_rows` | Staged rows: raw jsonb, mapped jsonb, validation errors, match result, action (insert/update/skip/conflict) |
+| `exchange.matches` | Candidate matches against existing records (by official code, then fuzzy name + geography) |
+| `exchange.reconciliations` | Post-commit summary and diff per batch |
+
+**Never silently overwrite.** An update to a record that came from a different `source_system`, or that was changed manually after import, becomes a **conflict** that needs explicit review. Rollback is allowed only while no later batch or manual edit has touched the rows.
+
+---
+
+## 10. Content and public data
+
+| Table | Purpose |
+|---|---|
+| `content.pages` + `content.page_translations` | Static pages per district (about, contact…) with te/en bodies |
+| `content.posts` | News, events, success stories (type), with workflow status |
+| `content.media` | Images and documents in storage (public bucket only once published) |
+| `content.galleries` | Albums |
+| `content.documents` | Public reports and PDFs |
+| `content.products` / `content.enquiries` | See §6 |
+| `analytics.published_figures` | Immutable dated snapshots of public statistics: indicator, district, geo, period, value, source note, published_by, published_at |
+
+Public RLS: anonymous users can `select` only rows with `status = 'published'` (content) and all rows of `published_figures`, always filtered to the hostname's district at query level.
+
+---
+
+## 11. Audit
+
+`audit.events` is append-only, partitioned by month, and has no update or delete grants.
+
+| Column | Notes |
+|---|---|
+| `at`, `actor_user_id`, `actor_role_keys`, `district_id` | who and where |
+| `action` | `insert / update / delete / login / export / import_commit / role_grant / publish / privileged_*` |
+| `entity_type`, `entity_id` | what |
+| `before`, `after` | jsonb diff (sensitive fields redacted) |
+| `request_id`, `ip_hash`, `user_agent` | traceability |
+
+Row changes are written by a generic trigger attached to every business table. App-level events (export, login, publish) are written by server actions through `audit.log_event()`.
+
+---
+
+## 12. Migration rules
+
+1. One migration per change, named `<timestamp>_<module>_<change>.sql`. Never edit a merged migration.
+2. Each migration that adds a district table also adds: RLS enable, select/insert/update policies through `authz.*` (no delete policy: deletes are soft, SECURITY_DESIGN §2.3; this replaces the earlier "four policies"), the audit trigger, the geo_path trigger and pgTAP tests. `tools/rls-lint` enforces this.
+3. Destructive changes (drop or rename columns, type narrowing) use expand → migrate → contract across releases and **need approval**.
+4. Seed data (roles, permissions, scheme catalogue, periods) is idempotent (`on conflict do update`).
+5. Generated TypeScript types (`supabase gen types`) are committed to `packages/db`, and CI fails if they drift.
+
+---
+
+## 13. Table inventory (initial)
+
+`core`: districts · district_domains · modules · district_modules · settings · reporting_periods · feature_flags
+`geo`: geo_units (all 28 districts, mandals, clusters, villages, habitations; LGD codes) · unit_lineage · lgd_sync_batches · place_requests (manual additions and corrections) · boundaries (Phase 7)
+`iam`: profiles · staff_profiles · staff_assignments · roles · permissions · role_permissions · user_assignments · invitations (migrated, §3.3)
+`authz`: user_scopes (derived) + functions
+`inst`: institution_types · institutions · institution_links · persons · memberships · office_bearers · registrations · document_types · documents · bank_accounts · meetings · shg_details · fpo_details · crps
+`prog`: superseded (ADR-17). scheme_categories → `config.categories` · schemes → `proj.programmes` · scheme_stages → project-type stages · scheme_district_settings → `proj.programme_districts` · targets → `proj.targets` · participations → `proj.units` · participation_events → `proj.events` · aggregate_reports → `proj.aggregate_reports`
+`credit`: fund_sources · mcps · linkages · recovery_snapshots
+`liv`: livelihood_activities · enterprises · enterprise_assets
+`agri`: farmers · farms · crop_cycles
+`fpo` (FPO operations): tables defined with the `fpo` module (FPO records themselves live in `inst`)
+`proj`: programmes · programme_districts · targets · aggregate_reports · project_types · projects · legs · units · events · milestones · funding_sources · assignments · links · documents · due_diligence_runs
+`docs`: circulars · circular_actions
+`part`: partners · partner_users · performance_snapshots
+`chc`: centres · equipment · rate_cards · slots · bookings · maintenance · cashbook
+`ifc`: clusters · households · plan_lines · achievements · lscs · lsc_services
+`mkt`: commodities · supply_estimates · stock_positions · buyers · enquiries · leads · lead_events · export_readiness · price_observations
+`support`: tickets · messages
+`field`: visits · reports · report_links · evidence · sync_log
+`work`: task_templates · tasks · task_watchers · reminder_rules · task_reminders · task_escalations
+`config`: form_definitions · form_versions · workflow_definitions · dashboards · dashboard_widgets · menus · indicators · categories · notification_templates
+`data`: form_submissions
+`wf`: instances · events
+`exchange`: external_systems · templates · import_batches · import_rows · matches · reconciliations
+`content`: pages · page_translations · posts · media · galleries · documents · products · enquiries
+`analytics`: indicator_values · published_figures · (materialised rollup views)
+`audit`: events
+`notify`: notifications · deliveries · preferences
+`core` (additions): delegation_policies · recycle_bin · consents
+`integ`: api_clients · api_keys · event_types · event_outbox · webhook_subscriptions · webhook_deliveries · inbound_hooks · automations · automation_runs · connectors · connector_operations · mcp_servers · data_consumers · shared_datasets
+`ai`: agents · agent_versions · tool_catalogue · knowledge_sources · runs · run_steps · budgets
+`kb`: articles · article_translations · categories · learning_paths · feedback
+`content` (additions): site_widgets · layouts
+`config` (additions): themes (token sets, versioned, scope platform/district, lock flags) · translations (Telugu/English overrides of i18n catalogue strings by key, platform or district scope, reviewed before use)
+`iam` (additions): user_preferences (mode, accent, density, font size, language, sidebar state, pinned items)
+
+Details for `integ` and `ai`: [PLATFORM_CONTROL_INTEGRATIONS_AI §4](PLATFORM_CONTROL_INTEGRATIONS_AI.md).
+
+---
+
+## 14. Projects, partners and operations schemas
+
+The single source for tables first sketched in DISTRICT_PROJECTS_AND_SERVICES §3 and CORE_FOUNDATION. It was reconciled on 25-Nov-2026 under ADR-17 (one spine) and ADR-18 (one task model, one CHC schema, one IFC schema). All district-owned tables carry the standard columns (§2), RLS with the select/insert/update policies (no delete policy), the audit and geo_path triggers, `COMMENT ON` and pgTAP tests.
+
+### 14.1 Project spine (`proj`): ADR-17
+
+| Table | Purpose |
+|---|---|
+| `proj.programmes` | Scheme, mission or fund line, usually state-level (e.g. Innovation Fund C1.2, PAVK rollout, CHC Phase-II). Classified under a `config.categories` node (state master, Super Admin only; CORE_FOUNDATION §12) |
+| `proj.programme_districts` | Which programmes a district runs, with local labels and settings. Enabling is a delegated capability (§7.2) |
+| `proj.targets` | Targets per programme × geography × period (district, mandal…), set by the state or the district as delegated. Achievement is counted from units and accepted events, never typed |
+| `proj.aggregate_reports` | Count-level figures where unit records don't exist yet, e.g. "Mini Dairy Units, Manyam, identified 210, achieved 68" imported from SERP, each with source and trust level. A programme can move from aggregates to unit records later |
+| `proj.project_types` | Versioned templates: legs, milestones with SLA offsets, canonical-status mapping, required documents and the milestone each gates, fields, budget heads with ceilings, tranche rules, visit checklists. Scope state/district; projects pin a version |
+| `proj.projects` | One district's execution: programme, type + version, owner, `district_id`, `geo_path` |
+| `proj.legs` | Every project has ≥ 1 leg (`seq`, name, category node, `is_lead`, status). Handover is an event (CORE_FOUNDATION §13) |
+| `proj.units` | The thing that gets grounded and counted: site, facility, asset (e.g. each tractor) or beneficiary household. `unit_kind` incl. `group_unit` and `individual_enterprise` (the only place a member is named; CORE_FOUNDATION §14.5). Counts always come from units |
+| `proj.events` | Append-only tracking history (CORE_FOUNDATION §4): status changes, progress updates, visits, **fund events** (release · transfer · expenditure · refund · UC), documents, issues, handovers. `review_state` (`auto_accepted` · `pending` · `accepted` · `returned`), `client_uuid` for offline idempotency |
+| `proj.milestones` | Planned vs actual per project / leg / unit, from the type's SLA offsets. Actual = the accepted event that reached it. Delay reason required when it slips |
+| `proj.funding_sources` | Co-funding per project: fund line + amount (e.g. C1.2 ₹5,00,000 + APSGDCFL ₹1,50,000). Released / spent / balance are derived from fund events, never typed |
+| `proj.assignments` | **The one assignment table** (owner · updater · reviewer · watcher), time-bound. The subject is a project, leg or unit, or (for partners and CRPs) an IFC cluster, institution or CHC. Assignees are users or partner organisations |
+| `proj.links` | The one typed link table: geography, institutions (beneficiary · implementing body · fund recipient), SHG groups with members covered, IFC cluster / LSC, partner, source document, external system reference, fund line, scheme indicator |
+| `proj.documents` | Project, leg, unit, fund-event and visit documents: versioned, SHA-256, visibility (internal · partner-visible · public-eligible), verification state. Institution documents are referenced from `inst.documents`, not copied |
+| `proj.due_diligence_runs` | Each eligibility check of the linked FPO or institution: rule version, findings |
+
+**Replaced:** earlier sketches named `proj.stage_events`, `proj.fund_events` and `proj.operating_reports`; these are all `proj.events` rows (`status_change`, `fund_event`, `progress_update` with a `data.form_submissions` payload). The earlier `proj.assets` is now `proj.units`: grounded ≠ working is tracked by events on the unit. The `prog` scheme/participation tables in §5 are the conceptual origin, implemented as programmes and units.
+
+### 14.2 Circulars (`docs`)
+
+| Table | Purpose |
+|---|---|
+| `docs.circulars` | SERP letters and circulars received by the district: number, date, subject, file (private storage), confirmed once |
+| `docs.circular_actions` | Action items extracted from a letter (paragraph reference, owner designation, deadline as written). The person confirming turns them into `work.tasks` (`source_type = circular`) or project milestones (CORE_FOUNDATION §14.7.2) |
+
+### 14.3 Implementing partners (`part`)
+
+| Table | Purpose |
+|---|---|
+| `part.partners` | State-level registry: organisation, type (MoU partner · vendor · government agency · other), MoU/work-order reference and dates, scope, districts covered |
+| `part.partner_users` | Partner staff logins: MFA required, expire with the MoU |
+| `part.performance_snapshots` | Periodic scorecard per partner and district: updates on time, accepted vs returned, milestones met, units completed |
+
+Partner **mapping** is a `proj.assignments` row with a partner organisation as assignee. Partner **updates** are `proj.events` rows with `source = partner portal` and `review_state = pending`, accepted or returned by the PD or DPM. There are no separate `part.assignments`, `part.updates` or `part.update_reviews` tables (ADR-17, F5 "one assignment table"). RLS for partner users reads those assignment rows (SECURITY_DESIGN).
+
+### 14.4 Custom Hiring Centres (`chc`): ADR-18
+
+One schema replaces the earlier `fpo.chcs` / `fpo.chc_equipment` / `fpo.chc_hirings`, the `fpo.chc_implements` / `fpo.chc_slots` / `fpo.chc_bookings` sketch, and `chc.tractors` / `chc.hires`.
+
+| Table | Purpose |
+|---|---|
+| `chc.centres` | The CHC: managed by (FPO / VO, linked from `inst`), location (LGD), opened on, committee. Linked to its project via `proj.links` when a project created it |
+| `chc.equipment` | Every implement, tractors included: type, make, specification, photo, purchase value, condition, status (working / not working + reason). `unit_id` → `proj.units` when the implement is a counted unit (e.g. "139 tractors") |
+| `chc.rate_cards` | Committee/BoD-approved rate per equipment type per hour or acre, effective dates, market rate for comparison |
+| `chc.slots` | Availability calendar per implement (shown on the public CHC page as free slots) |
+| `chc.bookings` | One record from request to completion. Request from the public site (OTP-verified, minimal personal data, auto-deleted after retention) or staff. Then confirmed / rescheduled / cancelled, then completed with actual hours or acres, charges and revenue. Replaces separate hire records |
+| `chc.maintenance` | Service and repair log per implement, with cost and downtime |
+| `chc.cashbook` | The CHC's books: income and expense entries with references and evidence. A tracking ledger, not an accounting system |
+
+### 14.5 Integrated Farming Clusters (`ifc`): ADR-18
+
+Replaces the earlier `fpo.ifcs`.
+
+| Table | Purpose |
+|---|---|
+| `ifc.clusters` | Cluster code, phase (I/II), mandal(s) and villages (LGD), linked FPO, target households (250–300). The Anchor Person and IFC CRPs are `proj.assignments` on the cluster |
+| `ifc.households` | Households covered by the cluster: village, category, activities taken up. Minimal personal data, masked in lists; no Aadhaar or bank numbers |
+| `ifc.plan_lines` | Quarterly action plan: activity × month × funding source, with targets |
+| `ifc.achievements` | Achievement against plan lines. Projects linked as *contributes to the IFC action plan* (`proj.links`) count automatically (CORE_FOUNDATION §14.6) |
+| `ifc.lscs` | Livelihood Service Centre, one per cluster: status (not started · premises identified · operational), services offered, location |
+| `ifc.lsc_services` | Service log per LSC: inputs, CHC booking, advisory, aggregation, market linkage |
+
+### 14.6 Produce and buyers (`mkt`)
+
+| Table | Purpose |
+|---|---|
+| `mkt.commodities` | Commodity register |
+| `mkt.supply_estimates` | Seasonal volume estimates per mandal / FPO, each with source and trust level |
+| `mkt.stock_positions` | Current stock at FPOs and aggregation centres |
+| `mkt.buyers` | Buyer registry |
+| `mkt.lots` | **Buyer lots** shown on "For buyers" (ADR-19). Standard district columns (`district_id`, `geo_path`, audit, soft delete). Key columns: `code` (generated: district code · commodity code · season year · sequence, unique per district), `kind` (`produce` · `product` · `service`), `commodity_id` → `mkt.commodities` or `product_id` → `content.products`, `variety`, `stage` (`expected` · `stock`; null for services), `qty_low_t` / `qty_high_t` (required when `expected`, `qty_low_t ≤ qty_high_t`), `qty_t` (required when `stock`, exact tonnes in hand), `qty_per` (null · `week` · `month`), `capacity_text` (services), `months smallint[]` (1–12), `season_year`, `grade`, `certifications text[]`, `packing`, `link_page` (e.g. machinery hire → the CHC page), `status` (`draft` · `published` · `withdrawn`), `verified_by` / `verified_at` (the APM check, `mkt.lot.check`, OPEN_DECISIONS #32), `published_by` / `published_at` (the PD, `mkt.lot.publish`; a check constraint refuses `status = published` while `verified_at` is null), `trust_level`. A check constraint enforces the quantity rule (range for expected, exact for stock). **No producer columns**: producers live in `mkt.lot_producers` |
+| `mkt.lot_producers` | **Internal** producer refs per lot: `lot_id`, `institution_id` → `inst.institutions` (FPO, SHG, MS or CHC operator), `share_t` (optional planned share). Never exposed to `anon`. Staff RLS as for district tables (`mkt.lot.read`) |
+| `mkt.lot_matches` | Producers matched to one lot enquiry: `enquiry_id` → `mkt.enquiries`, `institution_id`, `qty_t`, `matched_by`, `matched_at`. **Several rows per enquiry** when the DRDA combines producers to fill one order. Insert needs `mkt.enquiry.match` |
+| `mkt.enquiries` | Purchase enquiries from the public "For buyers" lot pages (and the older commodity-level sourcing enquiries; different from product enquiries in `content.enquiries`). Columns include `lot_id` (nullable for commodity-level enquiries), organisation, `buyer_type` (trader · processor · retailer · exporter · institution · other), contact (email or phone, encrypted at rest, masked in lists), quantity needed, delivery place, preferred dates, quality requirements, consent timestamp, `stage` (`enquiry` · `matched` · `introduced` · `sample` · `order` · `delivered` · `closed`), `introduced_by` / `introduced_at`. Moving to `introduced` goes through an RPC that checks `mkt.enquiry.reveal` and that at least one `mkt.lot_matches` row exists, and writes `audit.events`. Retention per policy (OPEN_DECISIONS #26 pattern) |
+| `mkt.leads` / `mkt.lead_events` | Trade-lead pipeline and its history. A lot enquiry's stage changes are written as `mkt.lead_events` too, so the pipeline view shows both |
+| `mkt.export_readiness` | Per-FPO export checklist, linked to Institution Registry documents |
+| `mkt.price_observations` | Mandi prices from Agmarknet / eNAM (connector, once approved) for comparison |
+
+**RLS for buyer lots (ADR-19):** `anon` has **no** grant on `mkt.lots`, `mkt.lot_producers`, `mkt.lot_matches` or `mkt.enquiries`. The public site reads lots only through the view **`mkt.v_public_lots`** (`security_invoker = true`, owned by a role without bypass), which selects `status = 'published'` rows of the hostname's district and **excludes every producer reference** (no join to `mkt.lot_producers`, no mandal or village, no producer count); its location column is computed from the district's `core.settings` key `mkt.buyer.reveal_level` (`district` default · `state`). Purchase enquiries are created only through the rate-limited, OTP/email-verified `mkt.submit_enquiry` RPC (insert-only, returns no rows). Staff policies use `authz.can()` with `mkt.lot.read`, `mkt.lot.publish` (status → published/withdrawn), `mkt.enquiry.match` and `mkt.enquiry.reveal`. pgTAP tests: `anon` cannot select base tables; the view never returns producer columns; a role without `mkt.enquiry.reveal` cannot move an enquiry to `introduced`; RLS matrix role × district × action.
+
+**Future (not designed, ADR-19):** bidding would need `mkt.buyer_accounts` (verified buyers in a separate authenticated buyer area) and `mkt.bids`; neither exists until OPEN_DECISIONS #31 is decided.
+
+### 14.7 Support desk (`support`)
+
+| Table | Purpose |
+|---|---|
+| `support.tickets` | Help requests from staff, CRPs and partners: category, routed owner, status, SLA, linked Knowledge Base article |
+| `support.messages` | Conversation on a ticket, with attachments (private storage) |

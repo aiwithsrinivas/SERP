@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>Local Government Directory · Open data</title>
+    <meta
+      name="description"
+      content="Explore LGD organizations and offices, access current Parquet files, and browse original daily archives."
+    />
+    <link rel="canonical" href="https://ramseraph.github.io/opendata/lgd/" />
+    <link rel="icon" href="/opendata/assets/images/favicon.png" />
+    <link rel="stylesheet" href="/opendata/assets/css/site.css" />
+    <script defer src="/opendata/assets/js/catalogue.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="wordmark" href="/opendata/" aria-label="Open data home"
+          ><svg class="brand-icon" viewBox="0 0 32 32" aria-hidden="true">
+            <path
+              d="M8 7v18h17M8 7h17v18"
+              fill="none"
+              stroke="#82a28c"
+              stroke-width="1.4"
+            />
+            <circle cx="8" cy="7" r="4" fill="#166c55" />
+            <circle cx="25" cy="7" r="4" fill="#a8bfa0" />
+            <circle cx="8" cy="25" r="4" fill="#a8bfa0" />
+            <circle cx="25" cy="25" r="4" fill="#166c55" /></svg
+          >open<span>data</span></a
+        >
+        <nav class="primary-nav" aria-label="Main navigation">
+          <a href="/opendata/lgd/" aria-current="page">LGD</a
+          ><a href="/opendata/bbnl/">BBNL</a
+          ><a href="/opendata/maps/SOI/">SOI</a>
+        </nav>
+        <a class="header-link" href="https://github.com/ramSeraph/opendata"
+          >GitHub ↗</a
+        >
+      </div>
+    </header>
+    <main class="site-main" id="main-content">
+      <div class="page-heading">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/opendata/">Open data</a><span>/</span><span>LGD</span>
+        </nav>
+        <h1>Local Government Directory</h1>
+        <p class="lead">
+          Browse and download collected LGD reports without using the original
+          site’s captcha forms.
+        </p>
+      </div>
+      <nav class="subnav" aria-label="LGD sections">
+        <a href="/opendata/lgd/" aria-current="page">Overview</a
+        ><a href="/opendata/lgd/organizations/">Organizations</a
+        ><a href="/opendata/lgd/datasets/">Datasets</a
+        ><a href="/opendata/lgd/archives/">Archives</a
+        ><a href="/opendata/lgd/anatomy/">Field guide</a
+        ><a href="/opendata/lgd/wikidata/">Wikidata</a>
+      </nav>
+      <div class="lgd-navigation">
+        <section class="lgd-navigation-row">
+          <h2><a href="datasets/">Datasets →</a></h2>
+          <div>
+            <p>Search reports and download Parquet files with their schemas and source dates.</p>
+            <nav class="dataset-shortcuts" aria-label="Dataset categories">
+              <a href="datasets/?category=Administrative%20areas">Administrative areas</a>
+              <a href="datasets/?category=Local%20bodies">Local bodies</a>
+              <a href="datasets/?category=Organizations">Organization reports</a>
+              <a href="datasets/?category=Constituencies">Constituencies</a>
+              <a href="datasets/?category=Postal%20%26%20broadband">Postal &amp; broadband</a>
+              <a href="datasets/?category=Change%20reports">Change reports</a>
+            </nav>
+          </div>
+        </section>
+        <section class="lgd-navigation-row">
+          <h2><a href="organizations/">Organizations →</a></h2>
+          <p>Select Centre or a state/UT to view organizations, units and their parent–child relationships. Inspect designation titles, locations, coverage and source rows.</p>
+        </section>
+        <section class="lgd-navigation-row" id="get-archive-for-date">
+          <h2><a href="archives/">Source archives →</a></h2>
+          <p>Download original CSV reports by collection date. Older reports are grouped into monthly archives.</p>
+        </section>
+        <section class="lgd-navigation-row">
+          <h2><a href="anatomy/">Field guide →</a></h2>
+          <p>Descriptions of source reports and their original columns. Parquet schemas are available with each dataset.</p>
+        </section>
+        <section class="lgd-navigation-row">
+          <h2><a href="wikidata/">Wikidata reports →</a></h2>
+          <p>Reconciliation results for LGD records linked to Wikidata.</p>
+        </section>
+      </div>
+      <dl class="data-summary" aria-label="Available data">
+        <div><dt>Datasets</dt><dd id="dataset-total">—</dd></div>
+        <div><dt>Centre + states / UTs</dt><dd id="government-total">—</dd></div>
+        <div><dt>Organizations</dt><dd id="organization-total">—</dd></div>
+        <div><dt>Organization units</dt><dd id="unit-total">—</dd></div>
+      </dl>
+      <section class="lgd-data-access">
+        <h2>Data access and sources</h2>
+        <p>Parquet files and metadata are hosted on this site and can be fetched from other webpages. The JSON index lists file URLs, schema links, source dates and checksums.</p>
+        <div class="data-links">
+          <a href="datasets/#access">Access examples →</a>
+          <a href="data/metadata.json">metadata.json ↗</a>
+          <a href="https://github.com/ramSeraph/opendata/tree/master/lgd-query">Python reader ↗</a>
+        </div>
+        <p class="source-note" id="catalogue-date">Loading source dates…</p>
+        <p class="source-note">Reports can have different collection dates. A missing record does not by itself establish that an entity was deleted.</p>
+        <div class="data-links">
+          <a href="https://lgdirectory.gov.in/">Original LGD website ↗</a>
+          <a href="https://github.com/ramSeraph/opendata/tree/master/lgd">Collection and processing code ↗</a>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        Public data collected from Indian government sources.
+      </p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/ramSeraph/opendata">Source code ↗</a>
+      </nav>
+    </footer>
+  </body>
+</html>

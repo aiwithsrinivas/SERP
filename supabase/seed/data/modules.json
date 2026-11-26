@@ -1,0 +1,10 @@
+{
+  "$comment": "Foundation module registry rows (ARCHITECTURE §6 rows 1, 2, 3, 23, 24). Later modules add their own rows from their manifest.",
+  "modules": [
+    { "key": "core", "name_en": "Core", "kind": "platform", "is_core": true, "depends_on": [], "version": "0.1.0" },
+    { "key": "geography", "name_en": "Geography", "kind": "platform", "is_core": true, "depends_on": ["core"], "version": "0.1.0" },
+    { "key": "identity", "name_en": "Identity", "kind": "platform", "is_core": true, "depends_on": ["core", "geography"], "version": "0.1.0" },
+    { "key": "audit", "name_en": "Audit", "kind": "platform", "is_core": true, "depends_on": ["core"], "version": "0.1.0" },
+    { "key": "platform-control", "name_en": "Platform control", "kind": "platform", "is_core": true, "depends_on": ["core", "identity"], "version": "0.1.0" }
+  ]
+}

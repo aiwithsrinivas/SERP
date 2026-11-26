@@ -1,0 +1,189 @@
+import { z } from 'zod';
+
+/**
+ * The portal's data contract (ADR-22): the SQL functions in schema `portal` (migration
+ * 20261126100400_portal_rpc.sql). Production calls them with supabase-js `.schema('portal').rpc(name, args)`;
+ * the local stand-in calls the same functions in PGlite with the same JWT claims. Only the transport differs,
+ * so both use this one catalogue (names, argument names, result shape) and the same Zod result schemas.
+ */
+export const PORTAL_SCHEMA = 'portal';
+
+export const portalRpc = {
+  my_context: { returns: 'json', args: [], service: false },
+  district_geo: { returns: 'rows', args: ['p_district_code', 'p_parent_id'], service: false },
+  geo_unit: { returns: 'rows', args: ['p_district_code', 'p_id'], service: false },
+  district_staff: { returns: 'rows', args: ['p_district_code'], service: false },
+  district_invitations: { returns: 'rows', args: ['p_district_code'], service: false },
+  invite_roles: { returns: 'rows', args: ['p_district_code'], service: false },
+  create_invitation: {
+    returns: 'rows',
+    args: ['p_district_code', 'p_email', 'p_full_name', 'p_role_id', 'p_scope_geo_unit_id', 'p_token_hash'],
+    service: false,
+  },
+  revoke_invitation: { returns: 'scalar', args: ['p_invitation_id'], service: false },
+  set_my_preferences: { returns: 'void', args: ['p_sidebar_state'], service: false },
+  set_my_locale: { returns: 'void', args: ['p_locale'], service: false },
+  invitation_preview: { returns: 'rows', args: ['p_token_hash'], service: true },
+  accept_invitation: { returns: 'scalar', args: ['p_token_hash', 'p_user_id', 'p_full_name'], service: true },
+} as const;
+
+export type PortalRpcName = keyof typeof portalRpc;
+export type PortalUserRpcName = { [K in PortalRpcName]: (typeof portalRpc)[K]['service'] extends false ? K : never }[PortalRpcName];
+export type PortalServiceRpcName = Exclude<PortalRpcName, PortalUserRpcName>;
+export type PortalRpcArgs<N extends PortalRpcName> = { [A in (typeof portalRpc)[N]['args'][number]]: string | null };
+
+export function isPortalRpcName(name: string): name is PortalRpcName {
+  return Object.hasOwn(portalRpc, name);
+}
+
+/** Checks an argument object against the catalogue: exactly the declared names, string or null values. */
+export function assertRpcArgs(name: PortalRpcName, args: Record<string, unknown>): void {
+  const declared: readonly string[] = portalRpc[name].args;
+  for (const key of Object.keys(args)) {
+    if (!declared.includes(key)) throw new Error(`rpc ${name}: unknown argument ${key}`);
+  }
+  for (const key of declared) {
+    if (!(key in args)) throw new Error(`rpc ${name}: missing argument ${key}`);
+    const v = args[key];
+    if (v !== null && typeof v !== 'string') throw new Error(`rpc ${name}: argument ${key} must be a string or null`);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Result schemas. Dates arrive as strings from PostgREST and as Date objects from PGlite.
+// ---------------------------------------------------------------------------------------------
+const isoDateTime = z.union([z.string(), z.date()]).transform((v) => (typeof v === 'string' ? new Date(v).toISOString() : v.toISOString()));
+const isoDate = z.union([z.string(), z.date()]).transform((v) => (typeof v === 'string' ? v.slice(0, 10) : v.toISOString().slice(0, 10)));
+const nullable = <T extends z.ZodType>(t: T) => t.nullable().optional().transform((v) => v ?? null);
+
+export const assignmentStateSchema = z.enum(['active', 'ended', 'future']);
+
+export const myContextSchema = z.object({
+  user: z.object({
+    id: z.string().uuid(),
+    email: nullable(z.string()),
+    full_name: nullable(z.string()),
+    preferred_locale: nullable(z.enum(['te', 'en'])),
+    status: z.enum(['invited', 'active', 'suspended']),
+  }).nullable(),
+  aal: z.enum(['aal1', 'aal2']),
+  has_active_assignment: z.boolean(),
+  mfa_required: z.boolean(),
+  idle_timeout_minutes: z.number().int().positive().nullable(),
+  preferences: z.object({ sidebar_state: z.enum(['expanded', 'rail']) }),
+  assignments: z.array(z.object({
+    id: z.string().uuid(),
+    state: assignmentStateSchema,
+    role_id: z.string().uuid(),
+    role_key: z.string(),
+    role_name_en: z.string(),
+    role_name_te: nullable(z.string()),
+    role_level: z.number().int(),
+    mfa_required: z.boolean(),
+    district_id: nullable(z.string().uuid()),
+    district_code: nullable(z.string()),
+    district_name_en: nullable(z.string()),
+    district_name_te: nullable(z.string()),
+    scope_geo_unit_id: nullable(z.string().uuid()),
+    scope_level: nullable(z.string()),
+    scope_name_en: nullable(z.string()),
+    scope_name_te: nullable(z.string()),
+    valid_from: isoDate,
+    valid_to: nullable(isoDate),
+  })),
+  districts: z.array(z.object({
+    id: z.string().uuid(),
+    code: z.string(),
+    name_en: z.string(),
+    name_te: nullable(z.string()),
+    status: z.string(),
+    default_locale: z.enum(['te', 'en']),
+    permissions: z.array(z.string()),
+  })),
+  state_permissions: z.array(z.string()),
+});
+export type MyContext = z.infer<typeof myContextSchema>;
+
+export const geoRowSchema = z.object({
+  id: z.string().uuid(),
+  level: z.string(),
+  code: z.string(),
+  lgd_code: nullable(z.string()),
+  name_en: z.string(),
+  name_te: nullable(z.string()),
+  parent_id: nullable(z.string().uuid()),
+  child_count: z.coerce.number().int().nonnegative(),
+});
+export type GeoRow = z.infer<typeof geoRowSchema>;
+
+export const geoUnitSchema = geoRowSchema.omit({ child_count: true });
+export type GeoUnit = z.infer<typeof geoUnitSchema>;
+
+export const staffRowSchema = z.object({
+  assignment_id: z.string().uuid(),
+  user_id: z.string().uuid(),
+  full_name: nullable(z.string()),
+  email: nullable(z.string()),
+  profile_status: nullable(z.string()),
+  role_name_en: nullable(z.string()),
+  role_name_te: nullable(z.string()),
+  role_level: nullable(z.number().int()),
+  scope_level: nullable(z.string()),
+  scope_name_en: nullable(z.string()),
+  scope_name_te: nullable(z.string()),
+  valid_from: isoDate,
+  valid_to: nullable(isoDate),
+  state: assignmentStateSchema,
+});
+export type StaffRow = z.infer<typeof staffRowSchema>;
+
+export const invitationStatusSchema = z.enum(['pending', 'accepted', 'revoked', 'expired']);
+
+export const invitationRowSchema = z.object({
+  id: z.string().uuid(),
+  email: z.string(),
+  full_name: nullable(z.string()),
+  role_name_en: nullable(z.string()),
+  role_name_te: nullable(z.string()),
+  scope_name_en: nullable(z.string()),
+  scope_name_te: nullable(z.string()),
+  status: invitationStatusSchema,
+  expires_at: isoDateTime,
+  created_at: isoDateTime,
+});
+export type InvitationRow = z.infer<typeof invitationRowSchema>;
+
+export const inviteRoleSchema = z.object({
+  id: z.string().uuid(),
+  key: z.string(),
+  name_en: z.string(),
+  name_te: nullable(z.string()),
+  level: z.number().int(),
+  mfa_required: z.boolean(),
+});
+export type InviteRole = z.infer<typeof inviteRoleSchema>;
+
+export const createdInvitationSchema = z.object({ id: z.string().uuid(), expires_at: isoDateTime });
+
+export const invitationPreviewSchema = z.object({
+  status: invitationStatusSchema,
+  email: z.string(),
+  full_name: nullable(z.string()),
+  district_code: z.string(),
+  district_name_en: z.string(),
+  district_name_te: nullable(z.string()),
+  role_name_en: z.string(),
+  role_name_te: nullable(z.string()),
+  scope_name_en: nullable(z.string()),
+  scope_name_te: nullable(z.string()),
+  expires_at: isoDateTime,
+});
+export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;
+
+/** Database error from either transport, reduced to SQLSTATE + message (never shown raw to users). */
+export class RpcError extends Error {
+  constructor(public readonly code: string, message: string) {
+    super(message);
+    this.name = 'RpcError';
+  }
+}

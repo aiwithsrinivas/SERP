@@ -1,0 +1,12 @@
+{
+  "$comment": "Seeded delegation defaults for the foundation capabilities (PLATFORM_CONTROL_INTEGRATIONS_AI §1.3; DATABASE_DESIGN §7.2). All-district rows (district_id null). Insert-if-missing: re-running the seed never overwrites the Super Admin's edits. Capabilities of later modules (reminder_rules.override, site_design.publish, dashboard.role_default.manage, settings.write:*) are seeded with those modules.",
+  "policies": [
+    { "capability": "district.create", "grantee_role_key": "state_admin", "effect": "request", "limits": {}, "reason": "PLATFORM_CONTROL §1.3: State Admin may request district creation; the Super Admin creates districts." },
+    { "capability": "module.enable", "grantee_role_key": "state_admin", "effect": "allow", "limits": {}, "reason": "PLATFORM_CONTROL §1.3: State Admin may enable or disable modules for any district." },
+    { "capability": "module.enable", "grantee_role_key": "district_admin", "effect": "request", "limits": { "own_district": true }, "reason": "PLATFORM_CONTROL §1.3: District Admin may request a module for their district." },
+    { "capability": "user.manage", "grantee_role_key": "state_admin", "effect": "allow", "limits": {}, "reason": "PLATFORM_CONTROL §1.3: State Admin manages users in all districts." },
+    { "capability": "user.manage", "grantee_role_key": "district_admin", "effect": "allow", "limits": { "own_district": true, "below_own_level": true }, "reason": "PLATFORM_CONTROL §1.3: District Admin manages users in their own district, roles below their level." },
+    { "capability": "role.create", "grantee_role_key": "state_admin", "effect": "allow", "limits": { "scope": "state_templates" }, "reason": "PLATFORM_CONTROL §1.3: State Admin creates custom state-template roles." },
+    { "capability": "role.create", "grantee_role_key": "district_admin", "effect": "allow", "limits": { "scope": "district_roles", "from_held_permissions": true }, "reason": "PLATFORM_CONTROL §1.3: District Admin creates district roles from allowed permissions." }
+  ]
+}

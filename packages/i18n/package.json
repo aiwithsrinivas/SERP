@@ -1,0 +1,19 @@
+{
+  "name": "@serp/i18n",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Telugu + English message catalogues, locale configuration and Indian number/date formatters.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./messages/en.json": "./messages/en.json",
+    "./messages/te.json": "./messages/te.json"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@serp/config": "workspace:*"
+  }
+}

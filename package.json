@@ -1,0 +1,36 @@
+{
+  "name": "serp-district-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SERP District Development & Livelihood Intelligence Platform (multi-district; pilots configured in the district registry).",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "eslint . --max-warnings=0 && pnpm --filter @serp/compliance-scan literals",
+    "db:test": "pnpm --filter @serp/db-harness db:test",
+    "db:types": "pnpm --filter @serp/db-harness db:types",
+    "db:seed:gen": "pnpm --filter @serp/seed-gen seed:gen",
+    "db:seed:check": "pnpm --filter @serp/seed-gen seed:check",
+    "rls-lint": "pnpm --filter @serp/rls-lint lint:rls",
+    "bundle-scan": "pnpm --filter @serp/compliance-scan bundles",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm db:seed:check && pnpm db:types:check && pnpm db:test && pnpm rls-lint && pnpm build && pnpm bundle-scan",
+    "db:types:check": "pnpm --filter @serp/db-harness exec node src/cli/gen-types.ts --check",
+    "dev:local": "pnpm --filter @serp/portal dev:local",
+    "local:totp": "pnpm --filter @serp/local-stack totp",
+    "e2e": "pnpm --filter @serp/portal e2e"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "eslint": "9.39.5",
+    "globals": "17.14.0",
+    "turbo": "2.11.13",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "4.1.12"
+  }
+}

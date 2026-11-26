@@ -1,0 +1,20 @@
+{
+  "name": "@serp/rls-lint",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Fails when a table lacks RLS, select/insert/update policies through authz, the audit/geo_path triggers, district columns or comments.",
+  "scripts": {
+    "lint:rls": "node src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@serp/db-harness": "workspace:*",
+    "zod": "4.6.7",
+    "@electric-sql/pglite": "0.6.0"
+  },
+  "devDependencies": {
+    "@serp/config": "workspace:*"
+  }
+}

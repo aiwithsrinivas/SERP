@@ -1,0 +1,127 @@
+{
+  "source": "Local Government Directory (LGD), Ministry of Panchayati Raj — via the public daily mirror ramseraph.github.io/opendata/lgd",
+  "official_site": "https://lgdirectory.gov.in/",
+  "mirror_metadata": "https://ramseraph.github.io/opendata/lgd/data/metadata.json",
+  "extracted_at": "2026-11-24T08:03:43.174Z",
+  "state": {
+    "code": "28",
+    "name": "Andhra Pradesh"
+  },
+  "ap_counts": {
+    "districts": 28,
+    "subdistricts": 688,
+    "villages": 17957
+  },
+  "raw_files": {
+    "states": {
+      "sha256": "3a760944dab3b3ff8f22daf8c2e0ee40812bb75e3120daa12d00b9935d3567fa",
+      "bytes": 2495,
+      "url": "https://ramseraph.github.io/opendata/lgd/data/states.3a760944dab3b3ff.parquet",
+      "expected_sha256": "3a760944dab3b3ff8f22daf8c2e0ee40812bb75e3120daa12d00b9935d3567fa",
+      "rows": 36,
+      "observed_on": "2026-11-23"
+    },
+    "districts": {
+      "sha256": "8edd1bf95e5bfeec468c23075cc60360cab2b55d955a60e2e330462cfe84b97f",
+      "bytes": 10426,
+      "url": "https://ramseraph.github.io/opendata/lgd/data/districts.8edd1bf95e5bfeec.parquet",
+      "expected_sha256": "8edd1bf95e5bfeec468c23075cc60360cab2b55d955a60e2e330462cfe84b97f",
+      "rows": 790,
+      "observed_on": "2026-11-23"
+    },
+    "subdistricts": {
+      "sha256": "f4381a0538088e3cee9c84b62241dbd75853243fa5b3da2392bc869e67caa811",
+      "bytes": 85255,
+      "url": "https://ramseraph.github.io/opendata/lgd/data/subdistricts.f4381a0538088e3c.parquet",
+      "expected_sha256": "f4381a0538088e3cee9c84b62241dbd75853243fa5b3da2392bc869e67caa811",
+      "rows": 7112,
+      "observed_on": "2026-11-23"
+    },
+    "villages": {
+      "sha256": "9fea0798ef1fded896112d40530588c483f8ee78b663f6ac890f83fbae3485da",
+      "bytes": 7991103,
+      "url": "https://ramseraph.github.io/opendata/lgd/data/villages.9fea0798ef1fded8.parquet",
+      "expected_sha256": "9fea0798ef1fded896112d40530588c483f8ee78b663f6ac890f83fbae3485da",
+      "rows": 677671,
+      "observed_on": "2026-11-23"
+    }
+  },
+  "pilots": {
+    "vizianagaram": {
+      "district_name": "Vizianagaram",
+      "district_lgd_code": "521",
+      "mandals": 28,
+      "villages": 983,
+      "villages_without_mandal": 0,
+      "villages_per_mandal": {
+        "Badangi": 29,
+        "Bhogapuram": 22,
+        "Bobbili": 45,
+        "Bondapalli": 33,
+        "Cheepurupalli": 32,
+        "Dattirajeru": 46,
+        "Denkada": 28,
+        "Gajapathinagaram": 35,
+        "Gantyada": 45,
+        "Garividi": 39,
+        "Gurla": 39,
+        "Jami": 28,
+        "Kothavalasa": 28,
+        "Lakkavarapukota": 32,
+        "Mentada": 37,
+        "Merakamudidam": 41,
+        "Nellimarla": 33,
+        "Poosapatirega": 37,
+        "Rajam": 31,
+        "Ramabhadrapuram": 32,
+        "Regidi Amadalavalasa": 51,
+        "Santhakaviti": 52,
+        "Srungavarapukota": 40,
+        "Therlam": 50,
+        "Vangara": 36,
+        "Vepada": 39,
+        "Vizianagaram Rural": 22,
+        "Vizianagaram Urban": 1
+      },
+      "village_columns_used": {
+        "vcode": "village_code",
+        "vname": "village_name",
+        "vlocal": "village_name_local",
+        "vsub": "subdistrict_code",
+        "vstatus": "village_status"
+      }
+    },
+    "manyam": {
+      "district_name": "Parvathipuram Manyam",
+      "district_lgd_code": "743",
+      "mandals": 15,
+      "villages": 967,
+      "villages_without_mandal": 0,
+      "villages_per_mandal": {
+        "Balijipeta": 35,
+        "Bhamini": 22,
+        "Garugubilli": 34,
+        "Gummalakshmipuram": 124,
+        "Jiyyammavalasa": 58,
+        "Komarada": 99,
+        "Kurupam": 95,
+        "Makkuva": 54,
+        "Pachipenta": 54,
+        "Palakonda": 45,
+        "Parvathipuram": 54,
+        "Salur": 90,
+        "Seethampeta": 118,
+        "Seethanagaram": 44,
+        "Veeraghattam": 41
+      },
+      "village_columns_used": {
+        "vcode": "village_code",
+        "vname": "village_name",
+        "vlocal": "village_name_local",
+        "vsub": "subdistrict_code",
+        "vstatus": "village_status"
+      }
+    }
+  },
+  "note": "Mirror of the official LGD export. Verify against an official LGD download before production use (OPEN_DECISIONS #5)."
+}

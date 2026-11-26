@@ -1,0 +1,10 @@
+# Workspace packages. Pre-existing tools (tools/lgd-import, tools/read-xlsx, tools/staff-template) are
+# standalone inputs with their own lockfiles and are deliberately NOT part of the workspace.
+packages:
+  - apps/*
+  - packages/*
+  - modules/*
+  - tools/db-harness
+  - tools/rls-lint
+  - tools/seed-gen
+  - tools/compliance-scan

@@ -1,0 +1,25 @@
+{
+  "name": "@serp/auth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Auth policy (Zod), invitation tokens, idle timeout and back-off logic, the AuthProvider seam and the thin Supabase Auth implementation (ADR-22). The Supabase invitation job (secret key) is behind the server-only entry.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./supabase": "./src/supabase/provider.ts",
+    "./supabase/invite-job": "./src/supabase/invite-job.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@serp/db": "workspace:*",
+    "@supabase/supabase-js": "2.119.0",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@serp/config": "workspace:*"
+  }
+}

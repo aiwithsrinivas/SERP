@@ -1,0 +1,104 @@
+# SERP District Development & Livelihood Intelligence Platform
+
+One platform for the DRDAs under SERP (Government of Andhra Pradesh): public district websites, a staff portal
+and (later) a field app on one backend, for every district through configuration. Design source of truth:
+[`docs/`](docs/README.md) (start with `docs/ARCHITECTURE.md`); rules for contributors and AI assistants:
+[`CLAUDE.md`](CLAUDE.md).
+
+**Status:** Phase 1 foundation slice + slice 2 (sign-in, two-step verification, invitations, protected portal shell), built and tested **locally only** (no deployment, no hosted project). The Supabase Auth path is built but **not verified** against Supabase (ADR-22).
+What is done and what is not: [`docs/IMPLEMENTATION_ROADMAP.md` §2.1](docs/IMPLEMENTATION_ROADMAP.md).
+
+## Repository layout
+
+```
+apps/
+  portal/            Next.js staff portal (port 3001): sign-in, MFA, reset, invitations, /d/[district] shell, te/en, dark UI
+  public-web/        Next.js public district sites (port 3000) — /te and /en skeleton, light tokens, publishable key only
+packages/
+  config/            TypeScript presets
+  db/                generated database types; Zod env validation (secret key only behind @serp/db/server)
+  design-tokens/     colour/type/shape tokens as CSS variables + Tailwind v4 theme
+  i18n/              te/en catalogues, locale config, Indian number/date formatting
+  auth/              auth policy (Zod), tokens, idle/back-off logic, AuthProvider seam, thin Supabase Auth path (ADR-22)
+  module-sdk/        defineModule + navigation from manifests, filtered by permission
+  local-stack/       LOCAL DEV ONLY: PGlite + local auth stand-in + demo users (never in production builds)
+modules/
+  core/ geography/ identity/   module manifests (nav items + permissions) and module READMEs
+supabase/
+  config.toml        local Supabase CLI config (needs Docker)
+  migrations/        14 migrations: foundation (core, audit, authz, geo, iam) + slice 2 (settings, MFA/aal2, invitations, preferences, portal RPC)
+  seed/              generated idempotent seeds + seed/data/*.json catalogue
+  tests/database/    pgTAP: RLS matrix, authz, audit, geography triggers, seeds
+tools/
+  db-harness/        PGlite + test-only Supabase shim, pgTAP runner, type generator (ADR-20)
+  rls-lint/          RLS/policy/trigger/comment lint over the migrated catalog
+  seed-gen/          seed SQL generator (catalogue JSON + LGD CSVs)
+  compliance-scan/   secret-key bundle scan, no-hard-coding literal scan
+  lgd-import/ read-xlsx/ staff-template/   pre-existing standalone tools (not in the workspace)
+data/  districts/  prototype/                read-only inputs and the design prototype (not platform code)
+```
+
+## Getting started (local)
+
+Verified on Windows 11 with Node 24.18, without Docker. Every command runs from the repository root.
+
+```sh
+npm i -g pnpm@9          # once (installs to %APPDATA%\npm, no admin)
+pnpm install
+
+pnpm typecheck           # tsc (strict) in all 14 packages/apps; Next.js typegen first
+pnpm lint                # ESLint + no-hard-coding literal scan
+pnpm test                # Vitest in 10 packages (auth, local stand-in vs real RLS, nav, seeds, env, i18n, scans, rls-lint)
+pnpm db:seed:check       # generated seeds match catalogue + LGD data
+pnpm db:types:check      # generated DB types match the migrations
+pnpm db:test             # pgTAP suite on PGlite (migrations + seeds + 12 test files)
+pnpm rls-lint            # RLS / policy / audit / geo_path / comment lint
+pnpm build               # next build for portal and public-web
+pnpm bundle-scan         # no secret-key patterns in client bundles; no local stand-in in the portal build (after build)
+
+pnpm verify              # all of the above in order (`pnpm ci` is a reserved pnpm command)
+```
+
+Regenerate after changing inputs:
+
+```sh
+pnpm db:seed:gen         # after editing supabase/seed/data/*.json or the LGD snapshot
+pnpm db:types            # after adding a migration
+```
+
+Run the public site (after `pnpm build`): `pnpm --filter @serp/public-web start` (http://localhost:3000/te).
+
+### Run the portal locally (local stand-in, ADR-22)
+
+```sh
+pnpm dev:local           # portal on http://localhost:3001 with the LOCAL stand-in: in-process PGlite (same migrations
+                         # and seeds) + local auth + demo users. First start builds the database (~20 s).
+pnpm local:totp pd1      # current two-step code of a pre-enrolled demo user
+pnpm e2e                 # Playwright + axe against a fresh local stand-in on port 3101 (needs `pnpm exec playwright install chromium` once)
+```
+
+Demo users and their random passwords are written to `.local/portal-dev/demo-credentials.json` (git-ignored); details in
+[`packages/local-stack/README.md`](packages/local-stack/README.md). Invitation and reset "emails" go to
+`.local/portal-dev/mail-outbox.jsonl`. To rebuild the local database: PowerShell `$env:SERP_LOCAL_RESET='1'; pnpm dev:local`.
+The stand-in refuses to start on Vercel, staging or production, and production builds cannot contain it (`pnpm bundle-scan`).
+`pnpm --filter @serp/portal dev` / `start` use the real Supabase path (needs `.env.local` from `.env.example`, not available here).
+
+### Results of the last local run (26-Nov-2026, slice 2)
+
+| Command | Result |
+|---|---|
+| `pnpm typecheck` | 14 of 14 tasks successful |
+| `pnpm lint` | ESLint 0 problems; literal scan PASS (110 files × 716 LGD names) |
+| `pnpm test` | 10 packages, 144 tests passed, 0 failed (auth 43, local-stack 26, module-sdk 15, seed-gen 15, portal 12, i18n 8, compliance-scan 8, db 6, db-harness 6, rls-lint 5) |
+| `pnpm db:test` | Files=12, Tests=496, Passed=496, Failed=0 (about 45 s) |
+| `pnpm rls-lint` | 16 tables, PASS (0 violations) |
+| `pnpm build` | both apps built (Next.js 16.4.6, Turbopack); the portal build contains the local stand-in stub, not the stand-in |
+| `pnpm bundle-scan` | 38 client files + 402 portal build files, PASS |
+| `pnpm verify` | exit 0 |
+| `pnpm e2e` | 20 passed, 0 failed (3.3 min, Chromium headless, local stand-in) |
+
+## Moving to real Supabase local
+
+Needs Docker Desktop (WSL 2) and the Supabase CLI; then `supabase start`, `supabase db reset`,
+`supabase test db` and `supabase gen types`. Steps: [`supabase/README.md`](supabase/README.md#moving-to-supabase-local).
+Never point local work at a hosted project; never commit keys (CLAUDE.md "Deployment restrictions").

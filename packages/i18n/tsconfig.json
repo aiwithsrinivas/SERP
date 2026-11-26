@@ -1,0 +1,4 @@
+{
+  "extends": "@serp/config/tsconfig/library.json",
+  "include": ["src/**/*.ts", "test/**/*.ts", "messages/*.json"]
+}

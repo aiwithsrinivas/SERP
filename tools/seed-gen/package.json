@@ -1,0 +1,22 @@
+{
+  "name": "@serp/seed-gen",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Generates idempotent seed SQL (supabase/seed/*.sql) from catalogue JSON and the LGD CSV snapshot.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "seed:gen": "node src/cli.ts",
+    "seed:check": "node src/cli.ts --check",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@serp/config": "workspace:*"
+  }
+}

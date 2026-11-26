@@ -1,0 +1,37 @@
+{
+  "$comment": "Exceptions must carry a reason. Exposed schemas are read from supabase/config.toml [api].schemas.",
+  "appSchemas": [
+    "core",
+    "geo",
+    "iam",
+    "authz",
+    "audit",
+    "portal"
+  ],
+  "anonReadable": {
+    "core.districts": "public sites resolve pilot/live districts (display columns only)",
+    "core.district_domains": "public sites resolve their hostname"
+  },
+  "auditExempt": {
+    "audit.events": "is the audit log itself (append-only)",
+    "authz.user_scopes": "derived cache rebuilt by trigger; every input table is audited"
+  },
+  "districtConfigTables": {
+    "core.district_domains": "district configuration, no geography",
+    "core.district_modules": "district configuration, no geography",
+    "core.delegation_policies": "platform table with optional district (DATABASE_DESIGN §7.2: no geo_path)",
+    "iam.roles": "district_id null = state template; roles have no geography",
+    "iam.user_assignments": "scope is a geography root (scope_geo_unit_id), not a located record",
+    "audit.events": "audit log",
+    "authz.user_scopes": "derived scope cache",
+    "core.settings": "platform table with optional district override (DATABASE_DESIGN §7.1: no geography)"
+  },
+  "geoPathOverrides": {
+    "geo.geo_units": {
+      "pathColumn": "path",
+      "trigger": "geo.tg_geo_units_path",
+      "geoUnitIdColumn": false,
+      "reason": "the geography master: its own path is the geo_path (DATABASE_DESIGN §3.2)"
+    }
+  }
+}

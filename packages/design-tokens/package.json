@@ -1,0 +1,9 @@
+{
+  "name": "@serp/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Colour, type and shape tokens (DESIGN_DIRECTION §4.1–4.2) as CSS variables and a Tailwind v4 theme. District branding overrides tokens at runtime; nothing district-specific lives here.",
+  "exports": {
+    "./tokens.css": "./tokens.css"
+  }
+}

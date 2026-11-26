@@ -1,0 +1,34 @@
+[
+ [
+  "states",
+  "https://ramseraph.github.io/opendata/lgd/data/states.3a760944dab3b3ff.parquet",
+  "3a760944dab3b3ff8f22daf8c2e0ee40812bb75e3120daa12d00b9935d3567fa",
+  2495,
+  36,
+  "2026-11-23"
+ ],
+ [
+  "districts",
+  "https://ramseraph.github.io/opendata/lgd/data/districts.8edd1bf95e5bfeec.parquet",
+  "8edd1bf95e5bfeec468c23075cc60360cab2b55d955a60e2e330462cfe84b97f",
+  10426,
+  790,
+  "2026-11-23"
+ ],
+ [
+  "subdistricts",
+  "https://ramseraph.github.io/opendata/lgd/data/subdistricts.f4381a0538088e3c.parquet",
+  "f4381a0538088e3cee9c84b62241dbd75853243fa5b3da2392bc869e67caa811",
+  85255,
+  7112,
+  "2026-11-23"
+ ],
+ [
+  "villages",
+  "https://ramseraph.github.io/opendata/lgd/data/villages.9fea0798ef1fded8.parquet",
+  "9fea0798ef1fded896112d40530588c483f8ee78b663f6ac890f83fbae3485da",
+  7991103,
+  677671,
+  "2026-11-23"
+ ]
+]

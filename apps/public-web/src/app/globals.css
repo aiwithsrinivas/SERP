@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+@import '@serp/design-tokens/tokens.css';
+
+html,
+body {
+  background-color: var(--serp-canvas);
+  color: var(--serp-fg);
+}
+

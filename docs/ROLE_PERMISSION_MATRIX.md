@@ -1,0 +1,153 @@
+# ROLE–PERMISSION MATRIX
+
+| | |
+|---|---|
+| **Status** | Phase 0, proposed. Actual designations, reporting lines and delegated approval powers **must be validated with SERP and both pilot districts**. |
+| **Principle** | Code checks permissions, never role names. Roles are seeded as *state templates* and can be cloned or adjusted per district through configuration. |
+
+## 1. Roles
+
+| Key | Role | Typical scope | Level |
+|---|---|---|---|
+| `platform_super_admin` | Platform Super Admin (platform owner / developer) | **Everything**: all districts, modules, roles, permissions, users, data, integrations and AI. Every action is audited. See [PLATFORM_CONTROL_INTEGRATIONS_AI §1](PLATFORM_CONTROL_INTEGRATIONS_AI.md). | 100 |
+| `state_admin` | State Admin (SERP HO) | All districts | 90 |
+| `district_admin` | District Admin (DRDA IT/MIS) | One district | 70 |
+| `project_director` | Project Director (PD, DRDA) | One district | 80 |
+| `dpm` | District Project Manager | One district, assigned modules | 60 |
+| `apm` | Assistant Project Manager | One or more mandals | 50 |
+| `district_coordinator` | District Coordinator | District or assigned mandals, assigned modules | 50 |
+| `module_admin` | Module Admin (e.g. FPO cell, Credit cell) | One district, one or more modules | 55 |
+| `ifc_anchor` | IFC Anchor Person | Assigned cluster(s) | 30 |
+| `crp` | Community Resource Person | Assigned villages / SHGs | 20 |
+| `content_editor` *(proposed addition)* | Public website editor | One district, `content` + `products` | 40 |
+| `partner_user` *(external)* | Staff of an implementing partner (MoU partner, vendor, convergence agency) | **Only the projects, units, IFCs, FPOs or CHCs mapped to their organisation**, in the mapped districts. Submit updates and evidence. No other data. | 15 |
+| `viewer` *(proposed addition)* | Read-only observer (auditors, line departments) | Configurable | 10 |
+
+The **level** controls delegation: a user may grant only roles with a lower level than their own, within their own scope.
+
+### 1.1 Sign-in requirements per role (configuration, Phase 1 slice 2)
+
+Two columns on `iam.roles` (ADR-23). They are data, set per template and per district role, and never checked by role name.
+
+| Role template | `mfa_required` (TOTP, JWT `aal2`) | `idle_timeout_minutes` |
+|---|---|---|
+| `platform_super_admin`, `state_admin`, `district_admin`, `project_director` | **true** | 30 |
+| every other template | false | 120 |
+
+Holders of an MFA-required role get **no** permissions from it (no `authz.can`, no rows, no navigation) until they complete
+two-step verification; their other roles still apply. A user's idle limit is the lowest among their active assignments.
+
+### 1.2 Invitations (`iam.invitations`)
+
+No new permission code. Inviting uses the existing codes, and the database checks all three conditions on insert and on
+revoke (`authz.can_invite`):
+
+| Condition | Source |
+|---|---|
+| `iam.user.invite` over the invitation's district and geography scope | role bundle (State Admin S, District Admin D; Super Admin always) |
+| delegated capability `user.manage` in that district | `core.delegation_policies` (State Admin all districts, District Admin own district) |
+| the invited role is grantable: lower level than the inviter's, own district for district roles, no `platform.*` permission | `authz.can_grant_role` (ADR-21) |
+
+Reading invitations needs `iam.user.read` or `iam.user.invite` over the scope (PD, DPM: district; APM: own mandal only).
+Acceptance runs only as the server-only invitation job and re-checks that the inviter may still invite.
+
+## 2. Permission actions
+
+`R` read · `C` create · `U` update · `V` verify · `A` approve · `P` publish · `I` import · `X` export · `M` manage (configure) · `—` none
+Scope shorthand: **S** state-wide · **D** own district · **G** assigned geography · **O** own records only
+
+## 3. Matrix: business modules
+
+> **Platform Super Admin = every action on every row, all districts.** The Super Admin column below shows only the *default dashboard emphasis*; actual rights are unrestricted. What State Admin and District Admin may manage is set by the Super Admin in **delegation policies** (PLATFORM_CONTROL_INTEGRATIONS_AI §1.3).
+
+| Module / permission group | Super Admin | State Admin | District Admin | PD | DPM | APM | Dist. Coord. | Module Admin | IFC Anchor | CRP |
+|---|---|---|---|---|---|---|---|---|---|---|
+| District & geography | M (S) | R U M (S) | R U (D) | R (D) | R (D) | R (G) | R (G) | R (D) | R (G) | R (G) |
+| Staff & users | M (S) | R C U (S) | R C U (D) | R (D) | R (D) | R (G) | — | — | — | — |
+| Community institutions (SHG/VO/MS/ZS) | — | R X (S) | R C U I X (D) | R V A X (D) | R C U V X (D) | R C U V (G) | R C U (G) | R C U (D, module) | R (G) | R C U (O, G) |
+| Members (restricted PII) | — | R* (S) | R C U I (D) | R* (D) | R* (D) | R* (G) | R* (G) | R* (D) | R* (G) | R C U (G) |
+| Programmes, schemes & targets | M (S) | R C U A M (S) | R U (D) | R A (D) | R C U V (D) | R U V (G) | R U (G) | R C U V (D, module) | R (G) | R (G) |
+| Participations / achievements | — | R X (S) | R I X (D) | R V A X (D) | R C U V X (D) | R C U V (G) | R C U (G) | R C U V (D) | R C U (G) | R C U (O, G) |
+| Credit & finance | — | R X (S) | R I X (D) | R A X (D) | R C U V X (D) | R U V (G) | R (G) | R C U V (D, credit) | R (G) | R C (O, G) |
+| Livelihoods & enterprises | — | R X (S) | R I X (D) | R A X (D) | R C U V X (D) | R C U V (G) | R C U (G) | R C U V (D) | R C U (G) | R C U (O, G) |
+| Agriculture & farmers | — | R X (S) | R I X (D) | R A X (D) | R C U V (D) | R C U V (G) | R C U (G) | R C U V (D) | R C U (G) | R C U (O, G) |
+| FPO / IFC / CHC | — | R X (S) | R I X (D) | R A X (D) | R C U V (D) | R U V (G) | R U (G) | R C U V (D, fpo) | R C U (G) | R (G) |
+| FNHW | — | R X (S) | R I X (D) | R A X (D) | R C U V (D) | R C U V (G) | R C U (G) | R C U V (D, fnhw) | R (G) | R C U (O, G) |
+| Field tasks | — | R (S) | R C U (D) | R C (D) | R C U (D) | R C U (G) | R C U (G) | R C (D) | R C U (G) | R U (O) |
+| Field reports | — | R (S) | R (D) | R A (D) | R V A (D) | R V (G) | R V (G) | R V (D) | R C U + read CRP (G) | R C U (O) |
+| Evidence files | — | R (S) | R (D) | R (D) | R (D) | R (G) | R (G) | R (D) | R C (G) | R C (O) |
+| Reports & analytics | R (S) | R X (S) | R X (D) | R X (D) | R X (D) | R X (G) | R (G) | R X (D) | R (G) | R (O) |
+| Data Exchange Centre | M (S) | R I X M (S) | R I X (D) | R A (D) | R I (D) | — | — | R I (D, module) | — | — |
+| Public website content | M (S) | R A P (S) | R C U P (D) | R A (D) | R C U (D) | R C (G) | R C (G) | R C U (D) | R C (G) | R C (O)† |
+| Product catalogue | — | R (S) | R C U P (D) | R A (D) | R C U (D) | R C U (G) | R C U (G) | R C U (D) | R C U (G) | R C (O)† |
+| Buyer lots & lot enquiries (`mkt`, ADR-19) | M (S) | R (S) | R (D) · reveal level | R C U P (D) · check · match · introduce · reveal level | R C U (D) · match · introduce | R (G) · check | R (G) | R (D) · match | R (G) | — |
+| Notifications | M (S) | R C (S) | R C (D) | R C (D) | R C (D) | R C (G) | R (G) | R C (D) | R (G) | R (O) |
+| Platform administration (forms, workflows, dashboards, menus, indicators) | M (S) | M (S) | M (D) templates read-only | R (D) | — | — | — | M (D, module) | — | — |
+| Audit log | R (S) | R (S) | R (D) | R (D) | — | — | — | — | — | — |
+| Platform control (districts, modules, delegation, flags, recycle bin) | M (S) | per delegation | per delegation | — | — | — | — | — | — | — |
+| Integration Hub (API clients, webhooks, automations, connectors) | M (S) | M (S)* | M (D)* | R (D) | — | — | — | — | — | — |
+| AI Studio: build / publish agents | M (S) | M (S)* | C (D)* from templates | — | — | — | — | — | — | — |
+| AI Studio: use agents (the **Ask** button, permission `ai.agent.use`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | off by default; ✅ if granted |
+| Knowledge base: author / publish | M (S) | M (S) | C U (D) | — | — | — | — | C (D) | — | — |
+
+`*` = subject to the delegation policy set by the Super Admin.
+
+The **Ask** button (top bar on desktop; drawer on phones, DESIGN_DIRECTION §5.1.1) appears only when the user holds `ai.agent.use`. Partner users never receive it. The **field app** (MOBILE_ARCHITECTURE §6) needs `field.app.use`: CRPs and IFC Anchors use it daily, APMs and District Coordinators may, PD / DPM / District Admin / State Admin / Super Admin may open it to preview and support; Partners and Module Admins do not get it. The phone bottom tab bar is also built from permissions: Home, then the first three of My tasks, Projects, Reports, Approvals and Groups the user can open, then Menu.
+
+**Field app reports in Approvals** (MOBILE_ARCHITECTURE §6.1): each reviewer sees the field reports in their own scope from the *Field reports* row above. APMs see their mandal (`G`); PD, DPM, District Coordinator and Module Admin see their district. Verify and return need `V` (permission `field.report.verify`). State Admin and District Admin have `R` only, so they can open a report but get no Verify or Return buttons. Returning a report needs a comment for the sender.
+
+**Sync monitor** (MOBILE_ARCHITECTURE §6.3, permission `field.sync.monitor`): APM (own mandal), PD, DPM and District Admin (district), State Admin and Super Admin (any district). Not Module Admin, District Coordinator, Partner, CRP or IFC Anchor.
+
+**Stale-sync threshold** (MOBILE_ARCHITECTURE §6.4): the district value is set by the PD, District Admin or Super Admin (`field.sync.configure`). The platform default is set by the Super Admin only (`field.sync.platform_default`). State Admin gets the district right only if a delegation policy grants it. Others see it read-only.
+
+**Buyer hub "For buyers"** (DISTRICT_PROJECTS_AND_SERVICES §2.10, ADR-19). Permission codes, checked in the database (`authz.can`), never by role name:
+
+| Code | What it allows | Default holders |
+|---|---|---|
+| `mkt.lot.read` | See buyer lots in the portal, **including the hidden producers** of each lot | Super Admin, State Admin (read, any district), District Admin, PD, DPM, APM, District Coordinator, Module Admin, IFC Anchor |
+| `mkt.lot.check` | Mark a lot as **checked**: quantity, months and quality confirmed with the producer (stock in hand: photo + weighment slip). Required before publishing (OPEN_DECISIONS #32) | Super Admin, PD, APM (own mandals) |
+| `mkt.lot.publish` | Publish a **checked** lot on "For buyers", or unpublish or withdraw one. Publishing an unchecked lot is refused (OPEN_DECISIONS #32, 25 Nov 2026) | Super Admin, PD |
+| `mkt.enquiry.match` | Match a lot enquiry with one or more producers (combine to fill an order) and move it through Sample → Order → Delivered | Super Admin, PD, DPM, Module Admin |
+| `mkt.enquiry.reveal` | Move an enquiry to **Introduced**: the buyer and the matched producers receive each other's contact. Needs at least one match; written to the audit log | Super Admin, PD, DPM |
+| `mkt.cfg` | Change the district's `mkt.buyer.reveal_level` (what location buyers see before a match: district or state) | Super Admin, PD, District Admin |
+
+State Admin, District Admin, APM, District Coordinator, IFC Anchor, CRP and Partner cannot publish lots or reveal a producer unless a delegation policy grants it. The public site has no permission at all: it reads only the `mkt.v_public_lots` view, which has no producer columns.
+
+`R*` = restricted fields are masked in lists and revealed on the detail page, with an audit event.
+`†` = CRPs may *submit* success stories, photos and product details. These go through the `content_publish` workflow and are never published directly.
+
+## 4. Separation of duties
+
+| Rule | Enforcement |
+|---|---|
+| A submitter cannot verify or approve their own report or record | `wf.transition` RPC |
+| The verifier and approver must be different users for `achievement_verify` | Workflow definition flag `distinct_actors` |
+| An importer cannot approve their own import commit above N rows (configurable) | `import_commit` workflow |
+| Role grants are limited to lower levels and the granter's own scope | `iam.grant_role` RPC |
+| Platform Super Admin has full control. Every action is audited, deletes go to the recycle bin, and destructive actions need typed confirmation. | `iam` + `core.recycle_bin` + audit. Optional policy switch `super_admin.business_data_write = request_only` if SERP requires it later. |
+
+## 5. Dashboard per role (default templates)
+
+| Role | Default dashboard |
+|---|---|
+| State Admin | District comparison, state rollups, reporting completeness by district, data quality |
+| PD | District overview, institution and livelihood indicators, programme target vs achievement, mandal comparison, pending approvals, alerts |
+| Module Admin | **Module cell dashboard** (Focus template). Scope: one district × assigned module (FPO cell · Credit cell · FNHW cell · Livelihoods cell). Banner: to verify · mandals below threshold · forms in module · imports waiting · threshold.<br>Widgets:<br>• *Module KPIs* (module figures, e.g. FPOs and due-diligence gaps, bank linkage and recovery, kitchen gardens, scheme conversion; plus queue size and mandals below threshold)<br>• *Mandal performance* (lowest first, against the threshold)<br>• *Module configuration* (the module's forms with version, the verification workflow, and the module's **indicator threshold**, which the Module Admin sets for the district; state templates read-only, district changes versioned and audited)<br>• *Verification queue* (module records submitted by APMs and CRPs; **Verify** or **Return**)<br>• *Module data* (the module's imports)<br>• *Help articles* (te + en)<br>• my tasks<br>No users, geography or platform control. Cannot accept project milestones. The PD sets the district default for Module Admins. |
+| DPM | **Portfolio dashboard** (Pipeline template). Banner: my projects · running late · milestones due in 14 days · reviews waiting · escalated to me. Widgets: portfolio KPIs · *My projects* (owner or leg owner; my part, status, next milestone, delay, document gate, open tasks, partner) · *Waiting for my review* (milestone reviews, documents to verify, partner updates) · *Handovers* on multi-leg projects (receive from / hand over to) · *APMs on my projects* (open/overdue per mandal APM) · funds on my projects · my tasks · circular deadlines |
+| APM | **Mandal dashboard** (Focus template: main column plus action rail). Banner: projects here · need a visit · documents to collect · CRPs · my overdue tasks. Main: mandal KPIs · *Visit plan* (30-day cycle per project) · *Projects in my mandal* (what each needs from me) · institutions in my mandal. Rail: my tasks · *Documents to collect* (blocking the next milestone) · CRPs in my mandal · IFC cluster |
+
+**Scope rules behind these dashboards** (enforced by RLS in the live system, mirrored in the prototype):
+- **DPM:** reads all district projects; changes only projects they own or lead a leg of (assignment-based). Accepts milestones only on those projects. The project list defaults to *Mine*, with an *All district* toggle.
+- **APM:** sees only projects, institutions and CRPs in their mandal(s) (`geo_path`). APMs propose milestones through visits and evidence but cannot accept them. They upload documents; the owning DPM or the PD verifies.
+- Role dashboards use the same engine as district dashboards (DESIGN_DIRECTION §5.2.1): a platform default per role → a district override per role (set by the PD) → the user's own layout. Role-specific widgets are offered only to that role.
+- **Widget visibility by role:** district-wide widgets (credit, livelihoods, entrepreneur pipeline, project funds, projects tracker, projects by mandal) are offered only to the PD, admins and DPMs. Approvals, circulars, IFCs, CHCs and FNHW are also offered to APMs. Produce is also offered to partners. Every role gets *My tasks*. Row-level scope still comes from RLS.
+- **PD sets the DPM, APM and CRP defaults** (permission `dashboard.role_default.manage`; PD and admins by default, via `core.delegation_policies`). In *Customise*, "Whose dashboard are you editing?" switches between *My dashboard*, *Default for all DPMs*, *Default for all APMs*, *Default for all CRPs*, *Default for all IFC Anchors*, *Default for all District Coordinators* and *Default for all Module Admins* (plus *Default for all partners* and *Default for District Admins* for the Super Admin only). The role default is previewed with a real DPM's or APM's data, and the person used for the preview can be changed.
+  - **Required widgets:** the PD can mark widgets *Required*. They cannot be removed by the DPM or APM, and they are appended to any layout the person saved for themselves.
+  - **Own layouts:** on saving, the PD chooses whether to keep people's own layouts (default; required widgets are still added) or replace them.
+  - **Audit:** every save is logged (who, when, template, widget count, required count).
+  - **Scope:** a DPM or APM can never edit a role default. Each district's role defaults are separate.
+| District Coordinator | **Records & coverage dashboard** (Pipeline template). Scope: assigned module(s) (Institution Building · FPOs & value chains · Bank linkage & credit · FNHW) × whole district or assigned mandals. Banner: records · need update · average completeness · requests open · quiet mandals (>14 days).<br>Widgets:<br>• *Records needing update* (institution records of the module's types in scope: missing, unverified or expiring documents, profiles under 70%, dormant groups; missing documents first). **Ask to update** creates a request to the mandal APM (ZS office for district-level records); **Mark updated** is logged with the DC's name.<br>• *My geography* (records and open issues per mandal)<br>• *Field activity* (CRP reports and project visits per mandal in the last 30 days, quiet mandals first)<br>• *My module figures*<br>• *Follow-ups* (open requests, plus the module's data-quality findings from the circular analysis, e.g. the ₹3.78 Cr budget-sheet error for credit)<br>• my tasks<br>The DC cannot accept milestones or verify project documents. If the district's registry is not imported yet, the records widget says so and links to the Data Exchange Centre. The PD sets the district default for District Coordinators. |
+| IFC Anchor | **Cluster dashboard** (Command centre template). Scope: the assigned IFC cluster(s). Banner: target households · quarter plan % · days to quarter close · entries to verify · LSC status.<br>Widgets:<br>• *Quarter action plan* (activity × Oct/Nov/Dec targets vs achieved, with funding source; verified field entries count towards achievement)<br>• *Entries to verify* (IFC CRP achievement entries with masked household, GPS photos; **Verify** or **Return**)<br>• *Quarter compliance report* (days left, readiness, reminders 15/7/1 days before 31 Dec, *Generate draft report* in SERP's format → DPM review)<br>• *Household register* (unique families vs activity entries, to stop double-counting)<br>• *IFC CRP reporting*<br>• *Livelihood Service Centre* (setup checklist and service log)<br>• *Follow-ups* (activities behind plan, returned entries, LSC gaps)<br>• *Projects in this cluster*<br>• my tasks<br>The anchor cannot accept project milestones or verify project documents (DPM/PD). The PD sets the district default for IFC Anchors. Until a district enters its own split of SERP's state-only annexure, cluster targets are sample values. |
+| CRP | **Field dashboard** (Field template: one column, large touch targets, phone-first). Banner: today · overdue · my projects · SHGs in my area · waiting to sync. Widgets: *Today* (my tasks due today or tomorrow, ticked off in place; planned visits with GPS check-in; monthly report due on the 5th) · *My project assignments* (role, stage, next milestone, *Send update* in the field app) · returned for correction · SHGs in my area (member names stay restricted) · my reports · field-app sync. The PD sets the district default for CRPs. |
+| Partner (`partner_user`) | **Partner portal** (Command centre template, neutral banner with no district colours, because a partner is not part of any one district). Banner: projects · waiting with PD · returned · MoU months reported · evidence needed. Widgets: partner KPIs · *Send a progress update* per mapped project (any district) · *My updates and PD decisions* · *MoU monthly work reports* (12 months, FPO-approved, then PD-verified) · *Evidence needed* (documents the next milestone is waiting for) · *Who reviews your updates* (designations only) · my tasks. **The partner default is set by the Super Admin only** and applies in every district; a PD cannot change it. |
+| District Admin | **Operations dashboard** (Command centre template). Scope: one district. Banner: staff accounts · assignment gaps · imports waiting · data-quality issues · content waiting.<br>Widgets:<br>• *Users & assignments* (accounts per role: active, invitation pending, no login in 30 days, without MFA; *Invite user*; *Resend pending invitations*)<br>• *Assignment gaps* (projects or legs with no owner, mandals without an active APM, CRPs not on any project, CRPs with more than 3 active assignments)<br>• *Data Exchange · import status* (each dataset loaded or waiting; LGD with mandal and village counts, LGD code, capture date and SHA-256 check)<br>• *Content & approvals queue* (site-design drafts, manually added places awaiting approval, CHC booking requests, news posts)<br>• *Data-quality checks*: ambiguous places in SERP letters, sites with no LGD match, duplicate sites, projects without an LGD mandal, incomplete institution records<br>• *Access & security* (no MFA, dormant accounts, failed sign-ins, audit volume; CERT-In 180-day logs)<br>• my tasks<br>No Integration Hub, platform control or AI Studio by default (those follow the delegation policy). Cannot accept milestones or verify project documents. **The District Admin default is set by the Super Admin.** |

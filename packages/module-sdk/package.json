@@ -1,0 +1,17 @@
+{
+  "name": "@serp/module-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "defineModule, navigation composition from module manifests (sidebar, drawer, phone tab bar), filtered by permission codes.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@serp/config": "workspace:*"
+  }
+}

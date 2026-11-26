@@ -1,0 +1,126 @@
+# IMPLEMENTATION ROADMAP
+
+| | |
+|---|---|
+| **Status** | Phase 0: proposed. Durations are **indicative** for a core team of 3–4 (1 lead/architect, 2 full-stack, 1 designer/QA). Final figures come from discovery and the DPR. |
+| **Strategy** | A **demo-first vertical slice** for the SERP presentation, built on the production foundation (no throw-away prototype), then the full phases. |
+
+## 1. Milestones
+
+```mermaid
+gantt
+  dateFormat  YYYY-MM-DD
+  title Indicative plan (weeks from kickoff)
+  section Foundation
+  Phase 0 Architecture & sign-off         :p0, 2026-12-01, 2w
+  Phase 1 Design system + secure core     :p1, after p0, 4w
+  section SERP demo track
+  Phase 2a Public site (reference data)   :p2a, after p1, 3w
+  Phase 7a PD dashboard on reference data :p7a, after p1, 3w
+  M1 SERP DEMO (Vizianagaram + Manyam)    :milestone, m1, after p2a, 0d
+  section Pilot build
+  Phase 3 Geography, staff, CBOs          :p3, after m1, 4w
+  Phase 4 Livelihoods, schemes, credit, FPO/IFC/CHC, FNHW :p4, after p3, 6w
+  Phase 5 Field ops, CRP/IFC, workflows (PWA) :p5, after p3, 5w
+  Phase 6 Dynamic admin + Data Exchange   :p6, after p4, 4w
+  Phase 7 Dashboards, analytics, reports  :p7, after p6, 3w
+  Phase 9 Security, UAT, go-live (pilot)  :p9, after p7, 3w
+  M2 PILOT LIVE                           :milestone, m2, after p9, 0d
+  section Scale
+  Phase 8 Native app (Expo) + offline     :p8, after m2, 6w
+  M3 STATE ROLLOUT READY                  :milestone, m3, after p8, 0d
+```
+
+## 2. Phases (aligned to the brief, with the demo track added)
+
+| Phase | Scope | Exit criteria |
+|---|---|---|
+| **0: Architecture** | This document set · repo audit (done: empty repo, screenshots only) · open decisions | Sign-off on ARCHITECTURE, DATABASE_DESIGN, SECURITY_DESIGN, ROLE_PERMISSION_MATRIX and the decisions in OPEN_DECISIONS |
+| **1: Foundation** | Monorepo (pnpm + Turborepo) · **compliance CI gates** (SAST, SCA, secrets, SBOM, a11y, RLS lint) · **docs site + Storybook skeleton** · design tokens (reference-UI dark theme, Inter + Anek Telugu) and component catalogue · Supabase local (CLI) · migrations: core, geo, iam, authz, audit · Auth (invite, login, MFA) · district registry and resolution (host + URL) · permission engine + RLS · protected portal shell · CLAUDE.md, `.env.example`, Vercel configs (not deployed) | pgTAP RLS matrix green · cross-district access tests green · role-based navigation tests green · no secret key in client bundles |
+| **2a: Public site (demo)** | public-web: home, about, programmes, institutions, livelihoods, FPOs, bazaar, stories, data, contact · te/en · reference figures with source badges · district branding from the registry · Vizianagaram **and** Manyam running from one deployment | Both district hosts render from the DB · Lighthouse ≥ 90 · no hard-coded district content |
+| **7a: Dashboard slice (demo)** | PD dashboard and strategic-targets board on `aggregate_reports` loaded from REFERENCE_DATA_SERP via Data Exchange (template import) | Every tile traceable to a source row · trust badges visible |
+| **M1: SERP demo** | Two districts, public + portal, same codebase, onboarding a district shown live from configuration | SERP feedback recorded → go / no-go |
+| **2b: CMS** | Content workflow (draft → published), media, products, enquiries, revalidation on publish | The publish workflow is enforced by RLS and RPC |
+| **3: Institutions** | Geography import · staff and assignments · SHG / VO / MS / ZS / members (depth per decision #10) | Definition of done (below) |
+| **4: Programmes & livelihoods** | Scheme registry + Generic Intervention Model · strategic targets · entrepreneurs pipeline · livelihoods · credit (fund sources, MCP, linkages, recovery) · agriculture · FPO / FPG / IFC / CHC · enterprises · FNHW · social catalogue | Definition of done per module |
+| **5: Field operations** | Task templates and calendar · CRP and IFC reports · evidence · `field_report` workflow · PWA offline drafts + sync | Duplicate-free sync proven · returned-report loop tested |
+| **6: Dynamic admin + Data Exchange** | Form builder (versions) · workflow designer · dashboard designer · menus · indicator registry UI · full import pipeline with matching, conflicts and rollback · **Platform Control** (delegation, module lifecycle, recycle bin, view-as-user) | Admin can add a scheme, a form field and a dashboard widget **without code** |
+| **6b: Integration Hub** | `apps/api` REST v1 + OpenAPI · API clients and keys · outbox → signed webhooks · inbound hooks · automations builder · connector framework (first: n8n, email, LGD) · MCP server (provide) and MCP registry (consume) · data consumers and shared datasets | An external n8n flow reads data and receives a webhook under RLS scope · API reference auto-published |
+| **6c: AI Studio** | `AgentRuntime` + tool catalogue · agent builder wizard · templates (Ask the Data, Weekly Brief, Report Verification Assistant, Data-Quality, Translator) · approvals inbox · budgets · run logs | Agent answers only within the user's scope (tested) · every write needs approval · costs tracked. **Gated on the AI data-governance decision.** |
+| **7: Analytics** | Rollups (`pg_cron`) · report library · report builder · district comparison · data-quality reports · scheduled exports | Figures reconcile with the source batches |
+| **8: Native app** | Expo app, SQLite store, background sync, device binding, Play Store release | Offline week-long test in a low-connectivity mandal |
+| **9: Hardening & go-live** | Pen test (CERT-In empanelled) · GIGW 3.0 audit · WCAG audit · load test · restore drill · UAT with both districts · training (Telugu + English guides, videos) | Sign-offs from State IT and SERP |
+
+### 2.1 Phase 1 status (26-Nov-2026, local only)
+
+Foundation slice and slice 2 (sign-in + protected shell) built and tested on the developer machine. Nothing deployed; no hosted project; no remote migration. Commands and results: root `README.md`; release notes: `docs/release-notes/2026-11-26-phase1-foundation-slice.md`, `docs/release-notes/2026-11-26-phase1-slice2-sign-in-and-portal-shell.md`.
+
+| Phase 1 item | Status |
+|---|---|
+| Monorepo (pnpm + Turborepo), TypeScript strict, root scripts | **Done** (`build`, `typecheck`, `lint`, `test`, `db:test`, `rls-lint`, `bundle-scan`, `verify`) |
+| Migrations: core, geo, iam, authz, audit | **Done for the foundation tables** (DATABASE_DESIGN §3.2) **and slice 2** (§3.3: `core.settings`, `iam.invitations`, `iam.user_preferences`, MFA/idle role columns, schema `portal`). Not yet: `reporting_periods`, `feature_flags`, `recycle_bin`, `consents`, `geo.unit_lineage`, `lgd_sync_batches`, `place_requests`, `iam.staff_*` |
+| Permission engine + RLS | **Done**: `authz.can` / `can_reach` / `delegated` / grant rules (ADR-21) |
+| Seeds | **Done**: 13 role templates, 20 foundation permissions, 7 delegation defaults, 28 districts (2 pilots by configuration), 28 + 688 + 17,957 LGD units |
+| pgTAP RLS matrix green | **Done on PGlite** (ADR-20): 12 files, 496 assertions, including the aal2 rule (`090`), invitations (`100`) and the portal RPC surface (`110`). To repeat on Supabase local (`supabase test db`) once Docker exists |
+| Cross-district access tests green | **Done** (part of the matrix) |
+| `tools/rls-lint` | **Done** (catalog-based; 0 violations) |
+| No secret key in client bundles | **Done locally** (`pnpm bundle-scan` after build; ESLint import ban in public-web). The scan also fails if the local stand-in appears in the portal build (ADR-22) |
+| Generated DB types in `packages/db` | **Done** from the PGlite catalog (shape of `supabase gen types`); switch to the CLI with Docker |
+| Next.js skeletons (portal, public-web) with Tailwind, next-intl te/en, Inter + Anek Telugu | **Done** (one page each; `next build` passes) |
+| Compliance CI gates | **Partly**: typecheck, ESLint, no-hard-coding literal scan, RLS lint, bundle key scan run locally via `pnpm verify`; SCA run by hand once (`pnpm audit`: no known vulnerabilities). **Not wired:** SAST (CodeQL/Semgrep), SCA in CI (`pnpm audit`/OSV), Gitleaks, SBOM (CycloneDX), licence check, DAST (ZAP), axe/Lighthouse. No CI provider is configured yet |
+| Supabase local (CLI) | **Not done**: no Docker on the machine (ADR-20) |
+| Auth (invite, login, MFA) | **Done on the local stand-in** (ADR-22): login, TOTP enrol/challenge required by role configuration and enforced in the database (ADR-23), reset, invitations, idle timeout, off-boarding. **Supabase path built but not verified** (mocked unit tests only) |
+| Protected portal shell, district resolution in the portal URL | **Done**: `/`, `/d/[district]/…` (403 for other districts), manifest-driven sidebar, rail, drawer, phone tabs, Dashboard (empty state), Geography, Staff & users, Invite, My account. Public-site host resolution: **not started** (Phase 2a) |
+| Role-based navigation tests, Playwright, axe | **Done locally**: Vitest (manifests → nav per permission set) and Playwright + axe against the local stand-in (`pnpm e2e`; see README for counts). Not yet in CI |
+| Docs site + Storybook skeleton, design-token component catalogue | **Not started** (tokens exist in `packages/design-tokens`; no Storybook stories for the shell components yet: gap). KB article `docs/kb/auth-sign-in.{en,te}.md` written; Help Centre screens not built |
+| Vercel configs | **Not started** (nothing deployed, by rule) |
+
+## 3. Definition of done (every module)
+
+From the module prompt, applied to every module:
+
+- [ ] Impact analysis: architecture, migrations, components, dependencies, tables, RLS, permissions, dashboards. No duplication.
+- [ ] Migration(s) with RLS + select/insert/update policies via `authz.*` (no delete policy) + audit trigger + geo_path trigger
+- [ ] pgTAP tests: role × district × action
+- [ ] Manifest updated (permissions, navigation, indicators, widgets, forms)
+- [ ] CRUD with Zod validation (server), optimistic locking
+- [ ] Search, filters, pagination, saved views
+- [ ] Loading / empty / error / access-denied states
+- [ ] Audit events for privileged actions and exports
+- [ ] Responsive (360 px → desktop), keyboard and screen-reader checked
+- [ ] te/en strings
+- [ ] Vitest unit + Playwright e2e per relevant role
+- [ ] Docs updated (module README + affected design docs)
+- [ ] Documentation set per DOCUMENTATION_STRATEGY §4: OpenAPI annotations, event/tool descriptions, `COMMENT ON` for tables, Storybook stories, KB article (te + en) with `helpKey`, release note
+- [ ] Compliance gates green (GOVERNMENT_COMPLIANCE §3). No hard-coded district, scheme or role values.
+- [ ] Report of what actually works, run against the test results
+
+## 4. Testing strategy
+
+| Level | Tool | Gate |
+|---|---|---|
+| Unit | Vitest | PR |
+| DB / RLS | pgTAP via `supabase test db` | PR (migrations) |
+| RLS coverage lint | `tools/rls-lint` | PR |
+| Integration (server actions vs local Supabase) | Vitest + Supabase CLI | PR |
+| E2E per role | Playwright with seeded users per role and district | PR (smoke), nightly (full) |
+| Accessibility | axe (Playwright) | PR on UI changes |
+| Performance | Lighthouse CI budgets (public), k6 load test (portal) | Nightly / release |
+| Security | dependency audit, secret scan, bundle key scan, pen test | Daily / release / pre-go-live |
+
+## 5. Environments and deployment
+
+| Env | Database | Apps | Data |
+|---|---|---|---|
+| Local | Supabase CLI (Docker) | `pnpm dev` (public on :3000, portal on :3001) | Synthetic seed, clearly labelled |
+| Dev | Hosted Supabase project `dev` | Vercel previews | Synthetic + reference |
+| Staging | Hosted `staging` | Vercel preview (protected) | Reference + masked samples |
+| Production | Hosted `prod` (region per decision #2) | Vercel production (protected, manual promotion) | Real, approved only |
+
+- Migrations go through CI (`supabase db push`) with a manual approval gate for staging and production. Destructive migrations require written approval.
+- Production deploys only with explicit authorisation. Never from a local machine.
+- Vercel projects: `district-public-web` (all district domains attached) and `district-portal`.
+
+## 6. District rollout playbook (after pilot approval)
+
+Per district: discovery call (1 day) → geography + staff CSVs → district pack in `districts/<code>/` → onboarding wizard → reference import → content approval → domain + DNS → training (2 days) → go-live. **Target: 2–3 districts per week**, with no engineering work per district.

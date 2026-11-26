@@ -1,0 +1,23 @@
+{
+  "name": "@serp/db-harness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local database harness: PGlite + test-only Supabase shim + migrations + seeds, pgTAP runner and type generator.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "db:test": "node src/cli/db-test.ts",
+    "db:types": "node src/cli/gen-types.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.0"
+  },
+  "devDependencies": {
+    "@serp/config": "workspace:*",
+    "@serp/seed-gen": "workspace:*"
+  }
+}

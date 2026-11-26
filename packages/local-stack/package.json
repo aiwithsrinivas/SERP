@@ -1,0 +1,28 @@
+{
+  "name": "@serp/local-stack",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LOCAL DEVELOPMENT ONLY: in-process PGlite database (same migrations and seeds) and a local stand-in for Supabase Auth (hashed passwords, RFC 6238 TOTP, signed session cookie, per-request JWT claims). Refuses to start on Vercel, staging or production; excluded from production builds (ADR-22).",
+  "exports": {
+    ".": "./src/index.ts",
+    "./guard": "./src/guard.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "totp": "node bin/totp.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.0",
+    "@serp/auth": "workspace:*",
+    "@serp/db": "workspace:*",
+    "otpauth": "9.6.0",
+    "qrcode": "1.5.4",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@serp/config": "workspace:*",
+    "@types/qrcode": "1.5.6"
+  }
+}

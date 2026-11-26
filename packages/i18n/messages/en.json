@@ -1,0 +1,277 @@
+{
+  "common": {
+    "languageName": "English",
+    "language": "Language",
+    "skipToContent": "Skip to main content",
+    "loading": "Loading…",
+    "errorTitle": "Something went wrong",
+    "errorBody": "Please try again. If the problem continues, share the reference below with your administrator.",
+    "errorReference": "Reference",
+    "retry": "Try again",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The page you asked for does not exist.",
+    "accessDeniedTitle": "Access denied",
+    "accessDeniedBody": "You do not have permission to view this page.",
+    "accessDeniedBack": "Go to your districts",
+    "emptyTitle": "Nothing here yet",
+    "signOut": "Sign out",
+    "notVisible": "Not visible in your scope",
+    "help": "Help",
+    "devModeBanner": "Development mode: local stand-in for sign-in and data. Not connected to Supabase."
+  },
+  "portal": {
+    "title": "Staff portal",
+    "platformName": "SERP District Development & Livelihood Intelligence Platform",
+    "brand": "DRDA Platform",
+    "brandSub": "Staff portal",
+    "brandMark": "DP",
+    "foundationNotice": "Foundation build: no feature screens yet. Sign-in, district workspaces and modules arrive in the next steps."
+  },
+  "auth": {
+    "frameTitle": "Staff sign-in",
+    "frameNote": "Invite-only access for DRDA and SERP staff. There is no public sign-up.",
+    "login": {
+      "title": "Sign in",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "forgot": "Forgot your password?"
+    },
+    "errors": {
+      "invalid": "The email or password is not correct.",
+      "locked": "Too many attempts. Try again in {seconds} seconds.",
+      "lockedLater": "Too many attempts. Try again in a few minutes.",
+      "unavailable": "This is not available right now. Please try again.",
+      "email_invalid": "Enter a valid email address.",
+      "password_required": "Enter your password.",
+      "password_too_short": "Use at least 12 characters.",
+      "password_too_long": "Use at most 128 characters.",
+      "password_needs_mix": "Use lower-case and capital letters and at least one digit.",
+      "password_mismatch": "The two passwords do not match.",
+      "code_format": "Enter the 6-digit code from your authenticator app.",
+      "code_invalid": "That code is not correct or was already used. Enter the latest code.",
+      "reset_link_invalid": "This reset link is not valid or has already been used.",
+      "reset_link_expired": "This reset link has expired. Ask for a new one.",
+      "invite_link_invalid": "This invitation link is not valid.",
+      "name_required": "Enter your name."
+    },
+    "notices": {
+      "idle": "You were signed out after a period of inactivity.",
+      "expired": "Your session has ended. Please sign in again.",
+      "no_access": "Your account has no active assignment, so you cannot use the portal. Contact your District Admin.",
+      "signed_out": "You have signed out.",
+      "reset_done": "Your password was changed. Sign in with the new password.",
+      "invite_accepted": "Your account is ready. Sign in to continue."
+    },
+    "mfa": {
+      "title": "Two-step verification",
+      "enrolTitle": "Set up two-step verification",
+      "enrolIntro": "Your role requires a code from an authenticator app (for example Google Authenticator or Microsoft Authenticator) each time you sign in.",
+      "step1": "Scan this QR code with your authenticator app.",
+      "qrAlt": "QR code to add the SERP portal to your authenticator app",
+      "manual": "Or enter this key by hand",
+      "step2": "Enter the 6-digit code the app shows.",
+      "challengeIntro": "Enter the 6-digit code from your authenticator app.",
+      "code": "6-digit code",
+      "verify": "Verify",
+      "signedInAs": "Signed in as {email}.",
+      "notYou": "Not you? Sign out"
+    },
+    "reset": {
+      "title": "Reset your password",
+      "intro": "Enter the email you sign in with. If it belongs to an account, we send a link to set a new password.",
+      "submit": "Send reset link",
+      "sent": "If an account exists for that address, a reset link is on its way. Use it soon: it expires.",
+      "newTitle": "Set a new password",
+      "newPassword": "New password",
+      "confirm": "Confirm the new password",
+      "save": "Save new password",
+      "back": "Back to sign-in",
+      "policy": "At least 12 characters, with lower-case and capital letters and a digit."
+    },
+    "invite": {
+      "title": "Accept your invitation",
+      "intro": "You have been invited to the SERP staff portal.",
+      "district": "District",
+      "role": "Role",
+      "scope": "Area",
+      "email": "Account email",
+      "wholeDistrict": "Whole district",
+      "fullName": "Your name",
+      "password": "Choose a password",
+      "confirm": "Confirm the password",
+      "submit": "Create my account",
+      "twoStepNote": "After your first sign-in you may be asked to set up two-step verification.",
+      "expired": "This invitation has expired. Ask the person who invited you to send a new one.",
+      "used": "This invitation has already been used or was withdrawn.",
+      "not_found": "This invitation link is not valid.",
+      "account_exists": "An account with this email already exists. Sign in instead, or ask your administrator to add this role to it.",
+      "not_authorised": "The person who invited you can no longer grant this role. Ask your District Admin for a new invitation.",
+      "weak_password": "Choose a stronger password.",
+      "unavailable": "Your account could not be created right now. Please try again."
+    }
+  },
+  "nav": {
+    "groups": {
+      "overview": "Overview",
+      "institutions": "Institutions",
+      "livelihoods": "Livelihoods",
+      "finance": "Finance",
+      "fpo_agri": "FPO & agri",
+      "field_ops": "Field ops",
+      "approvals": "Approvals",
+      "public_site": "Public site",
+      "data_reports": "Data & reports",
+      "integrations": "Integrations",
+      "ai_studio": "AI studio",
+      "administration": "Administration",
+      "help": "Help"
+    },
+    "items": {
+      "dashboard": "Dashboard",
+      "geography": "District & geography",
+      "staff": "Staff & users",
+      "invite": "Invite user"
+    },
+    "primary": "Main navigation",
+    "collapse": "Collapse menu",
+    "expand": "Expand menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "menu": "Menu",
+    "home": "Home",
+    "tabs": "Quick navigation",
+    "toggleGroup": "Show or hide {group}"
+  },
+  "shell": {
+    "switcher": "District and role",
+    "switchDistrict": "Switch district",
+    "yourDistricts": "Your districts",
+    "allDistricts": "All districts",
+    "account": "My account",
+    "viewing": "You are viewing {district}",
+    "tools": "Tools"
+  },
+  "chooser": {
+    "title": "Choose a district",
+    "intro": "Your assignments give you access to these district workspaces.",
+    "empty": "You have no district workspace yet. Ask your administrator to assign a district.",
+    "open": "Open {district}",
+    "status": {
+      "pilot": "Pilot",
+      "live": "Live",
+      "planned": "Planned",
+      "onboarding": "Onboarding",
+      "suspended": "Suspended"
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome, {name}",
+    "emptyTitle": "No modules are enabled yet",
+    "emptyBody": "This district workspace is ready. Dashboard figures appear once modules such as institutions, livelihoods and field operations are enabled and their data is approved. No figures are shown until then.",
+    "next": "What you can do now"
+  },
+  "geography": {
+    "title": "District & geography",
+    "mandals": "Mandals",
+    "villages": "Villages",
+    "villagesOf": "Villages of {mandal}",
+    "name": "Name",
+    "nameTe": "Telugu name",
+    "lgd": "LGD code",
+    "villageCount": "Villages",
+    "emptyMandals": "No mandals are visible in your scope.",
+    "emptyVillages": "No villages are visible in this mandal.",
+    "back": "All mandals",
+    "shown": "{count} shown",
+    "source": "Source: LGD snapshot, reference data until cross-checked with an official LGD download.",
+    "scopeNote": "You see the geography within your assignment."
+  },
+  "staff": {
+    "title": "Staff & users",
+    "assignments": "Assignments",
+    "invitations": "Invitations",
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "scope": "Area",
+    "validity": "Valid",
+    "status": "Status",
+    "from": "from {from}",
+    "fromTo": "{from} – {to}",
+    "wholeDistrict": "Whole district",
+    "invite": "Invite user",
+    "expires": "Expires",
+    "emptyAssignments": "No assignments are visible in your scope.",
+    "emptyInvitations": "No invitations yet.",
+    "revoke": "Withdraw",
+    "revokeLabel": "Withdraw the invitation for {email}",
+    "revoked": "The invitation was withdrawn.",
+    "revokeFailed": "The invitation could not be withdrawn.",
+    "state": {
+      "active": "Active",
+      "ended": "Ended",
+      "future": "Starts later"
+    },
+    "invitationStatus": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "revoked": "Withdrawn",
+      "expired": "Expired"
+    }
+  },
+  "invite": {
+    "title": "Invite user",
+    "intro": "The person receives a link to set a password. The link stops working after the period set by the Super Admin.",
+    "email": "Email",
+    "fullName": "Name (optional)",
+    "role": "Role",
+    "scope": "Area",
+    "wholeDistrict": "Whole district",
+    "submit": "Send invitation",
+    "noRoles": "You cannot invite anyone in this district.",
+    "sent": "Invitation created for {email}. It expires on {date}.",
+    "sentLocal": "Development mode: the link was written to the local mail outbox (.local), not emailed.",
+    "notDelivered": "The invitation was created, but email delivery is not configured yet. Ask the platform team before sharing it any other way.",
+    "mfaRole": "requires two-step verification",
+    "errors": {
+      "forbidden": "You are not allowed to give this role in this area.",
+      "conflict": "This email already has a pending invitation in this district.",
+      "invalid": "Check the highlighted fields.",
+      "expired": "Check the highlighted fields.",
+      "not_found": "Check the highlighted fields.",
+      "unavailable": "The invitation could not be created. Please try again."
+    }
+  },
+  "me": {
+    "title": "My account",
+    "profile": "Your profile",
+    "name": "Name",
+    "email": "Email",
+    "userId": "User ID",
+    "assignments": "Your districts & roles",
+    "language": "Language",
+    "languageHelp": "Your choice is saved on your profile.",
+    "security": "Login & security",
+    "twoStep": "Two-step verification",
+    "twoStepStatus": {
+      "on": "On",
+      "off": "Off",
+      "required": "Required"
+    },
+    "twoStepHelp": {
+      "on": "You enter a code from your authenticator app at every sign-in.",
+      "off": "Not required for your roles.",
+      "required": "Your role requires a code from an authenticator app at every sign-in. It cannot be turned off."
+    },
+    "setUpTwoStep": "Set up two-step verification",
+    "signOutHelp": "Sign out on this device.",
+    "noAssignments": "You have no assignments.",
+    "back": "Back to the portal"
+  },
+  "publicSite": {
+    "title": "District website",
+    "notConnected": "This district website is not connected yet. Its content comes from the district registry once the district approves it."
+  }
+}

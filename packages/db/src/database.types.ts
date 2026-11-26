@@ -1,0 +1,947 @@
+// GENERATED FILE: do not edit by hand. Regenerate with `pnpm db:types`.
+// Source: PGlite catalog after applying supabase/migrations (tools/db-harness/src/gen-types.ts).
+// Shape matches `supabase gen types typescript`; replace with the CLI output once Docker is available (ADR-20).
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  "public": {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      [_ in never]: never;
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+  "core": {
+    Tables: {
+      "delegation_policies": {
+        Row: {
+          "id": string;
+          "capability": string;
+          "grantee_role_id": string;
+          "district_id": string | null;
+          "effect": string;
+          "limits": Json;
+          "valid_from": string | null;
+          "valid_to": string | null;
+          "reason": string | null;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+        };
+        Insert: {
+          "id"?: string;
+          "capability": string;
+          "grantee_role_id": string;
+          "district_id"?: string | null;
+          "effect": string;
+          "limits"?: Json;
+          "valid_from"?: string | null;
+          "valid_to"?: string | null;
+          "reason"?: string | null;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Update: {
+          "id"?: string;
+          "capability"?: string;
+          "grantee_role_id"?: string;
+          "district_id"?: string | null;
+          "effect"?: string;
+          "limits"?: Json;
+          "valid_from"?: string | null;
+          "valid_to"?: string | null;
+          "reason"?: string | null;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "delegation_policies_district_id_fkey";
+            columns: ["district_id"];
+            isOneToOne: false;
+            referencedRelation: "districts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      "district_domains": {
+        Row: {
+          "hostname": string;
+          "district_id": string;
+          "is_primary": boolean;
+          "status": string;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+        };
+        Insert: {
+          "hostname": string;
+          "district_id": string;
+          "is_primary"?: boolean;
+          "status"?: string;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Update: {
+          "hostname"?: string;
+          "district_id"?: string;
+          "is_primary"?: boolean;
+          "status"?: string;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "district_domains_district_id_fkey";
+            columns: ["district_id"];
+            isOneToOne: true;
+            referencedRelation: "districts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      "district_modules": {
+        Row: {
+          "id": string;
+          "district_id": string;
+          "module_key": string;
+          "status": string;
+          "settings": Json;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+        };
+        Insert: {
+          "id"?: string;
+          "district_id": string;
+          "module_key": string;
+          "status"?: string;
+          "settings"?: Json;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Update: {
+          "id"?: string;
+          "district_id"?: string;
+          "module_key"?: string;
+          "status"?: string;
+          "settings"?: Json;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "district_modules_district_id_fkey";
+            columns: ["district_id"];
+            isOneToOne: false;
+            referencedRelation: "districts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "district_modules_module_key_fkey";
+            columns: ["module_key"];
+            isOneToOne: false;
+            referencedRelation: "modules";
+            referencedColumns: ["key"];
+          },
+        ];
+      };
+      "districts": {
+        Row: {
+          "id": string;
+          "code": string;
+          "name_en": string;
+          "name_te": string | null;
+          "lgd_code": string;
+          "status": string;
+          "branding": Json;
+          "contact": Json;
+          "default_locale": string;
+          "source_system": string | null;
+          "source_record_id": string | null;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+        };
+        Insert: {
+          "id"?: string;
+          "code": string;
+          "name_en": string;
+          "name_te"?: string | null;
+          "lgd_code": string;
+          "status"?: string;
+          "branding"?: Json;
+          "contact"?: Json;
+          "default_locale"?: string;
+          "source_system"?: string | null;
+          "source_record_id"?: string | null;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Update: {
+          "id"?: string;
+          "code"?: string;
+          "name_en"?: string;
+          "name_te"?: string | null;
+          "lgd_code"?: string;
+          "status"?: string;
+          "branding"?: Json;
+          "contact"?: Json;
+          "default_locale"?: string;
+          "source_system"?: string | null;
+          "source_record_id"?: string | null;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Relationships: [
+        ];
+      };
+      "modules": {
+        Row: {
+          "key": string;
+          "name_en": string;
+          "name_te": string | null;
+          "kind": string;
+          "is_core": boolean;
+          "depends_on": string[];
+          "version": string;
+          "record_status": string;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+        };
+        Insert: {
+          "key": string;
+          "name_en": string;
+          "name_te"?: string | null;
+          "kind": string;
+          "is_core"?: boolean;
+          "depends_on"?: string[];
+          "version"?: string;
+          "record_status"?: string;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Update: {
+          "key"?: string;
+          "name_en"?: string;
+          "name_te"?: string | null;
+          "kind"?: string;
+          "is_core"?: boolean;
+          "depends_on"?: string[];
+          "version"?: string;
+          "record_status"?: string;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Relationships: [
+        ];
+      };
+      "settings": {
+        Row: {
+          "id": string;
+          "key": string;
+          "district_id": string | null;
+          "value": Json;
+          "description": string | null;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+        };
+        Insert: {
+          "id"?: string;
+          "key": string;
+          "district_id"?: string | null;
+          "value": Json;
+          "description"?: string | null;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Update: {
+          "id"?: string;
+          "key"?: string;
+          "district_id"?: string | null;
+          "value"?: Json;
+          "description"?: string | null;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "settings_district_id_fkey";
+            columns: ["district_id"];
+            isOneToOne: false;
+            referencedRelation: "districts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      "setting": {
+        Args: { "p_key": string; "p_district_id"?: string };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      "data_class": "public" | "internal" | "restricted" | "sensitive";
+      "trust_level": "reference" | "reported" | "verified" | "approved" | "published";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+  "geo": {
+    Tables: {
+      "geo_units": {
+        Row: {
+          "id": string;
+          "district_id": string;
+          "level": string;
+          "parent_id": string | null;
+          "path": string;
+          "code": string;
+          "lgd_code": string | null;
+          "name_en": string;
+          "name_te": string | null;
+          "valid_from": string | null;
+          "valid_to": string | null;
+          "record_status": string;
+          "trust_level": Database["core"]["Enums"]["trust_level"];
+          "data_class": Database["core"]["Enums"]["data_class"];
+          "source_system": string | null;
+          "source_record_id": string | null;
+          "import_batch_id": string | null;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+        };
+        Insert: {
+          "id"?: string;
+          "district_id": string;
+          "level": string;
+          "parent_id"?: string | null;
+          "path": string;
+          "code": string;
+          "lgd_code"?: string | null;
+          "name_en": string;
+          "name_te"?: string | null;
+          "valid_from"?: string | null;
+          "valid_to"?: string | null;
+          "record_status"?: string;
+          "trust_level"?: Database["core"]["Enums"]["trust_level"];
+          "data_class"?: Database["core"]["Enums"]["data_class"];
+          "source_system"?: string | null;
+          "source_record_id"?: string | null;
+          "import_batch_id"?: string | null;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Update: {
+          "id"?: string;
+          "district_id"?: string;
+          "level"?: string;
+          "parent_id"?: string | null;
+          "path"?: string;
+          "code"?: string;
+          "lgd_code"?: string | null;
+          "name_en"?: string;
+          "name_te"?: string | null;
+          "valid_from"?: string | null;
+          "valid_to"?: string | null;
+          "record_status"?: string;
+          "trust_level"?: Database["core"]["Enums"]["trust_level"];
+          "data_class"?: Database["core"]["Enums"]["data_class"];
+          "source_system"?: string | null;
+          "source_record_id"?: string | null;
+          "import_batch_id"?: string | null;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "geo_units_parent_id_fkey";
+            columns: ["parent_id"];
+            isOneToOne: false;
+            referencedRelation: "geo_units";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      [_ in never]: never;
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+  "iam": {
+    Tables: {
+      "invitations": {
+        Row: {
+          "id": string;
+          "district_id": string;
+          "geo_unit_id": string | null;
+          "geo_path": string | null;
+          "email": string;
+          "full_name": string | null;
+          "role_id": string;
+          "token_hash": string;
+          "expires_at": string;
+          "status": string;
+          "invited_by": string | null;
+          "accepted_at": string | null;
+          "accepted_user_id": string | null;
+          "record_status": string;
+          "trust_level": Database["core"]["Enums"]["trust_level"];
+          "data_class": Database["core"]["Enums"]["data_class"];
+          "source_system": string;
+          "source_record_id": string | null;
+          "import_batch_id": string | null;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+        };
+        Insert: {
+          "id"?: string;
+          "district_id": string;
+          "geo_unit_id"?: string | null;
+          "geo_path"?: string | null;
+          "email": string;
+          "full_name"?: string | null;
+          "role_id": string;
+          "token_hash": string;
+          "expires_at": string;
+          "status"?: string;
+          "invited_by"?: string | null;
+          "accepted_at"?: string | null;
+          "accepted_user_id"?: string | null;
+          "record_status"?: string;
+          "trust_level"?: Database["core"]["Enums"]["trust_level"];
+          "data_class"?: Database["core"]["Enums"]["data_class"];
+          "source_system"?: string;
+          "source_record_id"?: string | null;
+          "import_batch_id"?: string | null;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Update: {
+          "id"?: string;
+          "district_id"?: string;
+          "geo_unit_id"?: string | null;
+          "geo_path"?: string | null;
+          "email"?: string;
+          "full_name"?: string | null;
+          "role_id"?: string;
+          "token_hash"?: string;
+          "expires_at"?: string;
+          "status"?: string;
+          "invited_by"?: string | null;
+          "accepted_at"?: string | null;
+          "accepted_user_id"?: string | null;
+          "record_status"?: string;
+          "trust_level"?: Database["core"]["Enums"]["trust_level"];
+          "data_class"?: Database["core"]["Enums"]["data_class"];
+          "source_system"?: string;
+          "source_record_id"?: string | null;
+          "import_batch_id"?: string | null;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "invitations_role_id_fkey";
+            columns: ["role_id"];
+            isOneToOne: false;
+            referencedRelation: "roles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      "permissions": {
+        Row: {
+          "code": string;
+          "module_key": string;
+          "action": string;
+          "description": string;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+        };
+        Insert: {
+          "code": string;
+          "module_key": string;
+          "action": string;
+          "description": string;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Update: {
+          "code"?: string;
+          "module_key"?: string;
+          "action"?: string;
+          "description"?: string;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Relationships: [
+        ];
+      };
+      "profiles": {
+        Row: {
+          "id": string;
+          "full_name": string | null;
+          "email": string | null;
+          "preferred_locale": string | null;
+          "status": string;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+        };
+        Insert: {
+          "id": string;
+          "full_name"?: string | null;
+          "email"?: string | null;
+          "preferred_locale"?: string | null;
+          "status"?: string;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Update: {
+          "id"?: string;
+          "full_name"?: string | null;
+          "email"?: string | null;
+          "preferred_locale"?: string | null;
+          "status"?: string;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Relationships: [
+        ];
+      };
+      "role_permissions": {
+        Row: {
+          "role_id": string;
+          "permission_code": string;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+        };
+        Insert: {
+          "role_id": string;
+          "permission_code": string;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Update: {
+          "role_id"?: string;
+          "permission_code"?: string;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_permission_code_fkey";
+            columns: ["permission_code"];
+            isOneToOne: false;
+            referencedRelation: "permissions";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "role_permissions_role_id_fkey";
+            columns: ["role_id"];
+            isOneToOne: false;
+            referencedRelation: "roles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      "roles": {
+        Row: {
+          "id": string;
+          "key": string;
+          "district_id": string | null;
+          "name_en": string;
+          "name_te": string | null;
+          "level": number;
+          "is_system": boolean;
+          "record_status": string;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+          "mfa_required": boolean;
+          "idle_timeout_minutes": number;
+        };
+        Insert: {
+          "id"?: string;
+          "key": string;
+          "district_id"?: string | null;
+          "name_en": string;
+          "name_te"?: string | null;
+          "level": number;
+          "is_system"?: boolean;
+          "record_status"?: string;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+          "mfa_required"?: boolean;
+          "idle_timeout_minutes"?: number;
+        };
+        Update: {
+          "id"?: string;
+          "key"?: string;
+          "district_id"?: string | null;
+          "name_en"?: string;
+          "name_te"?: string | null;
+          "level"?: number;
+          "is_system"?: boolean;
+          "record_status"?: string;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+          "mfa_required"?: boolean;
+          "idle_timeout_minutes"?: number;
+        };
+        Relationships: [
+        ];
+      };
+      "user_assignments": {
+        Row: {
+          "id": string;
+          "user_id": string;
+          "role_id": string;
+          "district_id": string | null;
+          "scope_geo_unit_id": string | null;
+          "module_keys": string[] | null;
+          "valid_from": string;
+          "valid_to": string | null;
+          "assigned_by": string | null;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+        };
+        Insert: {
+          "id"?: string;
+          "user_id": string;
+          "role_id": string;
+          "district_id"?: string | null;
+          "scope_geo_unit_id"?: string | null;
+          "module_keys"?: string[] | null;
+          "valid_from"?: string;
+          "valid_to"?: string | null;
+          "assigned_by"?: string | null;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Update: {
+          "id"?: string;
+          "user_id"?: string;
+          "role_id"?: string;
+          "district_id"?: string | null;
+          "scope_geo_unit_id"?: string | null;
+          "module_keys"?: string[] | null;
+          "valid_from"?: string;
+          "valid_to"?: string | null;
+          "assigned_by"?: string | null;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_assignments_role_id_fkey";
+            columns: ["role_id"];
+            isOneToOne: false;
+            referencedRelation: "roles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      "user_preferences": {
+        Row: {
+          "user_id": string;
+          "sidebar_state": string;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+        };
+        Insert: {
+          "user_id": string;
+          "sidebar_state"?: string;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Update: {
+          "user_id"?: string;
+          "sidebar_state"?: string;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Relationships: [
+        ];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      "role_keys_of": {
+        Args: { "p_user_id": string };
+        Returns: string[];
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+  "portal": {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      "accept_invitation": {
+        Args: { "p_token_hash": string; "p_user_id": string; "p_full_name"?: string };
+        Returns: string;
+      };
+      "create_invitation": {
+        Args: { "p_district_code": string; "p_email": string; "p_full_name": string; "p_role_id": string; "p_scope_geo_unit_id": string; "p_token_hash": string };
+        Returns: unknown[];
+      };
+      "district_geo": {
+        Args: { "p_district_code": string; "p_parent_id"?: string };
+        Returns: unknown[];
+      };
+      "district_invitations": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "district_staff": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "geo_unit": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "invitation_preview": {
+        Args: { "p_token_hash": string };
+        Returns: unknown[];
+      };
+      "invite_roles": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "my_context": {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      "revoke_invitation": {
+        Args: { "p_invitation_id": string };
+        Returns: boolean;
+      };
+      "set_my_locale": {
+        Args: { "p_locale": string };
+        Returns: unknown;
+      };
+      "set_my_preferences": {
+        Args: { "p_sidebar_state": string };
+        Returns: unknown;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type PublicSchemaName = Exclude<keyof Database, "public" | "graphql_public">;
+
+/** Row type of a table: Tables<"geo", "geo_units">. */
+export type Tables<S extends PublicSchemaName, T extends keyof Database[S]["Tables"]> =
+  Database[S]["Tables"][T] extends { Row: infer R } ? R : never;
+export type TablesInsert<S extends PublicSchemaName, T extends keyof Database[S]["Tables"]> =
+  Database[S]["Tables"][T] extends { Insert: infer I } ? I : never;
+export type TablesUpdate<S extends PublicSchemaName, T extends keyof Database[S]["Tables"]> =
+  Database[S]["Tables"][T] extends { Update: infer U } ? U : never;
+export type Enums<S extends PublicSchemaName, E extends keyof Database[S]["Enums"]> = Database[S]["Enums"][E];

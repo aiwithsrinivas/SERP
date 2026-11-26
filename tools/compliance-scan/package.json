@@ -1,0 +1,19 @@
+{
+  "name": "@serp/compliance-scan",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local compliance gates: secret-key scan of built client bundles, and the no-hard-coding scan for district and mandal names in application code.",
+  "scripts": {
+    "bundles": "node src/bundles-cli.ts",
+    "literals": "node src/literals-cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@serp/seed-gen": "workspace:*"
+  },
+  "devDependencies": {
+    "@serp/config": "workspace:*"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$comment": "Foundation permission catalogue (ROLE_PERMISSION_MATRIX §3 rows: District & geography, Staff & users, Audit log, Platform control). Codes are <area>.<entity>.<action>. Business-module codes arrive with their module manifests.",
+  "permissions": [
+    { "code": "platform.full_control", "module_key": "platform-control", "action": "admin", "description": "Platform Super Admin: every action on every row in every district (CLAUDE.md principle 9). Reserved; never bundled into district roles." },
+    { "code": "platform.delegation.manage", "module_key": "platform-control", "action": "admin", "description": "Write delegation policies (DATABASE_DESIGN §7.2)." },
+    { "code": "platform.module.manage", "module_key": "platform-control", "action": "admin", "description": "Install, configure and retire modules in the platform registry." },
+    { "code": "platform.permission.manage", "module_key": "platform-control", "action": "admin", "description": "Create or change permission codes (Super Admin only, PLATFORM_CONTROL §1.3)." },
+    { "code": "core.district.read", "module_key": "core", "action": "read", "description": "See the district record and its domains and enabled modules." },
+    { "code": "core.district.create", "module_key": "core", "action": "create", "description": "Register a new district." },
+    { "code": "core.district.update", "module_key": "core", "action": "update", "description": "Change a district's status, branding, contact block and default language." },
+    { "code": "core.domain.manage", "module_key": "core", "action": "admin", "description": "Add, activate or disable public-site hostnames of a district." },
+    { "code": "core.module.enable", "module_key": "core", "action": "admin", "description": "Enable, disable or archive a module for a district (delegated capability module.enable)." },
+    { "code": "core.delegation.read", "module_key": "platform-control", "action": "read", "description": "Read the delegation policies that apply to your tier and districts." },
+    { "code": "geo.unit.read", "module_key": "geography", "action": "read", "description": "See geography units within your scope (and their parents)." },
+    { "code": "geo.unit.create", "module_key": "geography", "action": "create", "description": "Add geography units (clusters, habitations, missing villages)." },
+    { "code": "geo.unit.update", "module_key": "geography", "action": "update", "description": "Change non-LGD attributes of geography units (e.g. Telugu names); LGD names and codes stay locked." },
+    { "code": "iam.user.read", "module_key": "identity", "action": "read", "description": "See staff profiles whose assignments fall within your scope." },
+    { "code": "iam.user.invite", "module_key": "identity", "action": "create", "description": "Invite new staff accounts." },
+    { "code": "iam.user.update", "module_key": "identity", "action": "update", "description": "Change staff profiles (status, email) within your scope, for users below your level." },
+    { "code": "iam.assignment.read", "module_key": "identity", "action": "read", "description": "See role assignments within your scope." },
+    { "code": "iam.assignment.manage", "module_key": "identity", "action": "admin", "description": "Grant, change or end role assignments within your scope, for roles below your level (delegated capability user.manage)." },
+    { "code": "iam.role.manage", "module_key": "identity", "action": "admin", "description": "Create or change roles and their permission bundles (delegated capability role.create)." },
+    { "code": "audit.event.read", "module_key": "audit", "action": "read", "description": "Read the audit log for your districts." }
+  ]
+}

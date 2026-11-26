@@ -1,0 +1,154 @@
+# PORTAL SCREEN INVENTORY
+
+| | |
+|---|---|
+| **Host** | `portal.[APPROVED_DOMAIN]` |
+| **URL pattern** | `/d/{district-code}/{module}/...` (district-scoped) · `/state/...` (State users) · `/platform/...` (super admin) |
+| **Rule** | Navigation is generated from module manifests and filtered by the user's permissions. Hidden ≠ secure: every route also checks on the server and is protected by RLS. |
+
+Each list screen has: filters, search, pagination, saved views, export (permissioned), and empty / loading / error / access-denied states.
+Each record screen has: status and trust badges, a history tab (audit and workflow) and a workflow action bar.
+
+## 1. Global
+
+| Screen | Route |
+|---|---|
+| Login (email+password / OTP), MFA challenge, forgot password, accept invite | `/login`, `/mfa`, `/reset`, `/invite/{token}` |
+| District chooser (multi-district users only) | `/` |
+| Profile, language, notification preferences, sessions | `/me` |
+| Notifications centre | `/d/{d}/notifications` |
+| Global search (records within scope) | `⌘K` / `/d/{d}/search` |
+| Access denied · Not found · Maintenance | system |
+
+## 2. Navigation and screens (22 sections)
+
+| # | Section | Screens |
+|---|---|---|
+| 1 | **Overview** | Role dashboard (template per role) · Alerts · My work queue |
+| 2 | **District & Geography** | District profile & settings · Mandals list/detail · Clusters list/detail · Villages list/detail · Geography import · Boundary viewer (Phase 7) |
+| 3 | **Staff & Users** | Users list · User detail (assignments, history) · Invite user · Assignments by geography · Staff postings (HR-light, not an HRMS) |
+| 4 | **Institutions: overview** | Pyramid (ZS → MS → VO → SHG → members, plus FPOs) with counts · profile completeness by mandal · documents missing or expiring · registrations due · data-quality checks |
+| 5–9 | **Zilla Samakhya · Mandal Samakhyas · VOs · SHGs · FPOs (+ FPGs, CLFs)** | One list screen per type (filters: mandal, cluster, status, completeness, compliance). **One shared record page** for every type with tabs: Overview · Profile · Registrations · Documents · Members · Office bearers · Federation · Bank & finance · Meetings · Schemes · Reports · History. "Add institution" wizard with **cascading geography dropdowns** and parent selection (only valid parents in the same district). |
+| 9b | **Members (people)** | Person directory (restricted, masked), with every membership across SHG, FPO and office-bearer roles · duplicate-candidate review |
+| 9c | **Agri operations** | **IFCs** list/detail · **CHCs** list/detail (equipment, hire log, revenue) · FPO business activity and value chains |
+| 2b | **District & Geography → Geography master** | Tree browser (district → mandal → cluster → village → habitation), LGD codes · manual place requests and approvals · LGD sync batches with diff review (State Admin) · correction requests |
+| 10 | **Agriculture & Farmers** | Farmers list/detail · Natural farming coverage |
+| 11 | **Farms & Crops** | Farms list · Crop cycles by season · Crop calendar |
+| 12 | **Livelihoods** | Sector overview (farm / non-farm) · Women-entrepreneur pipeline (identified → sanctioned → grounded) · Strategic targets board (34 farm + 17 non-farm) · Scheme detail (targets vs achievement by mandal) · Participations list/detail · Value chains |
+| 13 | **Enterprises** | Enterprise list · Enterprise detail (assets, grounding evidence, scheme, credit) |
+| 14 | **Programmes & Schemes** | Scheme registry · Scheme detail (stages, form, districts enabled) · Targets setting (by geography and period) · Aggregate report entry · **Credit & Finance**: fund-source dashboard, MCP list/detail, linkages, recovery · **FNHW** dashboard & entries · Social / non-livelihood catalogue |
+| 15 | **Field Operations** | Field ops overview · Task templates & reporting calendar · Task board · Visits log · **CRP reports** (list / submit / detail) · **IFC Anchor reports** (cluster summary, linked CRP reports) · Evidence gallery · **Sync monitor** (phones by last sync, photos still on phones, returns not yet seen, failures, per-phone sync log, *Remind*; MOBILE_ARCHITECTURE §6.3) |
+| 16 | **Tasks & Approvals** | My approvals queue (verify / approve / return), including **field app reports** (tagged *Field app*, filtered to the reviewer's geography) · Review panel for a field report: answers, evidence, history, return comment with ready-made reasons, versions (MOBILE_ARCHITECTURE §6.1) · Workflow instance detail (timeline) · SLA breaches / escalations |
+| 17 | **Reports & Analytics** | Report library (standard reports) · Report builder (indicator × geography × period) · District comparison (State) · Data quality report · Scheduled reports |
+| 18 | **Data Exchange Centre** | Templates · New import (upload → map → validate → match → preview → commit) · Batch history · Batch detail (errors, conflicts, reconciliation, rollback) · Exports history · External systems registry |
+| 19 | **Public Website Manager** | Pages · News & events · Success stories · Gallery · Documents · Published figures (select indicator values to publish) · Home-page layout · Menu · Content approval queue · Preview as public |
+| 20 | **Product Catalogue** | Products list/detail · Producers · Categories · Enquiries inbox |
+| 21 | **Notifications** | Compose (in-app, later SMS/WhatsApp) · Templates · Delivery log |
+| 22 | **Platform Administration** | Modules per district · Roles & permissions · Form builder (versions) · Workflow designer · Dashboard designer · Indicator registry · Menus · Categories / dropdown lists · District onboarding wizard · Feature flags · Audit log viewer · System health |
+
+### 2.1 Additional sections (control, integrations, AI, help)
+
+| # | Section | Screens |
+|---|---|---|
+| 23 | **Platform Control** (Super Admin; delegated parts for State/District Admin) | Districts (create, suspend, delete) · Modules (global and per district, lifecycle) · Delegation policies · Feature flags · All users / all roles · Recycle bin · View as user · Maintenance mode · System health · Audit explorer |
+| 24 | **Integration Hub** | API clients and keys · Developer docs link (OpenAPI explorer) · Webhook subscriptions · Delivery log and replay · Inbound hooks · Automations (When/If/Then builder + run log) · Connectors (government APIs, n8n, WhatsApp, SMS, email) · MCP servers (consume) · MCP server settings (provide) · Data consumers and shared datasets |
+| 25 | **AI Studio** | Agents · Agent builder (wizard: basics → instructions → tools → knowledge → triggers → limits → approvals → test → publish) · Test console · Versions · Run history (tool calls, approvals, cost) · Approvals inbox · Knowledge library · Usage and budgets · Global AI settings / kill switch |
+| 26 | **Help Centre** | KB home (role-filtered) · Article · Search · Learning paths · Contextual help panel (from any screen) · What's new (release notes) · KB authoring (for authors) |
+| — | **Public Website Manager → Widgets** | Contact widget (WhatsApp / phone / other) with live preview, per district |
+| — | **Settings → Account** (every user; spec in DESIGN_DIRECTION §5.4) | Your profile · Your districts & roles · Login & security (password, two-step verification, active sessions, recent sign-ins, trusted field devices) · Language & region · **Appearance** (Light / Dark / System / High contrast tiles · accent tiles with an Active badge · density · font size, Telugu and English) · Language · Notifications · Help & support |
+| — | **Platform Control → Themes** (Super Admin; District Admin if delegated) | Theme list · **Theme builder** (accent, surface tint, radius, density, fonts) with automatic contrast check and a light/dark live preview · Assign to platform / district / public site · Lock settings · Versions |
+
+### 2.2 Sidebar grouping (reference-UI style)
+
+```
+OVERVIEW        Dashboard · My work · Notifications
+INSTITUTIONS    Community institutions · SHGs · VOs · Mandal Samakhyas · Zilla Samakhyas
+LIVELIHOODS     Livelihoods · Strategic targets · Entrepreneurs · Enterprises · FNHW
+FINANCE         Credit & finance · Fund sources · MCPs
+FPO & AGRI      FPOs · IFCs · CHCs · Farmers · Farms & crops
+FIELD OPS       Tasks · Reports (CRP / IFC) · Visits · Evidence · Sync
+APPROVALS       Approvals queue (badge) · Escalations
+PUBLIC SITE     Pages · News · Stories · Gallery · Documents · Published figures · Bazaar · Widgets
+DATA & REPORTS  Reports · Analytics · Data Exchange Centre
+INTEGRATIONS    API & keys · Webhooks · Automations · Connectors · MCP
+AI STUDIO       Agents · Runs · Approvals · Knowledge
+ADMINISTRATION  District & geography · Staff & users · Roles · Forms · Workflows · Dashboards · Settings · Platform control
+HELP            Help Centre · What's new
+```
+Every group and item is generated from module manifests and shown only if the user holds the permission.
+
+## 3. Dashboard wireframes
+
+### 3.1 Project Director
+
+```
+┌ <District> ▾   │ Overview                          🔍  🔔 3  👤 PD ┐
+│ Period: [FY 2026-27 ▾] [Nov ▾]   Trust: [Approved+ ▾]  [Export]    │
+├────────────┬────────────┬────────────┬────────────┬───────────────┤
+│ SHGs       │ VOs        │ Entrepr.   │ Grounded   │ Credit (₹ Cr) │
+│ 40,284 ⓡ   │ 1,205 ⓡ    │ 19,235 ⓡ   │ 9,020 ⓡ    │ 1,051/1,605   │
+│ ▲0.4% m/m  │            │            │ 46.9%      │ 65.5% ⓡ       │
+├────────────┴────────────┴────────────┴────────────┴───────────────┤
+│ Programme progress (target vs achieved)    │ Mandal comparison map │
+│ ▇▇▇▇▇▇▇▇░░ Dairy units      2,586/8,641    │ [choropleth: grounded │
+│ ▇▇▇▇▇░░░░░ Backyard poultry   756/2,493    │  % by mandal]         │
+│ ▇▇▇▇▇▇░░░░ Natural farming    555/1,724    │  tap → mandal drill   │
+│ [View all 51 strategic targets ▸]           │                       │
+├─────────────────────────────────────────────┼───────────────────────┤
+│ Field reporting this month                  │ Needs your action     │
+│ CRP reports 1,240/1,571 submitted (79%)     │ • 18 approvals        │
+│ Verified 960 · Returned 42 · Overdue 331    │ • 3 imports to review │
+│ [by mandal ▸]                               │ • 5 content items     │
+├─────────────────────────────────────────────┴───────────────────────┤
+│ Alerts: 4 mandals < 50% reporting · Unnathi recovery below threshold│
+│ Data quality: 212 SHGs missing VO link · 37 duplicate candidates    │
+└─────────────────────────────────────────────────────────────────────┘
+ⓡ = Reference (SERP, 24-Nov-2026), unverified. Dist-X figures used only as an illustration of layout.
+```
+
+### 3.2 CRP (mobile-first)
+
+```
+┌──────────────────────────┐
+│ ☰  Namaste, Lakshmi   ⟳✓ │  ← sync status
+│ Village: <assigned>      │
+├──────────────────────────┤
+│ TODAY                    │
+│ ▢ SHG visit: Sri Durga   │
+│ ▢ SHG visit: Lakshmi     │
+│ ▢ Monthly report (due 5) │
+├──────────────────────────┤
+│ RETURNED (1)          ⚠  │
+│ Oct report: add photo    │
+├──────────────────────────┤
+│ DRAFTS (2) · SENT (14)   │
+├──────────────────────────┤
+│ [ + New report ]         │
+├──────────────────────────┤
+│ 🏠  📋  ➕  🔔  👤        │
+└──────────────────────────┘
+```
+
+### 3.3 IFC Anchor
+
+```
+Cluster: <assigned>   CRP reports this month: 22/28 submitted
+┌───────────────┬──────────┬──────────┬────────────┐
+│ CRP           │ Status   │ Visits   │ Follow-ups │
+│ ...           │ Verified │ 12       │ 1          │
+└───────────────┴──────────┴──────────┴────────────┘
+[Prepare cluster report ▸]  ← pre-filled from the CRP reports (linked, not re-typed)
+```
+
+## 4. Field interface screens (PWA in pilot → native app in Phase 8)
+
+Simplified (owner decision, 25-Nov-2026): the 15 screens first listed are merged into **five tabs plus a lock screen**, so a CRP never has to look for where something lives. Rules and the screen list: MOBILE_ARCHITECTURE §6. Prototype: `#field`.
+
+| Tab | Holds (originally separate screens) |
+|---|---|
+| **Today** | Home · task list (tick to finish) · planned visits (Check in) · returned reports (reviewer comment + *Fix and send again*) · unfinished draft (*Continue*) · notifications |
+| **Groups** | Assigned villages and SHGs · search · SHG quick view (group facts only, no member data) · start a report for that group |
+| **Report** (centre button) | Report type picker → report form, one question group per step, evidence capture (photo, optional GPS) inside the form, *Check and send* |
+| **Sent** | Last synced + *Sync now* · drafts · outbox / waiting for signal · sent history with status (With APM / Accepted, *Photo waits for Wi-Fi*) · returned reports |
+| **Me** | Profile · language · display · photos on Wi-Fi only · **Sync** (last synced, waiting, photos waiting, *Sync now*, recent syncs) · call my APM · lock · open staff portal |
+| *(no tab)* | Login / PIN lock · offline banner (shown on every tab when there is no signal) |
