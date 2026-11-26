@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { generateInviteToken, hashInviteToken, invitationLink, type CookieJar } from '@serp/auth';
+import { generateInviteToken, hashInviteToken, invitationLink, needsTwoStep, type CookieJar } from '@serp/auth';
 import { geoRowSchema, myContextSchema, staffRowSchema } from '@serp/db';
 import { currentTotp, TOTP_PERIOD_SECONDS } from '../src/crypto';
 import { findRepoRoot } from '../src/database';
@@ -93,14 +93,15 @@ describe('local stand-in', () => {
     expect(last).toMatchObject({ ok: false, reason: 'locked' });
   });
 
-  it('a PD signs in at aal1, gets no permissions until TOTP, then aal2', async () => {
+  it('two-step is optional (OPEN_DECISIONS #45): an enrolled PD is still asked for the code, then reaches aal2', async () => {
     const jar = new Jar();
     const auth = stack.auth(jar);
     expect(await auth.signInWithPassword(users.pd1!.email, users.pd1!.password)).toMatchObject({ ok: true });
     let ctx = await ctxOf(stack.auth(jar));
     expect(ctx.aal).toBe('aal1');
-    expect(ctx.mfa_required).toBe(true);
-    expect(ctx.districts).toHaveLength(0);
+    expect(ctx.mfa_required).toBe(false);
+    // The role no longer requires it, but this user has a verified factor, so the portal asks for the code.
+    expect(needsTwoStep(ctx, await stack.auth(jar).getAssurance())).toBe(true);
     expect(await stack.auth(jar).verifyTotp(null, '000000')).toMatchObject({ ok: false });
     expect(await stack.auth(jar).verifyTotp(null, currentTotp(users.pd1!.totpSecret!))).toEqual({ ok: true });
     ctx = await ctxOf(stack.auth(jar));

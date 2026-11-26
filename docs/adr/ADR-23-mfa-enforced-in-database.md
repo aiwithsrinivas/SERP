@@ -34,6 +34,14 @@ can read through `auth.jwt()`.
 - On Supabase, AAL comes from GoTrue; the local stand-in sets the same claim (ADR-22). Supabase's own MFA enforcement
   options (e.g. requiring aal2 in a database hook) are not needed for this rule.
 
+## Update 26-Nov-2026: two-step is optional (OPEN_DECISIONS #45)
+
+The project owner made two-step verification optional for every role. Migration `20261126100500_iam_mfa_optional` sets
+`iam.roles.mfa_required = false` on the system templates and the seed no longer sets it. The mechanism in this ADR is
+unchanged and still tested (the pgTAP files turn the flag on inside their own transactions): setting the flag back to true
+for a template makes its holders' permissions depend on an aal2 session again, with no code change. Users who turn two-step
+on in My account are asked for the code at every sign-in by the portal (`needsTwoStep`).
+
 ## References
 
 SECURITY_DESIGN §3 · DATABASE_DESIGN §3.3 · ROLE_PERMISSION_MATRIX §1 · `supabase/tests/database/090_mfa_aal.test.sql`

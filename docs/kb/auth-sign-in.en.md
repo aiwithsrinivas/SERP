@@ -25,17 +25,17 @@ wrong attempts the portal makes you wait before you try again; the waiting time 
 You are signed out. Ask your District Admin to check your assignment.
 
 **Signed out after a while?** For safety the portal signs you out when you have not used it for some time: 30 minutes
-for roles that need two-step verification (Super Admin, State Admin, District Admin, Project Director), longer for other
+for the Super Admin, State Admin, District Admin and Project Director, longer for other
 roles. These limits are set by the platform, not by you.
 
 ## 2. Two-step verification
 
-Some roles (currently Platform Super Admin, State Admin, District Admin and Project Director) must enter a six-digit
-code from an authenticator app every time they sign in. Other staff may turn it on from **My account**.
+Two-step verification is optional, and we recommend it, especially for admins and Project Directors. Turn it on from
+**My account**. After that you enter a six-digit code from an authenticator app every time you sign in.
 
 **Setting it up (first time):**
 1. Install an authenticator app on your phone (for example Google Authenticator or Microsoft Authenticator).
-2. After you sign in with your password, choose **Set up two-step verification**.
+2. Sign in, open **My account** and choose **Set up two-step verification**.
 3. Scan the QR code with the app, or type the key shown under it.
 4. Enter the six-digit code the app shows and choose **Verify**.
 

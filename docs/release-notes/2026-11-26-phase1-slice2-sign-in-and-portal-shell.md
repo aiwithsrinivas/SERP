@@ -9,9 +9,10 @@
 **For staff (what it means)**
 - Invite-only sign-in to the staff portal with email and password (at least 8 characters since 26 Nov 2026, OPEN_DECISIONS #44; with lower-case and capital
   letters and a digit). Repeated wrong passwords make you wait before trying again.
-- Two-step verification with an authenticator app (TOTP) is **required** for the Platform Super Admin, State Admin,
-  District Admin and Project Director, and optional for others. Until the code step is done, the database itself shows
-  these users nothing.
+- Two-step verification with an authenticator app (TOTP) is **optional** for everyone since 26 Nov 2026
+  (OPEN_DECISIONS #45; it was required for the Platform Super Admin, State Admin, District Admin and Project Director).
+  Anyone can turn it on in My account. A role can be made to require it again by configuration, and the database then
+  shows its holders nothing until the code step is done (ADR-23).
 - Forgot-password links, invitation links (district, role and area shown before you accept), and sign-out.
 - Automatic sign-out after inactivity: 30 minutes for the roles above, 2 hours for others (role configuration).
 - A user whose assignment has ended is signed out and told they have no access.

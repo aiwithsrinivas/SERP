@@ -9,7 +9,7 @@ test.describe('sign-in, two-step verification, reset, off-boarding', () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test('PD (MFA required, enrolled): password, then TOTP challenge, then own district', async ({ page }) => {
+  test('PD with two-step turned on: password, then TOTP challenge, then own district', async ({ page }) => {
     const u = users().pd1!;
     await english(page.context());
     await signInPassword(page, u.email, u.password);
@@ -25,23 +25,26 @@ test.describe('sign-in, two-step verification, reset, off-boarding', () => {
     await expect(page.getByRole('heading', { name: en.dashboard.emptyTitle })).toBeVisible();
   });
 
-  test('PD of the second pilot enrols TOTP on first sign-in, then is challenged', async ({ page }) => {
+  test('two-step is optional (OPEN_DECISIONS #45): PD2 signs in with a password, turns it on in My account, then is challenged', async ({ page }) => {
     const u = users().pd2!;
     await english(page.context());
     await signInPassword(page, u.email, u.password);
-    await expect(page.getByRole('heading', { name: en.auth.mfa.enrolTitle })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/d/${u.districtCode}$`)); // no code asked: not set up, not required
+    await page.goto('/me');
+    await expect(page.getByTestId('two-step-status')).toHaveText(en.me.twoStepStatus.off);
+    await page.getByRole('link', { name: en.me.setUpTwoStep }).click();
     await page.getByRole('button', { name: en.auth.mfa.enrolTitle }).click();
     await expect(page.getByRole('img', { name: en.auth.mfa.qrAlt })).toBeVisible();
     const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
     await page.getByLabel(en.auth.mfa.code).fill(await freshCode(secret));
     await page.getByRole('button', { name: en.auth.mfa.verify }).click();
-    await expect(page).toHaveURL(new RegExp(`/d/${u.districtCode}$`));
+    await expect(page).not.toHaveURL(/\/mfa/);
     await page.goto('/me');
-    await expect(page.getByTestId('two-step-status')).toHaveText(en.me.twoStepStatus.required);
+    await expect(page.getByTestId('two-step-status')).toHaveText(en.me.twoStepStatus.on);
     await page.getByRole('main').getByRole('button', { name: en.common.signOut }).click();
     await expect(page.getByRole('status').filter({ hasText: en.auth.notices.signed_out })).toBeVisible();
     await signInPassword(page, u.email, u.password);
-    await expect(page.getByRole('heading', { name: en.auth.mfa.title })).toBeVisible();
+    await expect(page.getByRole('heading', { name: en.auth.mfa.title })).toBeVisible(); // now asked every time
     await page.getByLabel(en.auth.mfa.code).fill(await freshCode(secret));
     await page.getByRole('button', { name: en.auth.mfa.verify }).click();
     await expect(page).toHaveURL(new RegExp(`/d/${u.districtCode}$`));

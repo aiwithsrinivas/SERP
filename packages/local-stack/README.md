@@ -27,12 +27,12 @@ with the TOTP secrets (add one to an authenticator app, or use `pnpm local:totp 
 
 | Key / email | Role | Two-step verification |
 |---|---|---|
-| `super@example.invalid` | Platform Super Admin (all districts, district chooser) | required, pre-enrolled |
-| `pd1@example.invalid` | Project Director, first pilot | required, pre-enrolled |
-| `pd2@example.invalid` | Project Director, second pilot | required, enrols on first sign-in |
-| `da1@example.invalid` | District Admin, first pilot (can invite) | required, pre-enrolled |
-| `dpm1@example.invalid` | DPM, first pilot | not required |
-| `apm1@example.invalid` | APM, one mandal of the first pilot | not required |
+| `super@example.invalid` | Platform Super Admin (all districts, district chooser) | on (pre-enrolled) |
+| `pd1@example.invalid` | Project Director, first pilot | on (pre-enrolled) |
+| `pd2@example.invalid` | Project Director, second pilot | off; can turn it on in My account |
+| `da1@example.invalid` | District Admin, first pilot (can invite) | on (pre-enrolled) |
+| `dpm1@example.invalid` | DPM, first pilot | off |
+| `apm1@example.invalid` | APM, one mandal of the first pilot | off |
 | `ended1@example.invalid` | DPM whose assignment has ended | signs in, then "no access" |
 
 Pilots and the APM's mandal come from the seeded configuration (status `pilot`, LGD order). Invitation and reset links

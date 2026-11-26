@@ -93,13 +93,13 @@ create policy product_public_read on content.products for select to anon
 | Item | Proposal |
 |---|---|
 | Provider | Supabase Auth |
-| Staff login | Email + password with **mandatory TOTP MFA for State Admin, District Admin, PD and Platform Super Admin** |
+| Staff login | Email + password. **TOTP two-step verification is optional for every user** (OPEN_DECISIONS #45, 26-Nov-2026; it was mandatory for State Admin, District Admin, PD and Platform Super Admin). Anyone can turn it on in My account, and is then asked for a code at every sign-in. Re-requiring it for a role is a data change (`iam.roles.mfa_required`), enforced in the database (ADR-23) |
 | Field staff (CRP / IFC) | Phone OTP *or* issued username + PIN. Needs a decision: SMS OTP requires an approved SMS gateway with DLT template registration (OPEN_DECISIONS #3) |
 | Account creation | Invite-only (no public sign-up). Invites are issued by District Admin or State Admin within their scope. |
 | Sessions | httpOnly cookies on `portal.[domain]` only. The public site has no session. Idle timeout 30 min for portal admin roles; longer refresh for field devices with device binding (Phase 8). |
 | Redirect URLs | Allow-list: `https://portal.[domain]/**`, staging and preview patterns, `http://localhost:3001/**` for local |
 | Off-boarding | Ending an assignment (`valid_to`) revokes its scopes immediately (trigger), and the session is revoked on the next request |
-| Password policy | Minimum 8 characters with lower-case, capital letters and a digit (OWASP ASVS 5.0 V6.2.1; OPEN_DECISIONS #44), breached-password check, lockout with back-off. TOTP two-step verification stays mandatory for admin roles and the PD |
+| Password policy | Minimum 8 characters with lower-case, capital letters and a digit (OWASP ASVS 5.0 V6.2.1; OPEN_DECISIONS #44), breached-password check, lockout with back-off. TOTP two-step verification is optional (#45) |
 | **As built (Phase 1 slice 2)** | MFA is `iam.roles.mfa_required` (data) and is enforced in `authz.*` with the JWT `aal` claim: an aal1 session of an MFA role gets no rows (ADR-23). Idle timeout = lowest `iam.roles.idle_timeout_minutes` among active assignments, enforced by a signed activity cookie in the portal proxy. Invitations: `iam.invitations` (SHA-256 token hash, expiry from `core.settings`), accepted only by the server-only job. The portal reads and writes only through `portal.*` functions; a local stand-in runs the same functions for development and cannot be deployed (ADR-22). Open: email provider (#39), breached-password check (#40), per-account back-off on Supabase (#41) |
 
 ---

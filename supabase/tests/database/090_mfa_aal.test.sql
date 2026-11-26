@@ -1,20 +1,29 @@
 -- Two-step verification is enforced in the database (ADR-23; migration 20261126100100).
 -- Assignments whose role has mfa_required give NO permissions through authz.can / can_reach / can_anywhere /
 -- has_full_control / is_member unless the JWT has aal = 'aal2'. Roles without the flag are unaffected.
+-- The seeded templates no longer set the flag (OPEN_DECISIONS #45), so this file sets it for the test.
 -- Matrix: role x district x action at aal1 vs aal2. No role name is checked in code: the flag is data.
 begin;
 select no_plan();
 select tests.setup_cast();
 
 -- ===== Configuration (seeded data, not code) ===================================================
+-- Since 26-Nov-2026 two-step verification is optional for every template (OPEN_DECISIONS #45).
+select is((select count(*) from iam.roles where district_id is null and mfa_required), 0::bigint,
+  'no template requires two-step verification (optional per user, OPEN_DECISIONS #45)');
 select is(
-  (select array_agg(key order by key) from iam.roles where district_id is null and mfa_required),
+  (select array_agg(key order by key) from iam.roles where district_id is null and idle_timeout_minutes = 30),
   array['district_admin', 'platform_super_admin', 'project_director', 'state_admin']::text[],
-  'mfa_required is seeded for the Super Admin, State Admin, District Admin and PD templates');
-select is((select count(*) from iam.roles where mfa_required and idle_timeout_minutes <> 30), 0::bigint,
-  'MFA-required templates have a 30-minute idle timeout');
-select ok((select bool_and(idle_timeout_minutes > 30) from iam.roles where district_id is null and not mfa_required),
+  'admin and PD templates keep the 30-minute idle timeout');
+select ok((select bool_and(idle_timeout_minutes > 30) from iam.roles where district_id is null and idle_timeout_minutes <> 30),
   'other templates have a longer idle timeout');
+
+-- The enforcement itself must keep working for any role that is configured to require it again.
+-- Turn the flag on (inside this rolled-back transaction) for the templates the matrix below uses.
+update iam.roles set mfa_required = true
+ where district_id is null and key in ('platform_super_admin', 'state_admin', 'district_admin', 'project_director');
+select is((select count(*) from iam.roles where district_id is null and mfa_required), 4::bigint,
+  'test setup: four templates require two-step verification for the matrix below');
 select is((select count(*) from authz.user_scopes s join iam.user_assignments a on a.id = s.assignment_id
             join iam.roles r on r.id = a.role_id where s.mfa_required is distinct from r.mfa_required), 0::bigint,
   'every derived scope carries its role''s mfa_required flag');

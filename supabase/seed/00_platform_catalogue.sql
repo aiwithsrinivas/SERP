@@ -44,10 +44,10 @@ on conflict (code) do update
 
 -- Role templates (district_id null). Level and bundle are configuration: inserted once, then owned by the Super Admin.
 insert into iam.roles (key, district_id, name_en, level, is_system, mfa_required, idle_timeout_minutes) values
-  ('platform_super_admin', null, 'Platform Super Admin', 100, true, true, 30),
-  ('state_admin', null, 'State Admin', 90, true, true, 30),
-  ('project_director', null, 'Project Director', 80, true, true, 30),
-  ('district_admin', null, 'District Admin', 70, true, true, 30),
+  ('platform_super_admin', null, 'Platform Super Admin', 100, true, false, 30),
+  ('state_admin', null, 'State Admin', 90, true, false, 30),
+  ('project_director', null, 'Project Director', 80, true, false, 30),
+  ('district_admin', null, 'District Admin', 70, true, false, 30),
   ('dpm', null, 'District Project Manager', 60, true, false, 120),
   ('module_admin', null, 'Module Admin', 55, true, false, 120),
   ('apm', null, 'Assistant Project Manager', 50, true, false, 120),

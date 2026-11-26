@@ -41,11 +41,11 @@ interface Plan {
 }
 
 const PLANS: Plan[] = [
-  { key: 'super', name: 'Demo Super Admin', roleKey: 'platform_super_admin', district: 'none', enrolTotp: true, note: 'All districts. Two-step verification required (pre-enrolled).' },
-  { key: 'pd1', name: 'Demo PD One', roleKey: 'project_director', district: 'pilot1', enrolTotp: true, note: 'PD of the first pilot. Two-step verification required (pre-enrolled).' },
-  { key: 'pd2', name: 'Demo PD Two', roleKey: 'project_director', district: 'pilot2', enrolTotp: false, note: 'PD of the second pilot. Two-step verification required: enrols on first sign-in.' },
-  { key: 'da1', name: 'Demo District Admin', roleKey: 'district_admin', district: 'pilot1', enrolTotp: true, note: 'District Admin of the first pilot: can invite. Two-step verification required (pre-enrolled).' },
-  { key: 'dpm1', name: 'Demo DPM', roleKey: 'dpm', district: 'pilot1', enrolTotp: false, note: 'DPM of the first pilot. No two-step verification required.' },
+  { key: 'super', name: 'Demo Super Admin', roleKey: 'platform_super_admin', district: 'none', enrolTotp: true, note: 'All districts. Two-step verification turned on (pre-enrolled), so a code is asked at sign-in.' },
+  { key: 'pd1', name: 'Demo PD One', roleKey: 'project_director', district: 'pilot1', enrolTotp: true, note: 'PD of the first pilot. Two-step verification turned on (pre-enrolled).' },
+  { key: 'pd2', name: 'Demo PD Two', roleKey: 'project_director', district: 'pilot2', enrolTotp: false, note: 'PD of the second pilot. Two-step verification off: signs in with a password and can turn it on in My account.' },
+  { key: 'da1', name: 'Demo District Admin', roleKey: 'district_admin', district: 'pilot1', enrolTotp: true, note: 'District Admin of the first pilot: can invite. Two-step verification turned on (pre-enrolled).' },
+  { key: 'dpm1', name: 'Demo DPM', roleKey: 'dpm', district: 'pilot1', enrolTotp: false, note: 'DPM of the first pilot. Two-step verification off.' },
   { key: 'apm1', name: 'Demo APM', roleKey: 'apm', district: 'pilot1', scope: 'first_mandal', enrolTotp: false, note: 'APM scoped to one mandal of the first pilot.' },
   { key: 'ended1', name: 'Demo Ended Assignment', roleKey: 'dpm', district: 'pilot1', ended: true, enrolTotp: false, note: 'Assignment ended yesterday: signs in, then sees "no access".' },
 ];

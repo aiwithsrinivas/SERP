@@ -3,6 +3,9 @@
 begin;
 select no_plan();
 select tests.setup_cast();
+-- Two-step verification is optional since 26-Nov-2026 (OPEN_DECISIONS #45). The aal1 checks below need roles that
+-- require it, so this rolled-back transaction turns the flag on for the District Admin and PD templates.
+update iam.roles set mfa_required = true where district_id is null and key in ('district_admin', 'project_director');
 
 create or replace function tests.token_hash(p_token text)
 returns text language sql immutable set search_path = ''
