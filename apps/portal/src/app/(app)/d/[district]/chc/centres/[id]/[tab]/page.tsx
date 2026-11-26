@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
 import { LoadingBlock } from '@/components/loading-block';
 import { RemoveButton, VerifyButton } from '@/components/agri/entry-actions';
+import { ScrollRegion } from '@/components/agri/scroll-region';
 import { AgriHistory } from '@/components/agri/history-list';
 import { ResultNotices } from '@/components/agri/result-notices';
 import { TrustChip } from '@/components/agri/trust-chip';
@@ -89,7 +90,7 @@ async function Equipment({ s, district, id }: TabProps) {
     <section className="grid gap-4" aria-label={t('record.tabs.equipment')}>
       <Head title={t('record.tabs.equipment')} intro={t('equipment.intro')} addHref={add} addLabel={t('equipment.add')} />
       {rows.length === 0 ? <EmptyState title={t('equipment.empty')}><p>{t('equipment.emptyHint')}</p></EmptyState> : (
-        <div className="card table-wrap">
+        <ScrollRegion label={t('record.tabs.equipment')}>
           <table className="data-table" data-testid="equipment-table">
             <thead>
               <tr>
@@ -121,7 +122,7 @@ async function Equipment({ s, district, id }: TabProps) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
       <p className="text-xs text-muted">{t('equipment.unitNote')}</p>
     </section>
@@ -136,7 +137,7 @@ async function Rates({ s, district, id }: TabProps) {
     <section className="grid gap-4" aria-label={t('record.tabs.rates')}>
       <Head title={t('record.tabs.rates')} intro={t('rates.intro')} addHref={add} addLabel={t('rates.add')} />
       {rows.length === 0 ? <EmptyState title={t('rates.empty')}><p>{t('rates.emptyHint')}</p></EmptyState> : (
-        <div className="card table-wrap">
+        <ScrollRegion label={t('record.tabs.rates')}>
           <table className="data-table" data-testid="rate-table">
             <thead>
               <tr>
@@ -170,7 +171,7 @@ async function Rates({ s, district, id }: TabProps) {
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
     </section>
   );
@@ -186,7 +187,7 @@ async function Hires({ s, district, id }: TabProps) {
     <section className="grid gap-4" aria-label={t('record.tabs.hires')}>
       <Head title={t('record.tabs.hires')} intro={t('hires.intro')} addHref={add} addLabel={t('hires.add')} />
       {rows.length === 0 ? <EmptyState title={t('hires.empty')}><p>{t('hires.emptyHint')}</p></EmptyState> : (
-        <div className="card table-wrap">
+        <ScrollRegion label={t('record.tabs.hires')}>
           <table className="data-table" data-testid="hire-table">
             <thead>
               <tr>
@@ -231,7 +232,7 @@ async function Hires({ s, district, id }: TabProps) {
               </tr>
             </tfoot>
           </table>
-        </div>
+        </ScrollRegion>
       )}
       <p className="text-xs text-muted">{t('hires.privacyNote')}</p>
     </section>
@@ -246,7 +247,7 @@ async function Maintenance({ s, district, id }: TabProps) {
     <section className="grid gap-4" aria-label={t('record.tabs.maintenance')}>
       <Head title={t('record.tabs.maintenance')} intro={t('maintenance.intro')} addHref={add} addLabel={t('maintenance.add')} />
       {rows.length === 0 ? <EmptyState title={t('maintenance.empty')}><p>{t('maintenance.emptyHint')}</p></EmptyState> : (
-        <div className="card table-wrap">
+        <ScrollRegion label={t('record.tabs.maintenance')}>
           <table className="data-table" data-testid="maintenance-table">
             <thead>
               <tr>
@@ -278,7 +279,7 @@ async function Maintenance({ s, district, id }: TabProps) {
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
     </section>
   );

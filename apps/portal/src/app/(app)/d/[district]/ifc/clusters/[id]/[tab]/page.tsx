@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
 import { LoadingBlock } from '@/components/loading-block';
 import { RemoveButton, VerifyButton } from '@/components/agri/entry-actions';
+import { ScrollRegion } from '@/components/agri/scroll-region';
 import { AgriHistory } from '@/components/agri/history-list';
 import { ResultNotices } from '@/components/agri/result-notices';
 import { TrustChip } from '@/components/agri/trust-chip';
@@ -103,7 +104,7 @@ async function Plan({ s, district, id, quarter }: TabProps & { quarter: string }
       </div>
       {lines.length === 0 ? <EmptyState title={t('plan.empty')}><p>{t('plan.emptyHint')}</p></EmptyState> : (
         <>
-          <div className="card table-wrap">
+          <ScrollRegion label={t('plan.gridCaption')}>
             <table className="data-table" data-testid="plan-grid">
               <caption className="sr-only">{t('plan.gridCaption')}</caption>
               <thead>
@@ -139,8 +140,8 @@ async function Plan({ s, district, id, quarter }: TabProps & { quarter: string }
                 })}
               </tbody>
             </table>
-          </div>
-          <div className="card table-wrap">
+          </ScrollRegion>
+          <ScrollRegion label={t('plan.linesTitle')}>
             <table className="data-table" data-testid="plan-lines">
               <caption className="border-b border-border-subtle px-4 py-3 text-left font-semibold">{t('plan.linesTitle')}</caption>
               <thead>
@@ -177,7 +178,7 @@ async function Plan({ s, district, id, quarter }: TabProps & { quarter: string }
                 })}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
           <p className="text-xs text-muted">{t('plan.note')}</p>
         </>
       )}
@@ -199,7 +200,7 @@ async function Achievements({ s, district, id }: TabProps) {
         {canUpdate ? <Link href={`${base}/new`} className="btn btn-primary"><Icon name="plus" />{t('achievements.add')}</Link> : null}
       </div>
       {rows.length === 0 ? <EmptyState title={t('achievements.empty')}><p>{t('achievements.emptyHint')}</p></EmptyState> : (
-        <div className="card table-wrap">
+        <ScrollRegion label={t('record.tabs.achievements')}>
           <table className="data-table" data-testid="achievement-table">
             <thead>
               <tr>
@@ -231,7 +232,7 @@ async function Achievements({ s, district, id }: TabProps) {
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
     </section>
   );
@@ -285,7 +286,7 @@ async function Lsc({ s, district, id }: TabProps) {
           {canUpdate ? <Link href={`${base}/new`} className="btn btn-primary"><Icon name="plus" />{t('lsc.log.add')}</Link> : null}
         </div>
         {log.length === 0 ? <EmptyState title={t('lsc.log.empty')} /> : (
-          <div className="card table-wrap">
+          <ScrollRegion label={t('lsc.log.title')}>
             <table className="data-table" data-testid="lsc-log">
               <thead>
                 <tr>
@@ -315,7 +316,7 @@ async function Lsc({ s, district, id }: TabProps) {
                 })}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         )}
       </section>
     </section>

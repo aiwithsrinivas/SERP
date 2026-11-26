@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
 import { LoadingBlock } from '@/components/loading-block';
 import { TrustChip } from '@/components/agri/trust-chip';
+import { ScrollRegion } from '@/components/agri/scroll-region';
 import { CHC_PERMISSIONS, matches, num, placeName, rupees } from '@/lib/agri-view';
 import { listCentres, requireChc, type ChcSession } from '@/server/chc';
 
@@ -82,7 +83,7 @@ async function Centres({ s, district, f }: { s: ChcSession; district: string; f:
       ) : shown.length === 0 ? (
         <EmptyState title={t('filters.none')}><p>{t('filters.noneHint')}</p></EmptyState>
       ) : (
-        <div className="card table-wrap">
+        <ScrollRegion label={t('centres.title')}>
           <table className="data-table" data-testid="centre-table">
             <caption className="sr-only">{t('centres.caption', { n: shown.length })}</caption>
             <thead>
@@ -115,7 +116,7 @@ async function Centres({ s, district, f }: { s: ChcSession; district: string; f:
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
     </div>
   );

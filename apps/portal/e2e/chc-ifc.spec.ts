@@ -2,7 +2,7 @@ import { ORIGIN } from './port';
 import { mkdirSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect as baseExpect, test, type Browser, type Page } from '@playwright/test';
 import te from '../../../packages/i18n/messages/te.json' with { type: 'json' };
 import { en, signIn, users } from './helpers';
 
@@ -14,6 +14,8 @@ import { en, signIn, users } from './helpers';
  * phone, te + en). Test rows are clearly labelled E2E and live only in the disposable e2e database.
  */
 test.describe.configure({ mode: 'serial' });
+// Saves can take long on a cold `next dev` while other worktrees build on the same machine.
+const expect = baseExpect.configure({ timeout: 60_000 });
 test.setTimeout(900_000); // first visits compile each route in `next dev`; other worktrees build on the same machine
 
 const C = en.chc;

@@ -7,6 +7,7 @@ import { Icon } from '@/components/icon';
 import { LoadingBlock } from '@/components/loading-block';
 import { Notice } from '@/components/notice';
 import { Kpi } from '@/components/agri/kpi';
+import { ScrollRegion } from '@/components/agri/scroll-region';
 import { CHC_PERMISSIONS, num, placeName, rupees } from '@/lib/agri-view';
 import { formatDay } from '@/lib/names';
 import { requireChc, type ChcSession } from '@/server/chc';
@@ -58,7 +59,7 @@ async function Overview({ s, district }: { s: ChcSession; district: string }) {
           <div className="grid gap-5 lg:grid-cols-2">
             <section className="card" aria-labelledby="mandal-title">
               <h2 id="mandal-title" className="border-b border-border-subtle px-4 py-3 font-semibold">{t('overview.byMandal')}</h2>
-              <div className="table-wrap">
+              <ScrollRegion label={t('overview.byMandal')} card={false}>
                 <table className="data-table" data-testid="chc-by-mandal">
                   <thead>
                     <tr>
@@ -83,7 +84,7 @@ async function Overview({ s, district }: { s: ChcSession; district: string }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollRegion>
             </section>
             <section className="card grid content-start gap-3 p-4" aria-labelledby="reasons-title">
               <h2 id="reasons-title" className="font-semibold">{t('overview.reasons')}</h2>

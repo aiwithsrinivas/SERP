@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
 import { LoadingBlock } from '@/components/loading-block';
 import { TrustChip } from '@/components/agri/trust-chip';
+import { ScrollRegion } from '@/components/agri/scroll-region';
 import { IFC_PERMISSIONS, matches, num, percent, placeName } from '@/lib/agri-view';
 import { listClusters, requireIfc, type IfcSession } from '@/server/ifc';
 
@@ -82,7 +83,7 @@ async function Clusters({ s, district, f }: { s: IfcSession; district: string; f
       ) : shown.length === 0 ? (
         <EmptyState title={tc('filters.none')}><p>{tc('filters.noneHint')}</p></EmptyState>
       ) : (
-        <div className="card table-wrap">
+        <ScrollRegion label={t('clusters.title')}>
           <table className="data-table" data-testid="cluster-table">
             <caption className="sr-only">{t('clusters.caption', { n: shown.length })}</caption>
             <thead>
@@ -115,7 +116,7 @@ async function Clusters({ s, district, f }: { s: IfcSession; district: string; f
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
     </div>
   );

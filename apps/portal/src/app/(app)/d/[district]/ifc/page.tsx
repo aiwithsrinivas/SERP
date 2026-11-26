@@ -8,6 +8,7 @@ import { Icon } from '@/components/icon';
 import { LoadingBlock } from '@/components/loading-block';
 import { Notice } from '@/components/notice';
 import { Kpi } from '@/components/agri/kpi';
+import { ScrollRegion } from '@/components/agri/scroll-region';
 import { IFC_PERMISSIONS, monthLabel, num, percent, placeName, quarterParam } from '@/lib/agri-view';
 import { requireIfc, type IfcSession } from '@/server/ifc';
 
@@ -74,7 +75,7 @@ async function Overview({ s, district }: { s: IfcSession; district: string }) {
                 <Link className="btn btn-ghost btn-sm" href={`${root}?q=${shiftQuarter(o.quarter.start, 1)}`}>{t('plan.next')}</Link>
               </nav>
             </div>
-            <div className="table-wrap">
+            <ScrollRegion label={t('overview.planVsAchievement', { quarter: quarterName })} card={false}>
               <table className="data-table" data-testid="ifc-progress">
                 <thead>
                   <tr>
@@ -104,12 +105,12 @@ async function Overview({ s, district }: { s: IfcSession; district: string }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollRegion>
             <p className="px-4 py-3 text-xs text-muted">{t('overview.progressNote')}</p>
           </section>
           <section className="card" aria-labelledby="mandal-title">
             <h2 id="mandal-title" className="border-b border-border-subtle px-4 py-3 font-semibold">{t('overview.byMandal')}</h2>
-            <div className="table-wrap">
+            <ScrollRegion label={t('overview.byMandal')} card={false}>
               <table className="data-table" data-testid="ifc-by-mandal">
                 <thead>
                   <tr>
@@ -136,7 +137,7 @@ async function Overview({ s, district }: { s: IfcSession; district: string }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollRegion>
           </section>
         </>
       )}
