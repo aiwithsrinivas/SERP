@@ -99,7 +99,7 @@ create policy product_public_read on content.products for select to anon
 | Sessions | httpOnly cookies on `portal.[domain]` only. The public site has no session. Idle timeout 30 min for portal admin roles; longer refresh for field devices with device binding (Phase 8). |
 | Redirect URLs | Allow-list: `https://portal.[domain]/**`, staging and preview patterns, `http://localhost:3001/**` for local |
 | Off-boarding | Ending an assignment (`valid_to`) revokes its scopes immediately (trigger), and the session is revoked on the next request |
-| Password policy | Minimum 12 characters, breached-password check, lockout with back-off |
+| Password policy | Minimum 8 characters with lower-case, capital letters and a digit (OWASP ASVS 5.0 V6.2.1; OPEN_DECISIONS #44), breached-password check, lockout with back-off. TOTP two-step verification stays mandatory for admin roles and the PD |
 | **As built (Phase 1 slice 2)** | MFA is `iam.roles.mfa_required` (data) and is enforced in `authz.*` with the JWT `aal` claim: an aal1 session of an MFA role gets no rows (ADR-23). Idle timeout = lowest `iam.roles.idle_timeout_minutes` among active assignments, enforced by a signed activity cookie in the portal proxy. Invitations: `iam.invitations` (SHA-256 token hash, expiry from `core.settings`), accepted only by the server-only job. The portal reads and writes only through `portal.*` functions; a local stand-in runs the same functions for development and cannot be deployed (ADR-22). Open: email provider (#39), breached-password check (#40), per-account back-off on Supabase (#41) |
 
 ---

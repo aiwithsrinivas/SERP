@@ -44,7 +44,7 @@
       "unavailable": "This is not available right now. Please try again.",
       "email_invalid": "Enter a valid email address.",
       "password_required": "Enter your password.",
-      "password_too_short": "Use at least 12 characters.",
+      "password_too_short": "Use at least 8 characters.",
       "password_too_long": "Use at most 128 characters.",
       "password_needs_mix": "Use lower-case and capital letters and at least one digit.",
       "password_mismatch": "The two passwords do not match.",
@@ -87,7 +87,7 @@
       "confirm": "Confirm the new password",
       "save": "Save new password",
       "back": "Back to sign-in",
-      "policy": "At least 12 characters, with lower-case and capital letters and a digit."
+      "policy": "At least 8 characters, with lower-case and capital letters and a digit."
     },
     "invite": {
       "title": "Accept your invitation",

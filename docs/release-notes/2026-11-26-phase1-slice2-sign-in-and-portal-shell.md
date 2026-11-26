@@ -7,7 +7,7 @@
 ## What is in this release
 
 **For staff (what it means)**
-- Invite-only sign-in to the staff portal with email and password (at least 12 characters, with lower-case and capital
+- Invite-only sign-in to the staff portal with email and password (at least 8 characters since 26 Nov 2026, OPEN_DECISIONS #44; with lower-case and capital
   letters and a digit). Repeated wrong passwords make you wait before trying again.
 - Two-step verification with an authenticator app (TOTP) is **required** for the Platform Super Admin, State Admin,
   District Admin and Project Director, and optional for others. Until the code step is done, the database itself shows

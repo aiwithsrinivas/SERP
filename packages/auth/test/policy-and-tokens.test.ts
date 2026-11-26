@@ -7,12 +7,12 @@ import {
 } from '../src/index';
 
 describe('password policy (SECURITY_DESIGN §3, mirrors supabase/config.toml)', () => {
-  it('requires at least 12 characters', () => {
-    expect(PASSWORD_MIN_LENGTH).toBe(12);
-    const r = passwordSchema.safeParse('Short1abcde');
+  it('requires at least 8 characters', () => {
+    expect(PASSWORD_MIN_LENGTH).toBe(8);
+    const r = passwordSchema.safeParse('Short1a');
     expect(r.success).toBe(false);
     if (!r.success) expect(firstIssueKey(r.error)).toBe('password_too_short');
-    expect(passwordSchema.safeParse('Long-enough-1A').success).toBe(true);
+    expect(passwordSchema.safeParse('Enough1a').success).toBe(true);
   });
   it('requires lower, upper case and digits', () => {
     const r = passwordSchema.safeParse('alllowercaseletters1');

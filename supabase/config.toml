@@ -34,9 +34,9 @@ additional_redirect_urls = ["http://localhost:3001/**"]
 # Invite-only accounts (SECURITY_DESIGN §3).
 enable_signup = false
 jwt_expiry = 3600
-# Password policy (SECURITY_DESIGN §3): at least 12 characters; mirrored by @serp/auth passwordSchema.
+# Password policy (SECURITY_DESIGN §3): at least 8 characters (OPEN_DECISIONS #44); mirrored by @serp/auth passwordSchema.
 # Leaked-password protection is a hosted-project setting (OPEN_DECISIONS #40).
-minimum_password_length = 12
+minimum_password_length = 8
 password_requirements = "lower_upper_letters_digits"
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10

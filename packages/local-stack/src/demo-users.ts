@@ -51,7 +51,7 @@ const PLANS: Plan[] = [
 ];
 
 function demoPassword(): string {
-  // Satisfies the policy (12+ chars, lower, upper, digit) and is unique per database build.
+  // Satisfies the policy (8+ chars, lower, upper, digit) and is unique per database build.
   return `Demo-${randomBytes(9).toString('base64url')}-7aZ`;
 }
 

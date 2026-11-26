@@ -2,10 +2,10 @@ import { z } from 'zod';
 
 /**
  * Input validation for every auth server action and route handler (CLAUDE.md coding standards). The password
- * policy mirrors supabase/config.toml ([auth] minimum_password_length = 12, password_requirements =
+ * policy mirrors supabase/config.toml ([auth] minimum_password_length = 8, password_requirements =
  * "lower_upper_letters_digits") so both paths reject the same passwords (SECURITY_DESIGN §3).
  */
-export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 
 export const emailSchema = z.string().trim().toLowerCase().max(254, 'email_invalid').pipe(z.email('email_invalid'));

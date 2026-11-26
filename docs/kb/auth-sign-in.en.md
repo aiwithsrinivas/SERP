@@ -51,14 +51,14 @@ directly: the database itself refuses (ADR-23).
 
 1. On the sign-in page choose **Forgot your password?**
 2. Enter your email and choose **Send reset link**. The message is the same whether or not the address has an account.
-3. Open the link in the email soon (it expires) and choose a new password: at least 12 characters, with lower-case and
+3. Open the link in the email soon (it expires) and choose a new password: at least 8 characters, with lower-case and
    capital letters and a digit.
 4. Sign in again with the new password (and the two-step code if your role needs it).
 
 ## 4. Accepting an invitation
 
 1. Open the invitation link from the email. It shows the district, your role and your area.
-2. Check your name, choose a password (at least 12 characters, lower-case and capital letters and a digit) and choose
+2. Check your name, choose a password (at least 8 characters, lower-case and capital letters and a digit) and choose
    **Create my account**.
 3. Sign in. If your role needs two-step verification you set it up now (section 2).
 
