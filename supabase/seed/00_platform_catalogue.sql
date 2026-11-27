@@ -100,7 +100,10 @@ insert into iam.permissions (code, module_key, action, description) values
   ('mkt.enquiry.reveal', 'market', 'approve', 'Move a matched enquiry to Introduced: the buyer and the matched producers receive each other''s contact (ADR-19). Written to the audit log.'),
   ('mkt.buyer.read', 'market', 'read', 'See the buyer registry with masked contacts (full contact on the record, audited).'),
   ('mkt.buyer.manage', 'market', 'update', 'Add and change buyer organisations in the registry.'),
-  ('mkt.commodity.manage', 'market', 'admin', 'Add and change commodities of the platform commodity register (state level).')
+  ('mkt.commodity.manage', 'market', 'admin', 'Add and change commodities of the platform commodity register (state level).'),
+  ('core.setting.read', 'core', 'read', 'Open Settings: the platform defaults and this district''s own values, with who may change each (DATABASE_DESIGN §7.1).'),
+  ('core.setting.update', 'core', 'update', 'Change a district''s own value of a setting whose definition names this permission, where the Super Admin has delegated settings.write:<key> (DATABASE_DESIGN §7.1).'),
+  ('config.designation.manage', 'identity', 'admin', 'Confirm or change the role template suggested for a designation; needs the delegated designation.confirm (DATABASE_DESIGN §7.3, OPEN_DECISIONS #209).')
 on conflict (code) do update
   set module_key = excluded.module_key, action = excluded.action, description = excluded.description
   where (iam.permissions.module_key, iam.permissions.action, iam.permissions.description)
@@ -170,6 +173,9 @@ select r.id, v.permission_code
     ('state_admin', 'proj.target.verify'),
     ('state_admin', 'mkt.lot.read'),
     ('state_admin', 'mkt.commodity.manage'),
+    ('state_admin', 'core.setting.read'),
+    ('state_admin', 'core.setting.update'),
+    ('state_admin', 'config.designation.manage'),
     ('project_director', 'core.district.read'),
     ('project_director', 'geo.unit.read'),
     ('project_director', 'iam.user.read'),
@@ -207,6 +213,8 @@ select r.id, v.permission_code
     ('project_director', 'mkt.enquiry.reveal'),
     ('project_director', 'mkt.buyer.read'),
     ('project_director', 'mkt.buyer.manage'),
+    ('project_director', 'core.setting.read'),
+    ('project_director', 'core.setting.update'),
     ('district_admin', 'core.district.read'),
     ('district_admin', 'core.district.update'),
     ('district_admin', 'core.module.enable'),
@@ -244,6 +252,8 @@ select r.id, v.permission_code
     ('district_admin', 'proj.target.read'),
     ('district_admin', 'proj.target.set'),
     ('district_admin', 'mkt.lot.read'),
+    ('district_admin', 'core.setting.read'),
+    ('district_admin', 'core.setting.update'),
     ('dpm', 'core.district.read'),
     ('dpm', 'geo.unit.read'),
     ('dpm', 'iam.user.read'),
@@ -454,7 +464,11 @@ select v.capability, r.id, null, v.effect, v.limits, v.reason
     ('target.set', 'state_admin', 'allow', '{}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (State Admin C U): set scheme targets for any district (DATABASE_DESIGN §14.1.3).'),
     ('target.set', 'district_admin', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (District Admin U): set scheme targets in their own district (OPEN_DECISIONS #123).'),
     ('target.set', 'dpm', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (DPM C U): set scheme targets in their own district (OPEN_DECISIONS #123).'),
-    ('target.set', 'module_admin', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (Module Admin C U): set scheme targets in their own district (OPEN_DECISIONS #123).')
+    ('target.set', 'module_admin', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (Module Admin C U): set scheme targets in their own district (OPEN_DECISIONS #123).'),
+    ('settings.write:mkt.buyer.reveal_level', 'project_director', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX (mkt.cfg: PD, District Admin); OPEN_DECISIONS #150, #303: the district value of the buyer reveal level, with core.setting.update.'),
+    ('settings.write:mkt.buyer.reveal_level', 'district_admin', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX (mkt.cfg: PD, District Admin); OPEN_DECISIONS #150, #303: the district value of the buyer reveal level, with core.setting.update.'),
+    ('settings.write:inst.completeness.low_threshold', 'state_admin', 'allow', '{}'::jsonb, 'OPEN_DECISIONS #303: a district''s incomplete-record threshold (Institution Registry), with core.setting.update.'),
+    ('settings.write:inst.completeness.low_threshold', 'district_admin', 'allow', '{"own_district":true}'::jsonb, 'OPEN_DECISIONS #303: the district''s own incomplete-record threshold (Institution Registry), with core.setting.update.')
   ) as v(capability, role_key, effect, limits, reason)
   join iam.roles r on r.key = v.role_key and r.district_id is null
 on conflict on constraint delegation_policies_uniq do nothing;
@@ -466,7 +480,7 @@ begin
     raise exception 'seed: platform settings incomplete';
   end if;
   if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics', 'institutions', 'exchange', 'dashboard', 'programmes', 'chc', 'ifc', 'projects', 'schemes', 'market']::text[])) <> 16
-     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'inst.institution.read', 'inst.institution.create', 'inst.institution.update', 'inst.institution.verify', 'exchange.import.read', 'exchange.import.run', 'exchange.import.commit', 'dashboard.district.view', 'proj.aggregate.read', 'proj.aggregate.create', 'proj.aggregate.verify', 'chc.centre.read', 'chc.centre.create', 'chc.centre.update', 'chc.centre.verify', 'ifc.cluster.read', 'ifc.cluster.create', 'ifc.cluster.update', 'ifc.cluster.verify', 'proj.project.read', 'proj.project.create', 'proj.project.update', 'proj.unit.read', 'proj.unit.create', 'proj.unit.update', 'proj.event.create', 'proj.event.review', 'proj.programme.read', 'proj.programme.manage', 'proj.programme_district.manage', 'proj.target.read', 'proj.target.set', 'proj.target.verify', 'mkt.lot.read', 'mkt.lot.create', 'mkt.lot.update', 'mkt.lot.check', 'mkt.lot.publish', 'mkt.enquiry.read', 'mkt.enquiry.create', 'mkt.enquiry.update', 'mkt.enquiry.match', 'mkt.enquiry.reveal', 'mkt.buyer.read', 'mkt.buyer.manage', 'mkt.commodity.manage']::text[])) <> 73
+     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'inst.institution.read', 'inst.institution.create', 'inst.institution.update', 'inst.institution.verify', 'exchange.import.read', 'exchange.import.run', 'exchange.import.commit', 'dashboard.district.view', 'proj.aggregate.read', 'proj.aggregate.create', 'proj.aggregate.verify', 'chc.centre.read', 'chc.centre.create', 'chc.centre.update', 'chc.centre.verify', 'ifc.cluster.read', 'ifc.cluster.create', 'ifc.cluster.update', 'ifc.cluster.verify', 'proj.project.read', 'proj.project.create', 'proj.project.update', 'proj.unit.read', 'proj.unit.create', 'proj.unit.update', 'proj.event.create', 'proj.event.review', 'proj.programme.read', 'proj.programme.manage', 'proj.programme_district.manage', 'proj.target.read', 'proj.target.set', 'proj.target.verify', 'mkt.lot.read', 'mkt.lot.create', 'mkt.lot.update', 'mkt.lot.check', 'mkt.lot.publish', 'mkt.enquiry.read', 'mkt.enquiry.create', 'mkt.enquiry.update', 'mkt.enquiry.match', 'mkt.enquiry.reveal', 'mkt.buyer.read', 'mkt.buyer.manage', 'mkt.commodity.manage', 'core.setting.read', 'core.setting.update', 'config.designation.manage']::text[])) <> 76
      or (select count(*) from iam.roles where district_id is null and key = any (array['platform_super_admin', 'state_admin', 'project_director', 'district_admin', 'dpm', 'module_admin', 'apm', 'district_coordinator', 'content_editor', 'ifc_anchor', 'crp', 'partner_user', 'viewer']::text[])) <> 13
   then
     raise exception 'seed: platform catalogue incomplete';
