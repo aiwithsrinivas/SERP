@@ -73,6 +73,14 @@
     { "code": "mkt.enquiry.reveal", "module_key": "market", "action": "approve", "description": "Move a matched enquiry to Introduced: the buyer and the matched producers receive each other's contact (ADR-19). Written to the audit log." },
     { "code": "mkt.buyer.read", "module_key": "market", "action": "read", "description": "See the buyer registry with masked contacts (full contact on the record, audited)." },
     { "code": "mkt.buyer.manage", "module_key": "market", "action": "update", "description": "Add and change buyer organisations in the registry." },
-    { "code": "mkt.commodity.manage", "module_key": "market", "action": "admin", "description": "Add and change commodities of the platform commodity register (state level)." }
+    { "code": "mkt.commodity.manage", "module_key": "market", "action": "admin", "description": "Add and change commodities of the platform commodity register (state level)." },
+    { "code": "field.visit.read", "module_key": "field", "action": "read", "description": "See field visits within your scope (your own visits are always visible to you)." },
+    { "code": "field.visit.create", "module_key": "field", "action": "create", "description": "Record a field visit (place, optional subject, purpose, notes; location only with consent) within your scope, and correct your own visits." },
+    { "code": "field.report.read", "module_key": "field", "action": "read", "description": "See field reports, their answers, history and evidence within your scope (your own reports are always visible to you)." },
+    { "code": "field.report.create", "module_key": "field", "action": "create", "description": "Fill in and send field reports (drafts, corrections after a return) and IFC consolidated reports within your scope." },
+    { "code": "field.report.verify", "module_key": "field", "action": "verify", "description": "Accept a sent field report or return it with a reason, within your scope. Never your own report (separation of duties)." },
+    { "code": "field.evidence.read", "module_key": "field", "action": "read", "description": "Open evidence files (photos, PDFs) of visits and reports within your scope through short-lived links." },
+    { "code": "field.evidence.create", "module_key": "field", "action": "create", "description": "Add evidence files to your own visits and reports within your scope." },
+    { "code": "config.form.manage", "module_key": "field", "action": "admin", "description": "Add forms and form versions to the form registry and publish or retire versions (configuration; Super Admin until the form builder, Wave 4)." }
   ]
 }
