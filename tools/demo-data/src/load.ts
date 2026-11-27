@@ -7,7 +7,7 @@ import { demoId, insertIfMissing, intBetween, jsonb, pad, prng, raw, textArray, 
  * demo pack as the database owner. Geography is read from geo.geo_units at run time (the first four mandals by LGD
  * code and the first six villages of each), so no district or mandal name appears here. Dates are relative to the
  * day of loading (IST). Every row: source_system = 'demo', source_record_id = 'demo:<lgd>:<key>', a stable id
- * md5('serp-demo:<lgd>:<key>'), names that say "Demo" / "(sample)". No person names, phone numbers, Aadhaar or bank
+ * UUID v3 of 'serp-demo:<lgd>:<key>', names that say "Demo" / "(sample)". No person names, phone numbers, Aadhaar or bank
  * account numbers.
  */
 

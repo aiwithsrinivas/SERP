@@ -102,6 +102,11 @@ describe('generated files', () => {
     expect(code).not.toMatch(/(?<![0-9a-f-])[0-9]{10,}(?![0-9a-f-])/);
     expect(code).not.toMatch(/aadhaar|account_no|ifsc/i);
   });
+  it('uses only RFC 4122 UUIDs (the portal validates ids strictly)', () => {
+    const ids = [...load.matchAll(/'([0-9a-f-]{36})'::uuid/g)].map((m) => m[1]!);
+    expect(ids.length).toBeGreaterThan(500);
+    expect(ids.filter((x) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x))).toEqual([]);
+  });
 });
 
 describe('load', () => {

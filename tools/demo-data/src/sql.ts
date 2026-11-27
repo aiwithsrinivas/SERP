@@ -33,9 +33,15 @@ export function jsonb(value: unknown): Raw {
   return raw(`${sqlString(JSON.stringify(value))}::jsonb`);
 }
 
-/** Stable UUID of a demo key: md5('serp-demo:' || key) as a uuid (the database computes the same with md5()). */
+/**
+ * Stable UUID of a demo key: a name-based UUID (RFC 4122 version 3, MD5) of 'serp-demo:<key>', so ids are deterministic
+ * across runs and databases and still pass strict UUID checks (Zod uuid(): version nibble 1-8, variant 8-b).
+ */
 export function demoId(key: string): string {
-  const hex = createHash('md5').update(`serp-demo:${key}`).digest('hex');
+  const b = createHash('md5').update(`serp-demo:${key}`).digest();
+  b[6] = (b[6]! & 0x0f) | 0x30;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  const hex = b.toString('hex');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 

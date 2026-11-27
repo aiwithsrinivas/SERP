@@ -42,7 +42,7 @@ its real figures.
 
 State-wide: 3 "Demo commodity — … (sample)" entries, only while the commodity register has no real entry.
 
-Every row: `source_system = 'demo'`, `source_record_id = 'demo:<lgd>:<key>'`, id = `md5('serp-demo:<lgd>:<key>')`. Legs and
+Every row: `source_system = 'demo'`, `source_record_id = 'demo:<lgd>:<key>'`, id = a name-based UUID (version 3, MD5) of `serp-demo:<lgd>:<key>`. Legs and
 milestones that the project spine writes from the template are tagged the same way. Scheme enablements
 (`proj.programme_districts` has no `source_system`) carry `settings.demo_source_record_id`.
 
