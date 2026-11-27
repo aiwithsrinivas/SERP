@@ -105,7 +105,8 @@ select is(exchange.parse_decimal('1,23,456.50'), 123456.50, 'Indian grouping and
 select is(exchange.clean(E'  a\tb  '), 'a b', 'control characters become spaces and cells are trimmed');
 
 -- ===== registry data the import will meet ========================================================
-select tests.authenticate_as('dpm_a');
+select tests.create_user('mod_a'); select tests.assign('mod_a', 'module_admin', tests.id('A')); -- uploads but cannot commit (the DPM may commit since OPEN_DECISIONS #281)
+select tests.authenticate_as('mod_a');
 select tests.remember('ZS', tests.isave(tests.id('A'), 'zs', tests.id('DA'), 'Import ZS', 'ZS-1'));
 select tests.remember('MS1', tests.isave(tests.id('A'), 'ms', tests.id('M1'), 'Import MS', 'MS-1', tests.id('ZS')));
 select tests.remember('VO1', tests.isave(tests.id('A'), 'vo', tests.id('V1'), 'Import VO', 'VO-1', tests.id('MS1')));
@@ -132,7 +133,7 @@ insert into t_ctx select 'rows', jsonb_build_array(
 
 -- ===== upload and the permissions around it =====================================================
 select tests.remember('B1', tests.xupload(tests.id('A'), 'inst.shg', (select v from t_ctx where k = 'headers'), (select v from t_ctx where k = 'rows')));
-select is(tests.xstatus(tests.id('B1')), 'uploaded', 'DPM A uploads a file: the batch is uploaded');
+select is(tests.xstatus(tests.id('B1')), 'uploaded', 'Module Admin A uploads a file: the batch is uploaded');
 select is((select row_count from portal.exchange_batches(tests.dcode(tests.id('A')), tests.id('B1'))), 10, 'ten data rows staged');
 select is((select raw ->> 'SHG Name' from portal.exchange_rows(tests.dcode(tests.id('A')), tests.id('B1'), null, 10, 0) where row_no = 1), 'New Group',
   'raw cells are kept by header');
@@ -164,9 +165,9 @@ select tests.authenticate_as('partner_a');
 select is(portal.exchange_overview(tests.dcode(tests.id('A'))), null, 'partner: no Data Exchange overview');
 
 -- ===== map, validate and match ===================================================================
-select tests.authenticate_as('dpm_a');
-select is(portal.exchange_overview(tests.dcode(tests.id('A'))) #>> '{can,commit}', 'false', 'DPM A: may run, not commit');
-select is((select count(*) from portal.exchange_templates(tests.dcode(tests.id('A'))) where usable and module_key = 'institutions'), 7::bigint, 'DPM A: every institution template usable');
+select tests.authenticate_as('mod_a');
+select is(portal.exchange_overview(tests.dcode(tests.id('A'))) #>> '{can,commit}', 'false', 'Module Admin A: may run, not commit');
+select is((select count(*) from portal.exchange_templates(tests.dcode(tests.id('A'))) where usable and module_key = 'institutions'), 7::bigint, 'Module Admin A: every institution template usable');
 select throws_ok($$select tests.xmap(tests.id('A'), tests.id('B1'), '{"name_en": "SHG Name"}')$$, '22023', null, 'the required mandal must be mapped');
 select throws_ok($$select tests.xmap(tests.id('A'), tests.id('B1'), '{"name_en": "Nope", "mandal": "Mandal"}')$$, '22023', null,
   'a header the file does not have is refused');
@@ -174,7 +175,7 @@ select throws_ok($$select tests.xmap(tests.id('A'), tests.id('B1'), '{"name_en":
   'one file column cannot feed two template columns');
 select throws_ok($$select tests.xmap(tests.id('A'), tests.id('B1'), '{"name_en": "SHG Name", "mandal": "Mandal", "bank": "Village"}')$$, '22023', null,
   'a column the template does not have is refused');
-select isnt(tests.xmap(tests.id('A'), tests.id('B1'), (select v from t_ctx where k = 'mapping')), null, 'DPM A maps, validates and matches');
+select isnt(tests.xmap(tests.id('A'), tests.id('B1'), (select v from t_ctx where k = 'mapping')), null, 'Module Admin A maps, validates and matches');
 select is(tests.xstatus(tests.id('B1')), 'validated', 'the batch is validated');
 select is(tests.xaction(tests.id('A'), tests.id('B1'), 1), 'insert', 'row 1: a new SHG');
 select is(tests.xaction(tests.id('A'), tests.id('B1'), 2), 'update', 'row 2: matched by code; only fills an empty Telugu name');
@@ -199,7 +200,7 @@ select is(tests.xerrors(tests.id('A'), tests.id('B1'), 10), 'village:village_not
 select is((portal.exchange_batches(tests.dcode(tests.id('A')), tests.id('B1'))).counts ->> 'error', '5', 'batch counts: five rows with errors');
 
 -- ===== decisions and commit ======================================================================
-select throws_ok($$select portal.exchange_commit(tests.dcode(tests.id('A')), tests.id('B1'))$$, '42501', null, 'DPM A cannot commit');
+select throws_ok($$select portal.exchange_commit(tests.dcode(tests.id('A')), tests.id('B1'))$$, '42501', null, 'Module Admin A cannot commit');
 select throws_ok($$update exchange.import_batches set status = 'committed' where id = tests.id('B1')$$, '42501', null,
   'a direct status change to committed needs exchange.import.commit');
 select tests.authenticate_as('pd_a');
@@ -213,18 +214,18 @@ select is(portal.exchange_decide(tests.dcode(tests.id('A')), tests.id('B1'), tes
 select is(portal.exchange_decide(tests.dcode(tests.id('A')), tests.id('B1'), null, 'skip'), 1, 'PD A skips the remaining conflict');
 
 -- A record changed after validation: the commit refuses instead of overwriting.
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select portal.inst_save(tests.dcode(tests.id('A')), tests.id('E2'), null, 'shg', tests.id('V1'), null, 'Sri Lakshmi SHG', 'శ్రీ లక్ష్మి', '2019-01-01',
   'active', tests.id('VO1'), json_build_object('members_count', 10, 'members_as_of', current_date - 300)::text);
 select tests.authenticate_as('pd_a');
 select throws_ok($$select portal.exchange_commit(tests.dcode(tests.id('A')), tests.id('B1'))$$, '40001', null,
   'a record changed after validation: validate again (never overwritten silently)');
-select tests.authenticate_as('dpm_a');
-select isnt(tests.xmap(tests.id('A'), tests.id('B1'), (select v from t_ctx where k = 'mapping')), null, 'DPM A validates again');
+select tests.authenticate_as('mod_a');
+select isnt(tests.xmap(tests.id('A'), tests.id('B1'), (select v from t_ctx where k = 'mapping')), null, 'Module Admin A validates again');
 select is((select decision from portal.exchange_rows(tests.dcode(tests.id('A')), tests.id('B1'), null, 10, 0) where row_no = 4), null,
   're-validation clears earlier decisions');
 select is(portal.exchange_decide(tests.dcode(tests.id('A')), tests.id('B1'), tests.xrowid(tests.id('A'), tests.id('B1'), 4), 'update'), 1,
-  'DPM A (exchange.import.run) may decide conflicts too');
+  'Module Admin A (exchange.import.run) may decide conflicts too');
 select is(portal.exchange_decide(tests.dcode(tests.id('A')), tests.id('B1'), tests.xrowid(tests.id('A'), tests.id('B1'), 9), 'skip'), 1, 'and skips the ambiguous row');
 select tests.authenticate_as('pd_a');
 select is(portal.exchange_commit(tests.dcode(tests.id('A')), tests.id('B1')), '{"skipped": 7, "updated": 2, "inserted": 1}'::jsonb,
@@ -247,15 +248,15 @@ select is((select name_te from inst.institutions where id = tests.id('E2')), '�
 select is((select count(*) from inst.institutions where name_en in ('Lost Group', 'Orphan Group', 'Elsewhere Group')), 0::bigint,
   'rows with errors were not written');
 
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select throws_ok($$update exchange.import_rows set decision = 'skip' where batch_id = tests.id('B1') and row_no = 1$$, '42501', null,
   'the rows of a committed batch are fixed');
 select throws_ok($$select tests.xmap(tests.id('A'), tests.id('B1'), (select v from t_ctx where k = 'mapping'))$$, '22023', null,
   'a committed batch cannot be mapped again');
 
 -- ===== rollback while untouched ==================================================================
-select tests.authenticate_as('dpm_a');
-select throws_ok($$select portal.exchange_rollback(tests.dcode(tests.id('A')), tests.id('B1'), 'Wrong file')$$, '42501', null, 'DPM A cannot roll back');
+select tests.authenticate_as('mod_a');
+select throws_ok($$select portal.exchange_rollback(tests.dcode(tests.id('A')), tests.id('B1'), 'Wrong file')$$, '42501', null, 'Module Admin A cannot roll back');
 select tests.authenticate_as('pd_a');
 select throws_ok($$select portal.exchange_rollback(tests.dcode(tests.id('A')), tests.id('B1'), ' ')$$, '22023', null, 'a rollback needs a reason');
 select is(portal.exchange_rollback(tests.dcode(tests.id('A')), tests.id('B1'), 'Wrong file') ->> 'reverted', '3', 'PD A rolls the untouched batch back');
@@ -268,14 +269,14 @@ select is((select formed_on from inst.institutions where id = tests.id('E2')), '
 select ok(exists (select 1 from audit.events where action = 'import_rollback' and entity_id = tests.id('B1')::text), 'the rollback is in the audit log');
 
 -- The same file again; then a later edit blocks the rollback.
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select tests.remember('B2', tests.xupload(tests.id('A'), 'inst.shg', (select v from t_ctx where k = 'headers'), (select v from t_ctx where k = 'rows')));
 select isnt(tests.xmap(tests.id('A'), tests.id('B2'), (select v from t_ctx where k = 'mapping')), null, 'the same file can be imported again');
 select is(tests.xaction(tests.id('A'), tests.id('B2'), 1), 'insert', 'the rolled-back SHG is new again (its code is free)');
-select is(portal.exchange_decide(tests.dcode(tests.id('A')), tests.id('B2'), null, 'skip'), 2, 'DPM A skips both conflicts');
+select is(portal.exchange_decide(tests.dcode(tests.id('A')), tests.id('B2'), null, 'skip'), 2, 'Module Admin A skips both conflicts');
 select tests.authenticate_as('pd_a');
 select is(portal.exchange_commit(tests.dcode(tests.id('A')), tests.id('B2')) ->> 'inserted', '1', 'PD A commits the second batch');
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select portal.inst_save(tests.dcode(tests.id('A')), tests.shg_by_code(tests.id('A'), 'SHG-201'), null, 'shg', tests.id('V1'), 'SHG-201', 'New Group renamed',
   null, '2020-02-01', 'active', tests.id('VO1'), null);
 select tests.authenticate_as('pd_a');
@@ -297,14 +298,14 @@ select tests.authenticate_as('pd_a');
 select is(portal.exchange_commit(tests.dcode(tests.id('A')), tests.id('B3')) ->> 'inserted', '1', 'a second person (PD A) commits it');
 
 -- ===== discard and the limits ======================================================================
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select tests.remember('B4', tests.xupload(tests.id('A'), 'inst.shg', '["Name","Mandal"]', '[["Discard me","x"]]'));
-select is(portal.exchange_discard(tests.dcode(tests.id('A')), tests.id('B4')), 'discarded', 'DPM A discards a batch');
+select is(portal.exchange_discard(tests.dcode(tests.id('A')), tests.id('B4')), 'discarded', 'Module Admin A discards a batch');
 select throws_ok($$select tests.xmap(tests.id('A'), tests.id('B4'), '{"name_en": "Name", "mandal": "Mandal"}')$$, '22023', null,
   'a discarded batch cannot be mapped');
 select tests.clear_authentication();
 insert into core.settings (key, district_id, value, description) values ('exchange.import.max_rows', tests.id('A'), '1'::jsonb, 'test override');
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select throws_ok($$select tests.xupload(tests.id('A'), 'inst.shg', '["Name"]', '[["a"],["b"]]')$$, '22023', null,
   'more rows than exchange.import.max_rows are refused');
 select tests.clear_authentication();
@@ -320,14 +321,14 @@ insert into core.settings (key, district_id, value, description) values ('exchan
 select tests.authenticate_as('da_b');
 select is(portal.exchange_commit(tests.dcode(tests.id('B')), tests.id('B5')) ->> 'inserted', '1', 'District Admin B commits a small batch alone');
 select is((select count(*) from portal.inst_list(tests.dcode(tests.id('B')), 'zs', null, null, null, null, null, 10, 0)), 1::bigint, 'the ZS of B exists');
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select is((select count(*) from portal.inst_list(tests.dcode(tests.id('A')), 'zs', null, null, null, null, 'Import ZS of B', 10, 0)), 0::bigint,
   'and is invisible in district A');
 select tests.remember('B6', tests.xupload(tests.id('A'), 'inst.fpo', '["Code","Name","Mandal","Shareholders","Women","As on","Form","Promoter"]',
   jsonb_build_array(jsonb_build_array('FPO-1', 'Import FPO', tests.glgd(tests.id('M1')), '600', '700', to_char(current_date - 10, 'YYYY-MM-DD'), 'producer company', 'MS-1'),
                     jsonb_build_array('FPO-2', 'District FPO', '', '', '', '', '', ''))));
 select isnt(tests.xmap(tests.id('A'), tests.id('B6'), '{"official_code":"Code","name_en":"Name","mandal":"Mandal","shareholders_count":"Shareholders","women_shareholders_count":"Women","shareholders_as_of":"As on","legal_form":"Form","parent_code":"Promoter"}'),
-  null, 'DPM A validates an FPO file');
+  null, 'Module Admin A validates an FPO file');
 select is(tests.xerrors(tests.id('A'), tests.id('B6'), 1), 'women_shareholders_count:range', 'more women shareholders than shareholders is an error');
 select is(tests.xaction(tests.id('A'), tests.id('B6'), 2), 'insert', 'an FPO without mandal is placed at district level');
 
@@ -342,9 +343,9 @@ select is((select count(*) from exchange.import_batches), 0::bigint, 'APM A read
 select throws_ok($$insert into exchange.import_batches (district_id, template_code, external_system, file_name, file_kind, file_sha256, file_bytes, headers)
                    values (tests.id('A'), 'inst.shg', 'district_register', 'x.csv', 'csv', repeat('ab', 32), 10, '["A"]')$$, '42501', null,
   'APM A cannot insert a batch (RLS)');
-select tests.authenticate_as('dpm_a');
-select throws_ok($$select inst.exchange_commit(tests.id('B6'))$$, '42501', null, 'DPM A cannot commit directly either');
-select throws_ok($$select inst.exchange_rollback(tests.id('B3'))$$, '42501', null, 'DPM A cannot roll back directly');
+select tests.authenticate_as('mod_a');
+select throws_ok($$select inst.exchange_commit(tests.id('B6'))$$, '42501', null, 'Module Admin A cannot commit directly either');
+select throws_ok($$select inst.exchange_rollback(tests.id('B3'))$$, '42501', null, 'Module Admin A cannot roll back directly');
 select throws_ok($$insert into exchange.templates (code, module_key, target, name_en, columns, read_permission, stage_function, commit_function, rollback_function)
                    values ('inst.fake', 'institutions', 'inst.institutions', 'Fake', '[{"key": "a", "type": "text", "label_en": "A"}]', 'inst.institution.read',
                            'inst.exchange_stage(uuid)', 'inst.exchange_commit(uuid)', 'inst.exchange_rollback(uuid)')$$, '42501', null,

@@ -212,9 +212,9 @@ select is(portal.fieldapp_settings(tests.fa_dcode(tests.id('A'))) ->> 'source', 
 select tests.authenticate_as('dpm_b');
 select is((portal.fieldapp_settings(tests.fa_dcode(tests.id('B'))) ->> 'stale_hours')::int, 24, 'district B keeps the platform default');
 select tests.clear_authentication();
-select throws_ok($$insert into core.settings (key, district_id, value) values ('field.sync.stale_hours', tests.id('B'), '36')$, '22023', null,
+select throws_ok($$insert into core.settings (key, district_id, value) values ('field.sync.stale_hours', tests.id('B'), '36')$$, '22023', null,
   'a value other than 12, 24, 48, 72 or 168 hours is refused by the database');
-select throws_ok($$update core.settings set value = '"24"' where key = 'field.sync.stale_hours' and district_id is null$, '22023', null,
+select throws_ok($$update core.settings set value = '"24"' where key = 'field.sync.stale_hours' and district_id is null$$, '22023', null,
   'and so is a text value');
 select tests.authenticate_as('pd_a');
 select lives_ok($$update core.settings set value = '72' where key = 'field.sync.stale_hours' and district_id = tests.id('A')$$,
