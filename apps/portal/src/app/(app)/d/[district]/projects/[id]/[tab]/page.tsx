@@ -8,11 +8,13 @@ import { PROJECT_TABS, type ProjectTab } from '@serp/db/projects';
 import { EmptyState } from '@/components/empty-state';
 import { LoadingBlock } from '@/components/loading-block';
 import { ScrollRegion } from '@/components/agri/scroll-region';
+import { Collection, type CollectionItem } from '@/components/collection/collection';
+import { ColAction, ColCard } from '@/components/collection/parts';
 import { DelayReasonForm, EndLinkButton } from '@/components/projects/proj-actions';
 import { EventTimeline, ProjNotices, StatusChip } from '@/components/projects/proj-view';
 import { num, rupees } from '@/lib/agri-view';
 import { formatDay } from '@/lib/names';
-import { labelOf, milestoneTone, PROJ_PERMISSIONS, unitTitle } from '@/lib/projects-view';
+import { canonicalTone, labelOf, milestoneTone, PROJ_PERMISSIONS, unitTitle } from '@/lib/projects-view';
 import { canonicalLabel, reasonOptions } from '@/server/projects-options';
 import {
   listAssignments, listEvents, listLinks, listMilestones, listUnits, oneProject, projVocab, requireProjects, type ProjSession,
@@ -49,36 +51,64 @@ async function Tab({ s, district, id, tab, q }: { s: ProjSession; district: stri
   if (tab === 'units') {
     const units = await listUnits(s.be, district, id, null, null);
     if (can(PROJ_PERMISSIONS.unitCreate)) action = <Link href={`${base}/units/new`} className="btn btn-primary btn-sm">{t('unit.add')}</Link>;
+    // Many units per project (a cluster of enterprises): cards grouped by status, the first ones shown, "Show all" in place.
+    const canEdit = can(PROJ_PERMISSIONS.unitUpdate);
+    const order = [...vocab.canonical.map((c) => c.code), ...units.map((u) => u.canonical_status)];
+    const groups = [...new Set(order)].filter((code) => units.some((u) => u.canonical_status === code)).map((code) => ({
+      id: code, title: canonicalLabel(vocab, code, locale), subtitle: t('unit.caption', { n: units.filter((u) => u.canonical_status === code).length }),
+    }));
+    const items: CollectionItem[] = units.map((u) => {
+      const title = unitTitle(u);
+      const place = labelOf(locale, u.place_name_en, u.place_name_te);
+      const stage = labelOf(locale, u.stage_name_en, u.stage_name_te) || u.stage_code;
+      return {
+        id: u.id,
+        group: u.canonical_status,
+        search: [title, u.code, place, u.sector_name_en ?? ''].join(' '),
+        sort: { name: title, credit: u.credit_amount },
+        card: (
+          <ColCard testId="unit-card" title={title} href={`${base}/units/${u.id}`} titleNote={t(`vocab.unitKind.${u.unit_kind}`)}
+            tone={canonicalTone(u.canonical_status) ?? 'info'} chips={<StatusChip code={u.canonical_status} label={stage} />}
+            meta={<>
+              <span>{place}{u.place_level === 'village' ? ` · ${labelOf(locale, u.mandal_name_en, u.mandal_name_te)}` : ''}</span>
+              <span>{t('fields.sector')}: {u.sector_code ? labelOf(locale, u.sector_name_en, u.sector_name_te) : dash}</span>
+            </>}
+            value={rupees(locale, u.credit_amount)} valueNote={t('fields.creditAmount')}
+            footer={u.pending_events > 0 ? <span>{t('unit.pending', { n: u.pending_events })}</span> : null}
+            actions={canEdit ? <ColAction href={`${base}/units/${u.id}/edit`} testId="unit-edit" label={t('cards.editOf', { name: title })}>{t('cards.edit')}</ColAction> : null} />
+        ),
+        row: (
+          <tr>
+            <td>
+              <Link href={`${base}/units/${u.id}`} className="link font-medium">{title}</Link>
+              <span className="block text-xs text-muted">{t(`vocab.unitKind.${u.unit_kind}`)}</span>
+            </td>
+            <td>{place}{u.place_level === 'village' ? <span className="block text-xs text-muted">{labelOf(locale, u.mandal_name_en, u.mandal_name_te)}</span> : null}</td>
+            <td>
+              <StatusChip code={u.canonical_status} label={canonicalLabel(vocab, u.canonical_status, locale)} />
+              <span className="block text-xs text-muted">{stage}</span>
+            </td>
+            <td>{u.sector_code ? labelOf(locale, u.sector_name_en, u.sector_name_te) : dash}</td>
+            <td className="tabular">{rupees(locale, u.credit_amount)}</td>
+            <td className="tabular">{num(locale, u.pending_events)}</td>
+            {canEdit ? <td><ColAction href={`${base}/units/${u.id}/edit`} label={t('cards.editOf', { name: title })}>{t('cards.edit')}</ColAction></td> : null}
+          </tr>
+        ),
+      };
+    });
     body = units.length === 0 ? <EmptyState title={t('unit.empty')}><p>{t('unit.emptyHint')}</p></EmptyState> : (
-      <ScrollRegion label={t('record.tabs.units')}>
-        <table className="data-table" data-testid="unit-table">
-          <caption className="sr-only">{t('unit.caption', { n: units.length })}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t('fields.unit')}</th><th scope="col">{t('fields.place')}</th><th scope="col">{t('fields.status')}</th>
-              <th scope="col">{t('fields.sector')}</th><th scope="col">{t('fields.creditAmount')}</th><th scope="col">{t('list.pending')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {units.map((u) => (
-              <tr key={u.id}>
-                <td>
-                  <Link href={`${base}/units/${u.id}`} className="link font-medium">{unitTitle(u)}</Link>
-                  <span className="block text-xs text-muted">{t(`vocab.unitKind.${u.unit_kind}`)}</span>
-                </td>
-                <td>{labelOf(locale, u.place_name_en, u.place_name_te)}{u.place_level === 'village' ? <span className="block text-xs text-muted">{labelOf(locale, u.mandal_name_en, u.mandal_name_te)}</span> : null}</td>
-                <td>
-                  <StatusChip code={u.canonical_status} label={canonicalLabel(vocab, u.canonical_status, locale)} />
-                  <span className="block text-xs text-muted">{labelOf(locale, u.stage_name_en, u.stage_name_te) || u.stage_code}</span>
-                </td>
-                <td>{u.sector_code ? labelOf(locale, u.sector_name_en, u.sector_name_te) : dash}</td>
-                <td className="tabular">{rupees(locale, u.credit_amount)}</td>
-                <td className="tabular">{num(locale, u.pending_events)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </ScrollRegion>
+      <div data-testid="unit-table">
+        <Collection id="project-units" testId="units" label={t('record.tabs.units')} level={3} pageSize={9} open="all" search={units.length > 9}
+          groups={groups} items={items}
+          columns={[
+            { label: t('fields.unit') }, { label: t('fields.place') }, { label: t('fields.status') }, { label: t('fields.sector') },
+            { label: t('fields.creditAmount') }, { label: t('list.pending') }, ...(canEdit ? [{ label: t('cards.actions') }] : []),
+          ]}
+          sorts={[
+            { id: 'name', label: t('cards.sortName'), key: 'name', dir: 'asc' },
+            { id: 'credit', label: t('cards.sortCredit'), key: 'credit', dir: 'desc' },
+          ]} />
+      </div>
     );
   } else if (tab === 'milestones') {
     const rows = await listMilestones(s.be, district, id, null);

@@ -6,7 +6,8 @@ import { ENQUIRY_STAGES } from '@serp/db/market';
 import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
 import { LoadingBlock } from '@/components/loading-block';
-import { ScrollRegion } from '@/components/agri/scroll-region';
+import { Collection, type CollectionItem } from '@/components/collection/collection';
+import { ColAction, ColCard, ColStats } from '@/components/collection/parts';
 import { matches, placeName } from '@/lib/agri-view';
 import { MKT_PERMISSIONS, stageTone, tonnes } from '@/lib/market-view';
 import { formatDay } from '@/lib/names';
@@ -35,6 +36,58 @@ async function Enquiries({ s, district, f }: { s: MarketSession; district: strin
   const shown = rows.filter((r) => matches(f.q ?? '', r.organisation, r.lot_code, r.commodity_name_en, r.commodity_name_te, r.buyer_name)
     && (!f.stage || r.stage === f.stage));
   const filtered = Boolean(f.q || f.stage);
+  const canEdit = s.permissions.has(MKT_PERMISSIONS.enquiryUpdate);
+  const groups = ENQUIRY_STAGES.filter((st) => shown.some((r) => r.stage === st)).map((st) => ({
+    id: st, title: t(`vocab.stage.${st}`), subtitle: t('enquiries.caption', { n: shown.filter((r) => r.stage === st).length }),
+  }));
+  const items: CollectionItem[] = shown.map((r) => {
+    const asked = r.lot_code ?? placeName(locale, r.commodity_name_en, r.commodity_name_te);
+    const contact = [r.contact_phone_masked, r.contact_email_masked].filter(Boolean).join(' · ') || '—';
+    const qty = r.quantity_t === null ? '—' : t('quantity.tonnes', { qty: tonnes(locale, r.quantity_t) });
+    const edit = canEdit && r.stage !== 'closed'
+      ? <ColAction href={`${root}/enquiries/${r.id}/edit`} testId="enquiry-edit" label={t('shared.editLabel', { title: r.organisation })}>{t('shared.edit')}</ColAction> : null;
+    return {
+      id: r.id,
+      group: r.stage,
+      sort: { received: r.received_on, organisation: r.organisation, quantity: r.quantity_t },
+      card: (
+        <ColCard testId="enquiry-card" data={{ stage: r.stage }} title={r.organisation} href={`${root}/enquiries/${r.id}`}
+          titleNote={t(`vocab.buyerType.${r.buyer_type}`)} tone={stageTone(r.stage)}
+          chips={<span className="pill" data-tone={stageTone(r.stage)}>{t(`vocab.stage.${r.stage}`)}</span>}
+          value={qty}
+          meta={<>
+            <span>{t('enquiry.fields.asked')}: {asked}</span>
+            <span data-testid="masked-contact">{t('shared.contact')}: {contact}</span>
+          </>}
+          footer={<>
+            <span>{t('enquiry.fields.received')}: {formatDay(locale, r.received_on)}</span>
+            {r.stage === 'enquiry' && !r.buyer_checked_at ? <span>{t('enquiry.notCheckedShort')}</span> : null}
+          </>}
+          actions={<><ColAction href={`${root}/enquiries/${r.id}`} label={t('cards.openOf', { title: r.organisation })}>{t('cards.open')}</ColAction>{edit}</>} />
+      ),
+      row: (
+        <tr>
+          <td>
+            <Link href={`${root}/enquiries/${r.id}`} className="link font-medium">{r.organisation}</Link>
+            <span className="block text-xs text-muted">{t(`vocab.buyerType.${r.buyer_type}`)}</span>
+          </td>
+          <td>{r.lot_code ? <code>{r.lot_code}</code> : asked}</td>
+          <td className="tabular">{qty}</td>
+          <td className="text-sm">{contact}</td>
+          <td>{formatDay(locale, r.received_on)}</td>
+          <td>
+            <span className="pill" data-tone={stageTone(r.stage)}>{t(`vocab.stage.${r.stage}`)}</span>
+            {r.stage === 'enquiry' && !r.buyer_checked_at ? <span className="block text-xs text-muted">{t('enquiry.notCheckedShort')}</span> : null}
+          </td>
+          <td>{edit}</td>
+        </tr>
+      ),
+    };
+  });
+  const columns = [
+    { label: t('enquiry.fields.organisation') }, { label: t('enquiry.fields.asked') }, { label: t('enquiry.fields.quantity') },
+    { label: t('shared.contact') }, { label: t('enquiry.fields.received') }, { label: t('enquiry.fields.stage') }, { label: t('shared.actions') },
+  ];
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -69,39 +122,16 @@ async function Enquiries({ s, district, f }: { s: MarketSession; district: strin
       ) : shown.length === 0 ? (
         <EmptyState title={t('filters.none')}><p>{t('filters.noneHint')}</p></EmptyState>
       ) : (
-        <ScrollRegion label={t('enquiries.title')}>
-          <table className="data-table" data-testid="enquiry-table">
-            <caption className="sr-only">{t('enquiries.caption', { n: shown.length })}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t('enquiry.fields.organisation')}</th>
-                <th scope="col">{t('enquiry.fields.asked')}</th>
-                <th scope="col">{t('enquiry.fields.quantity')}</th>
-                <th scope="col">{t('shared.contact')}</th>
-                <th scope="col">{t('enquiry.fields.received')}</th>
-                <th scope="col">{t('enquiry.fields.stage')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    <Link href={`${root}/enquiries/${r.id}`} className="link font-medium">{r.organisation}</Link>
-                    <span className="block text-xs text-muted">{t(`vocab.buyerType.${r.buyer_type}`)}</span>
-                  </td>
-                  <td>{r.lot_code ? <code>{r.lot_code}</code> : placeName(locale, r.commodity_name_en, r.commodity_name_te)}</td>
-                  <td className="tabular">{r.quantity_t === null ? '—' : t('quantity.tonnes', { qty: tonnes(locale, r.quantity_t) })}</td>
-                  <td className="text-sm" data-testid="masked-contact">{[r.contact_phone_masked, r.contact_email_masked].filter(Boolean).join(' · ') || '—'}</td>
-                  <td>{formatDay(locale, r.received_on)}</td>
-                  <td>
-                    <span className="pill" data-tone={stageTone(r.stage)}>{t(`vocab.stage.${r.stage}`)}</span>
-                    {r.stage === 'enquiry' && !r.buyer_checked_at ? <span className="block text-xs text-muted">{t('enquiry.notCheckedShort')}</span> : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollRegion>
+        <div data-testid="enquiry-table">
+          <Collection id="market-enquiries" testId="enquiries" label={t('enquiries.title')} level={2} search={false} pageSize={9} open="all"
+            groups={groups} items={items} columns={columns}
+            sorts={[
+              { id: 'received', label: t('cards.sortReceived'), key: 'received', dir: 'desc' },
+              { id: 'organisation', label: t('cards.sortOrganisation'), key: 'organisation', dir: 'asc' },
+              { id: 'quantity', label: t('cards.sortQuantity'), key: 'quantity', dir: 'desc' },
+            ]}
+            stats={<ColStats items={[{ label: t('cards.enquiries'), value: shown.length }]} />} />
+        </div>
       )}
     </div>
   );

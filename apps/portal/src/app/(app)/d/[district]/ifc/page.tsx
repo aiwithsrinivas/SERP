@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { shiftQuarter } from '@serp/db/ifc';
+import { IFC_PHASES, shiftQuarter } from '@serp/db/ifc';
+import { Collection } from '@/components/collection/collection';
+import { ColCard, ColChip } from '@/components/collection/parts';
 import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
 import { LoadingBlock } from '@/components/loading-block';
@@ -75,37 +77,58 @@ async function Overview({ s, district }: { s: IfcSession; district: string }) {
                 <Link className="btn btn-ghost btn-sm" href={`${root}?q=${shiftQuarter(o.quarter.start, 1)}`}>{t('plan.next')}</Link>
               </nav>
             </div>
-            <ScrollRegion label={t('overview.planVsAchievement', { quarter: quarterName })} card={false}>
-              <table className="data-table" data-testid="ifc-progress">
-                <thead>
-                  <tr>
-                    <th scope="col">{t('cluster.fields.name')}</th>
-                    <th scope="col">{t('cluster.fields.phase')}</th>
-                    <th scope="col">{t('overview.lines')}</th>
-                    <th scope="col">{t('overview.progress')}</th>
-                    <th scope="col">{t('overview.progressVerified')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {o.progress.map((p) => (
-                    <tr key={p.cluster_id}>
-                      <th scope="row" className="text-left font-medium normal-case tracking-normal text-fg">
-                        <Link className="link" href={`${root}/clusters/${p.cluster_id}/plan?q=${o.quarter.start}`}>{placeName(locale, p.name_en, p.name_te)}</Link>
-                        <span className="block text-xs text-muted">{p.cluster_code}</span>
-                      </th>
-                      <td>{t(`vocab.phase.${p.phase}`)}</td>
-                      <td className="tabular">{num(locale, p.lines)}</td>
-                      <td className="min-w-32">
-                        {p.lines === 0 ? <span className="text-muted">{t('overview.noPlan')}</span> : (
-                          <span className="grid gap-1"><Meter share={p.progress} label={percent(locale, p.progress)} /><span className="tabular text-sm">{percent(locale, p.progress)}</span></span>
-                        )}
-                      </td>
-                      <td className="tabular">{p.lines === 0 ? '—' : percent(locale, p.progress_verified)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </ScrollRegion>
+            <div className="p-3 sm:p-4">
+              {/* One card per cluster (collection pattern): search, phase chips, lowest progress first, cards / table. */}
+              <Collection id="ifc-progress" testId="ifc-progress" label={t('overview.planVsAchievement', { quarter: quarterName })} flat
+                groups={[{ id: 'all', title: t('overview.planVsAchievement', { quarter: quarterName }) }]} pageSize={12}
+                items={o.progress.map((p) => {
+                  const name = placeName(locale, p.name_en, p.name_te);
+                  const href = `${root}/clusters/${p.cluster_id}/plan?q=${o.quarter.start}`;
+                  return {
+                    id: p.cluster_id,
+                    group: 'all',
+                    search: [p.cluster_code, p.name_en, p.name_te ?? ''].join(' '),
+                    facets: { phase: p.phase, plan: p.lines === 0 ? 'none' : 'planned' },
+                    sort: { name, progress: p.lines === 0 ? null : p.progress },
+                    card: (
+                      <ColCard testId="progress-card" title={name} titleNote={p.cluster_code} href={href}
+                        chips={<ColChip tone="info">{t(`vocab.phase.${p.phase}`)}</ColChip>}
+                        meta={<span>{t('overview.lines')}: <b className="tabular">{num(locale, p.lines)}</b></span>}
+                        progress={p.lines === 0 ? null : { pct: (p.progress ?? 0) * 100, label: percent(locale, p.progress) }}
+                        value={p.lines === 0 ? t('overview.noPlan') : null}
+                        footer={p.lines === 0 ? null : <span>{t('overview.progressVerified')}: <b className="tabular">{percent(locale, p.progress_verified)}</b></span>} />
+                    ),
+                    row: (
+                      <tr>
+                        <th scope="row" className="text-left font-medium normal-case tracking-normal text-fg">
+                          <Link className="link" href={href}>{name}</Link>
+                          <span className="block text-xs text-muted">{p.cluster_code}</span>
+                        </th>
+                        <td>{t(`vocab.phase.${p.phase}`)}</td>
+                        <td className="tabular">{num(locale, p.lines)}</td>
+                        <td className="min-w-32">
+                          {p.lines === 0 ? <span className="text-muted">{t('overview.noPlan')}</span> : (
+                            <span className="grid gap-1"><Meter share={p.progress} label={percent(locale, p.progress)} /><span className="tabular text-sm">{percent(locale, p.progress)}</span></span>
+                          )}
+                        </td>
+                        <td className="tabular">{p.lines === 0 ? '—' : percent(locale, p.progress_verified)}</td>
+                      </tr>
+                    ),
+                  };
+                })}
+                columns={[
+                  { label: t('cluster.fields.name') }, { label: t('cluster.fields.phase') }, { label: t('overview.lines') },
+                  { label: t('overview.progress') }, { label: t('overview.progressVerified') },
+                ]}
+                sorts={[
+                  { id: 'progress', label: t('overview.sort.progress'), key: 'progress', dir: 'asc' },
+                  { id: 'name', label: t('clusters.sort.name'), key: 'name', dir: 'asc' },
+                ]}
+                facets={[
+                  { id: 'phase', label: t('cluster.fields.phase'), options: IFC_PHASES.map((v) => ({ value: v, label: t(`vocab.phase.${v}`) })) },
+                  { id: 'plan', label: t('overview.lines'), options: [{ value: 'none', label: t('overview.noPlan') }] },
+                ]} />
+            </div>
             <p className="px-4 py-3 text-xs text-muted">{t('overview.progressNote')}</p>
           </section>
           <section className="card" aria-labelledby="mandal-title">

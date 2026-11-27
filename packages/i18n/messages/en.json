@@ -833,7 +833,14 @@
       "next": "Next",
       "empty": "No {type} recorded yet",
       "emptyFiltered": "No records match these filters",
-      "emptyFilteredBody": "Clear the filters or try another search."
+      "emptyFilteredBody": "Clear the filters or try another search.",
+      "districtLevel": "District level",
+      "groupSub": "{n} on this page · {active} active",
+      "byStatus": "{group}: records by status",
+      "sortName": "A–Z",
+      "sortCompleteness": "Lowest profile completeness first",
+      "sortMembers": "Most members first",
+      "actions": "Actions"
     },
     "completeness": {
       "low": "Below {threshold}%",
@@ -1680,7 +1687,18 @@
       "equipmentCol": "Equipment (working / total)",
       "workingOf": "{working} of {total}",
       "hiresMonth": "Hires this month",
-      "revenueYear": "Revenue this financial year"
+      "revenueYear": "Revenue this financial year",
+      "equipmentWorking": "equipment working",
+      "districtLevel": "No mandal",
+      "groupSub": "{n, plural, one {# centre} other {# centres}} · {working} of {total} equipment working",
+      "byStatus": "{group}: centres by status",
+      "allWorking": "All working",
+      "sort": {
+        "name": "A–Z",
+        "working": "Least equipment working first",
+        "revenue": "Highest revenue first",
+        "hires": "Most hires this month first"
+      }
     },
     "filters": {
       "label": "Filter the list",
@@ -2020,6 +2038,16 @@
       "invalid": "Some values are not valid. Check the form.",
       "unavailable": "This could not be saved just now. Please try again.",
       "link": "This institution cannot be linked here. It must be a live record of this district, of a type allowed for this link, that you can see."
+    },
+    "entries": {
+      "sort": {
+        "name": "A–Z",
+        "newest": "Newest first",
+        "largest": "Largest first",
+        "mostHires": "Most hires first",
+        "longestDowntime": "Longest downtime first",
+        "mostHouseholds": "Most households first"
+      }
     }
   },
   "ifc": {
@@ -2049,7 +2077,10 @@
       "progressVerified": "Verified",
       "noPlan": "No plan for this quarter",
       "progressNote": "Achievements count towards the plan when entered; the Verified column counts only verified entries.",
-      "byMandal": "Clusters by mandal"
+      "byMandal": "Clusters by mandal",
+      "sort": {
+        "progress": "Lowest progress first"
+      }
     },
     "clusters": {
       "title": "Clusters",
@@ -2059,7 +2090,14 @@
       "emptyHint": "Register the first cluster with its code, phase and mandal. Nothing is pre-filled.",
       "caption": "{n} clusters",
       "householdsCol": "Households (covered / target)",
-      "quarterCol": "This quarter"
+      "quarterCol": "This quarter",
+      "groupSub": "{n, plural, one {# cluster} other {# clusters}} · {operational} LSC operational",
+      "byLsc": "{group}: clusters by LSC status",
+      "sort": {
+        "name": "A–Z",
+        "progress": "Lowest quarter progress first",
+        "households": "Lowest household coverage first"
+      }
     },
     "record": {
       "tabsLabel": "Cluster record sections",
@@ -2615,6 +2653,26 @@
       "assignee": "That person has no current role in this district.",
       "invalid": "Some values are not valid.",
       "unavailable": "The service is not available. Try again."
+    },
+    "cards": {
+      "shown": "Projects shown",
+      "late": "With late milestones",
+      "noProgramme": "No programme",
+      "pending": "{n} pending updates",
+      "open": "Open",
+      "openOf": "Open {name}",
+      "edit": "Edit",
+      "editOf": "Edit {name}",
+      "actions": "Actions",
+      "sortName": "A–Z",
+      "sortProgress": "Lowest unit progress first",
+      "sortNext": "Next milestone first",
+      "sortLate": "Most late milestones first",
+      "sortCredit": "Largest credit first",
+      "sortOldest": "Oldest first",
+      "sortNewestFirst": "Newest first",
+      "waiting": "Waiting for review",
+      "waitingN": "{n} waiting"
     }
   },
   "entrepreneurs": {
@@ -2660,7 +2718,14 @@
     "addIntro": "The enterprise is known by a generated code. Record her SHG, place, sector, activity and amounts only; never a name, phone, Aadhaar or bank number.",
     "record": "Entrepreneur",
     "edit": "Edit the entrepreneur",
-    "backToRecord": "Back to {code}"
+    "backToRecord": "Back to {code}",
+    "cards": {
+      "sortCode": "By code",
+      "open": "Open",
+      "openOf": "Open {code}",
+      "edit": "Edit",
+      "editOf": "Edit {code}"
+    }
   },
   "schemes": {
     "nav": {
@@ -3384,6 +3449,26 @@
       "match_removed": "Match removed.",
       "introduced": "Buyer and producers introduced.",
       "stage": "Step saved."
+    },
+    "cards": {
+      "open": "Open",
+      "openOf": "Open {title}",
+      "sortCode": "By code",
+      "sortUpdated": "Recently changed first",
+      "sortProducers": "Most producers first",
+      "sortReceived": "Newest first",
+      "sortOrganisation": "Organisation A–Z",
+      "sortQuantity": "Largest quantity first",
+      "sortName": "A–Z",
+      "sortEnquiries": "Most enquiries first",
+      "sortLots": "Most lots first",
+      "lots": "Lots",
+      "producers": "{n} producers",
+      "enquiries": "Enquiries",
+      "enquiriesN": "{n} enquiries",
+      "buyers": "Buyers",
+      "entries": "{n} entries",
+      "lotsN": "{n} lots"
     }
   },
   "collection": {

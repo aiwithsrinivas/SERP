@@ -278,7 +278,8 @@ test('DPM keeps a cluster\'s plan, achievements and LSC; the PD verifies; APM re
   await pd.page.getByTestId('achievement-table').getByRole('row').filter({ hasText: 'E2E CRP monthly report' }).getByRole('button', { name: /^Verify/ }).click();
   await expect(pd.page.getByRole('status').filter({ hasText: C.shared.done.verified })).toBeVisible();
   await go(pd.page, `${pd.d}/ifc`);
-  const row = pd.page.getByTestId('ifc-progress').getByRole('row').filter({ hasText: CLUSTER });
+  // Plan vs achievement is a collection of cluster cards now (owner request: no long tables).
+  const row = pd.page.getByTestId('ifc-progress').getByTestId('progress-card').filter({ hasText: CLUSTER });
   await expect(row).toContainText('88%'); // (30 + 5) / 40
   await expect(row).toContainText('75%'); // verified only: 30 / 40
 

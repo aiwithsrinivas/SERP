@@ -7,10 +7,12 @@ import { Icon } from '@/components/icon';
 import { LoadingBlock } from '@/components/loading-block';
 import { Notice } from '@/components/notice';
 import { Kpi } from '@/components/agri/kpi';
+import { Collection, type CollectionItem } from '@/components/collection/collection';
+import { ColAction, ColCard, ColStats } from '@/components/collection/parts';
 import { ScrollRegion } from '@/components/agri/scroll-region';
 import { ProjNotices, StatusChip } from '@/components/projects/proj-view';
 import { num, rupees } from '@/lib/agri-view';
-import { labelOf, matchesText, PROJ_PERMISSIONS, share } from '@/lib/projects-view';
+import { canonicalTone, labelOf, matchesText, PROJ_PERMISSIONS, share } from '@/lib/projects-view';
 import { canonicalLabel } from '@/server/projects-options';
 import { listUnits, pipeline, projTypes, projVocab, requireEntrepreneurs, type ProjSession } from '@/server/projects';
 
@@ -33,8 +35,8 @@ export default async function EntrepreneursPage({ params, searchParams }: { para
 }
 
 async function Pipeline({ s, district, f }: { s: ProjSession; district: string; f: Filters }) {
-  const [t, tp, locale, types, vocab] = await Promise.all([
-    getTranslations('entrepreneurs'), getTranslations('projects'), getLocale(), projTypes(s.be, district), projVocab(s.be),
+  const [t, tp, tc, locale, types, vocab] = await Promise.all([
+    getTranslations('entrepreneurs'), getTranslations('projects'), getTranslations('collection'), getLocale(), projTypes(s.be, district), projVocab(s.be),
   ]);
   const root = `/d/${district}/entrepreneurs`;
   const pipelines = types.filter((x) => x.enterprise_pipeline);
@@ -61,6 +63,67 @@ async function Pipeline({ s, district, f }: { s: ProjSession; district: string; 
     && (!f.sector || u.sector_code === f.sector) && matchesText(f.q ?? '', u.code, u.shg_name_en, u.shg_name_te, u.activity_en, u.activity_te));
   const filtered = Boolean(f.mandal || f.stage || f.sector || f.q);
   const first = pipe.stages.find((x) => !x.exception)?.reached ?? 0;
+  const canEdit = s.permissions.has(PROJ_PERMISSIONS.unitUpdate);
+  const stageLabel = (code: string) => {
+    const st = pipe.stages.find((x) => x.code === code);
+    return st ? labelOf(locale, st.name_en, st.name_te) : code;
+  };
+  const stageOrder = [...pipe.stages.map((x) => x.code), ...shown.map((u) => u.stage_code)];
+  const groups = [...new Set(stageOrder)].filter((code) => shown.some((u) => u.stage_code === code)).map((code) => ({
+    id: code, title: stageLabel(code), subtitle: t('caption', { n: shown.filter((u) => u.stage_code === code).length }),
+  }));
+  const items: CollectionItem[] = shown.map((u) => {
+    const shg = u.shg_name_en ? labelOf(locale, u.shg_name_en, u.shg_name_te) : '—';
+    const place = labelOf(locale, u.place_name_en, u.place_name_te);
+    const sector = labelOf(locale, u.sector_name_en, u.sector_name_te) || '—';
+    const stage = labelOf(locale, u.stage_name_en, u.stage_name_te) || u.stage_code;
+    return {
+      id: u.id,
+      group: u.stage_code,
+      sort: { code: u.code, credit: u.credit_amount, recent: u.last_event_at ?? u.updated_at },
+      card: (
+        <ColCard testId="entrepreneur-card" data={{ stage: u.stage_code }} title={u.code} href={`${root}/${u.id}`}
+          titleNote={u.activity_en ? labelOf(locale, u.activity_en, u.activity_te) : null} tone={canonicalTone(u.canonical_status) ?? 'info'}
+          chips={<StatusChip code={u.canonical_status} label={stage} />}
+          meta={<>
+            <span>{tp('fields.shg')}: {shg}</span>
+            <span>{place}{u.place_level === 'village' ? ` · ${labelOf(locale, u.mandal_name_en, u.mandal_name_te)}` : ''}</span>
+            <span>{tp('fields.sector')}: {sector}</span>
+          </>}
+          value={rupees(locale, u.credit_amount)} valueNote={tp('fields.creditAmount')}
+          footer={<>
+            <span className="sr-only">{canonicalLabel(vocab, u.canonical_status, locale)}</span>
+            {u.pending_events > 0 ? <span>{tp('unit.pending', { n: u.pending_events })}</span> : null}
+          </>}
+          actions={<>
+            <ColAction href={`${root}/${u.id}`} label={t('cards.openOf', { code: u.code })}>{t('cards.open')}</ColAction>
+            {canEdit ? <ColAction href={`${root}/${u.id}/edit`} testId="entrepreneur-edit" label={t('cards.editOf', { code: u.code })}>{t('cards.edit')}</ColAction> : null}
+          </>} />
+      ),
+      row: (
+        <tr>
+          <td>
+            <Link href={`${root}/${u.id}`} className="link font-medium tabular">{u.code}</Link>
+            {u.activity_en ? <span className="block text-xs text-muted">{labelOf(locale, u.activity_en, u.activity_te)}</span> : null}
+          </td>
+          <td>{shg}</td>
+          <td>{place}{u.place_level === 'village' ? <span className="block text-xs text-muted">{labelOf(locale, u.mandal_name_en, u.mandal_name_te)}</span> : null}</td>
+          <td>{sector}</td>
+          <td>
+            <StatusChip code={u.canonical_status} label={stage} />
+            <span className="sr-only"> ({canonicalLabel(vocab, u.canonical_status, locale)})</span>
+            {u.pending_events > 0 ? <span className="block text-xs text-muted">{tp('unit.pending', { n: u.pending_events })}</span> : null}
+          </td>
+          <td className="tabular">{rupees(locale, u.credit_amount)}</td>
+          {canEdit ? <td><ColAction href={`${root}/${u.id}/edit`} label={t('cards.editOf', { code: u.code })}>{t('cards.edit')}</ColAction></td> : null}
+        </tr>
+      ),
+    };
+  });
+  const columns = [
+    { label: tp('fields.code') }, { label: tp('fields.shg') }, { label: tp('fields.place') }, { label: tp('fields.sector') },
+    { label: tp('fields.stage') }, { label: tp('fields.creditAmount') }, ...(canEdit ? [{ label: tp('cards.actions') }] : []),
+  ];
   const keep = (extra: Record<string, string>) => {
     const qs = new URLSearchParams({ ...(pipelines.length > 1 ? { type: type.code } : {}), ...extra });
     return `${root}${qs.toString() ? `?${qs}` : ''}`;
@@ -194,36 +257,16 @@ async function Pipeline({ s, district, f }: { s: ProjSession; district: string; 
         ) : null}
         {all.length === 0 ? <EmptyState title={t('empty')}><p>{t('emptyHint')}</p></EmptyState>
           : shown.length === 0 ? <EmptyState title={tp('filters.none')}><p>{tp('filters.noneHint')}</p></EmptyState> : (
-            <ScrollRegion label={t('list')}>
-              <table className="data-table" data-testid="entrepreneur-table">
-                <caption className="sr-only">{t('caption', { n: shown.length })}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{tp('fields.code')}</th><th scope="col">{tp('fields.shg')}</th><th scope="col">{tp('fields.place')}</th>
-                    <th scope="col">{tp('fields.sector')}</th><th scope="col">{tp('fields.stage')}</th><th scope="col">{tp('fields.creditAmount')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map((u) => (
-                    <tr key={u.id}>
-                      <td>
-                        <Link href={`${root}/${u.id}`} className="link font-medium tabular">{u.code}</Link>
-                        {u.activity_en ? <span className="block text-xs text-muted">{labelOf(locale, u.activity_en, u.activity_te)}</span> : null}
-                      </td>
-                      <td>{u.shg_name_en ? labelOf(locale, u.shg_name_en, u.shg_name_te) : '—'}</td>
-                      <td>{labelOf(locale, u.place_name_en, u.place_name_te)}{u.place_level === 'village' ? <span className="block text-xs text-muted">{labelOf(locale, u.mandal_name_en, u.mandal_name_te)}</span> : null}</td>
-                      <td>{labelOf(locale, u.sector_name_en, u.sector_name_te) || '—'}</td>
-                      <td>
-                        <StatusChip code={u.canonical_status} label={labelOf(locale, u.stage_name_en, u.stage_name_te) || u.stage_code} />
-                        <span className="sr-only"> ({canonicalLabel(vocab, u.canonical_status, locale)})</span>
-                        {u.pending_events > 0 ? <span className="block text-xs text-muted">{tp('unit.pending', { n: u.pending_events })}</span> : null}
-                      </td>
-                      <td className="tabular">{rupees(locale, u.credit_amount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </ScrollRegion>
+            <div data-testid="entrepreneur-table">
+              <Collection id="entrepreneurs" testId="entrepreneurs" label={t('list')} level={3} search={false} pageSize={8} open="all"
+                groups={groups} items={items} columns={columns}
+                sorts={[
+                  { id: 'code', label: t('cards.sortCode'), key: 'code', dir: 'asc' },
+                  { id: 'credit', label: tc('sortLargest'), key: 'credit', dir: 'desc' },
+                  { id: 'recent', label: tc('sortNewest'), key: 'recent', dir: 'desc' },
+                ]}
+                stats={<ColStats items={[{ label: t('kpi.total'), value: num(locale, shown.length) }]} />} />
+            </div>
           )}
       </section>
       {pipe.type.sources_en ? <p className="text-xs text-muted">{tp('record.sources')} {pipe.type.sources_en}</p> : null}

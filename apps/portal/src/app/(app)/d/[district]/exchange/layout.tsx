@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ExchangeNav, type ExchangeTab } from '@/components/exchange/exchange-nav';
 import { requireExchange } from '@/server/exchange';
+import { SectionMessages } from '@/components/client-messages';
 
 /**
  * Data Exchange Centre (PORTAL_SCREEN_INVENTORY #18, slice 1). Needs exchange.import.read, run or commit in this district
@@ -14,9 +15,11 @@ export default async function ExchangeLayout({ children, params }: { children: R
   if (s.overview.can.run) tabs.push('new');
   tabs.push('templates');
   return (
-    <div className="grid gap-5" data-help-key="exchange.centre">
-      <ExchangeNav district={district} tabs={tabs} />
-      {children}
-    </div>
+    <SectionMessages section="exchange">
+      <div className="grid gap-5" data-help-key="exchange.centre">
+        <ExchangeNav district={district} tabs={tabs} />
+        {children}
+      </div>
+    </SectionMessages>
   );
 }
