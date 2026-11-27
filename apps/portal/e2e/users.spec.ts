@@ -62,7 +62,7 @@ test('DA adds a user and copies the temporary password (shown once)', async ({ p
 
   // Shown once: the staff list never shows it again; it marks the account instead.
   await page.goto(`/d/${da.districtCode}/staff`);
-  const row = page.getByTestId('staff-table').locator('tr', { hasText: email });
+  const row = page.getByTestId('staff-table').locator('[data-testid="staff-card"], tr').filter({ hasText: email });
   await expect(row).toContainText(en.users.list.tempPassword);
   await expect(page.getByText(temporaryPassword)).toHaveCount(0);
   await expect(page.getByTestId('invitation-table').getByText(email)).toHaveCount(0);
