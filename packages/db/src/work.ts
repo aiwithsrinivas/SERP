@@ -50,6 +50,8 @@ export const workRpc = {
     service: false,
   },
   work_set_status: { returns: 'scalar', args: ['p_district_code', 'p_id', 'p_row_version', 'p_status', 'p_note', 'p_blocked_reason'], service: false },
+  /** Mark done from the field app's outbox, idempotent on the phone's client_uuid (migration 20261130800000_field_work_links.sql). */
+  work_mark_done: { returns: 'rows', args: ['p_district_code', 'p_id', 'p_note', 'p_client_uuid'], service: false },
   work_assign: { returns: 'scalar', args: ['p_district_code', 'p_id', 'p_row_version', 'p_owner_user_id'], service: false },
   work_add_watcher: { returns: 'scalar', args: ['p_district_code', 'p_task_id', 'p_user_id', 'p_note'], service: false },
   work_remove_watcher: { returns: 'scalar', args: ['p_district_code', 'p_id'], service: false },
@@ -165,6 +167,9 @@ export const reminderRulesSchema = z.object({
 export type ReminderRules = z.infer<typeof reminderRulesSchema>;
 
 export const savedTaskSchema = z.object({ saved_id: uuid });
+/** portal.work_mark_done: the task, its status and whether the phone's client_uuid was already received. */
+export const markedDoneSchema = z.object({ task_id: uuid, status: z.enum(TASK_STATUSES), duplicate: z.boolean() });
+export type MarkedDone = z.infer<typeof markedDoneSchema>;
 
 // ---------------------------------------------------------------------------------------------
 // Pure helpers

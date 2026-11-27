@@ -4,11 +4,13 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 // Baseline security headers (SECURITY_DESIGN §1). A nonce-based CSP is a listed gap (release note).
+const PORTAL_PERMISSIONS = 'camera=(), microphone=(), geolocation=(), payment=()';
+const FIELD_APP_PERMISSIONS = 'camera=(), microphone=(), geolocation=(self), payment=()';
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+  { key: 'Permissions-Policy', value: PORTAL_PERMISSIONS },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
 ];
 
@@ -44,6 +46,11 @@ const config: NextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
+      // The field app may ask for the phone's location (Record a visit, only after the user ticks the consent box; owner
+      // decision 28-Nov-2026, OPEN_DECISIONS #244). Same origin only, and only for the field app's pages: the staff portal
+      // keeps geolocation=(). Listed after the baseline so this value wins for /f and /f/* (the last matching header wins).
+      { source: '/f', headers: [{ key: 'Permissions-Policy', value: FIELD_APP_PERMISSIONS }] },
+      { source: '/f/:path*', headers: [{ key: 'Permissions-Policy', value: FIELD_APP_PERMISSIONS }] },
       // Field app service worker (ADR-09): never served stale, scope /f/ only, a strict CSP for the worker itself.
       {
         source: '/sw.js',

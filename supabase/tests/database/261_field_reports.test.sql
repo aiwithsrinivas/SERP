@@ -53,6 +53,15 @@ as $$ select count(*) from portal.field_reports(tests.fr_dcode(p_district), p_id
 create or replace function tests.fr_queue(p_district uuid)
 returns bigint language sql stable set search_path = ''
 as $$ select count(*) from portal.field_reports(tests.fr_dcode(p_district), null, 'review') $$;
+-- A form task (as the template job creates one; platform insert) and a task row reader.
+create or replace function tests.fr_task(p_district uuid, p_geo uuid, p_owner uuid, p_form text)
+returns setof work.tasks language sql volatile security definer set search_path = ''
+as $$ insert into work.tasks (district_id, geo_unit_id, source_type, source_id, period_key, title_en, owner_user_id, due_on, form_key)
+      values (p_district, p_geo, 'template', gen_random_uuid(), to_char((now() at time zone 'Asia/Kolkata'), 'YYYY-MM'), 'Monthly report',
+              p_owner, (now() at time zone 'Asia/Kolkata')::date + 3, p_form) returning * $$;
+create or replace function tests.fr_taskrow(p_id uuid)
+returns work.tasks language sql stable security definer set search_path = ''
+as $$ select * from work.tasks where id = p_id $$;
 grant execute on all functions in schema tests to authenticated, anon;
 
 create temporary table fr (k text primary key, v jsonb);
@@ -75,8 +84,7 @@ select throws_ok($$select tests.fr_save(tests.id('A'), null, 'field.visit_note_s
   '22023', null, 'even a draft has typed answers');
 select throws_ok($$select tests.fr_save(tests.id('A'), null, 'field.visit_note_sample', tests.id('V2'), '{}', false)$$, '42501', null,
   'CRP A: not for a village outside their scope');
-select lives_ok($$select tests.fr_save(tests.id('A'), tests.id('R1'), 'field.visit_note_sample', tests.id('V1'), (select v from fr where k = 'ok'), true,
-  null, '00000000-0000-4000-8000-0000000001a1')$$, 'CRP A: completes and sends it (with a task id)');
+select lives_ok($$select tests.fr_save(tests.id('A'), tests.id('R1'), 'field.visit_note_sample', tests.id('V1'), (select v from fr where k = 'ok'), true)$$, 'CRP A: completes and sends it');
 select is((tests.fr_report(tests.id('R1'))).status, 'submitted', 'sent');
 select isnt((tests.fr_report(tests.id('R1'))).submitted_at, null, 'submitted_at stamped');
 select is((tests.fr_sub((tests.fr_report(tests.id('R1'))).form_submission_id)).state, 'final', 'its answers are final');
@@ -171,26 +179,26 @@ select tests.authenticate_as('super');
 select throws_ok($$update field.report_events set note = 'changed' where report_id = tests.id('R1')$$, '42501', null, 'and never changed');
 select throws_ok($$delete from field.report_events where report_id = tests.id('R1')$$, '42501', null, 'nor deleted');
 
--- ===== the task hook (tasks slice contract) =======================================================
--- Without work.complete_from_report the send works (above, R1 carried a task id). With it, the function is called.
+-- ===== the task hook (tasks slice contract, real work.complete_from_report(uuid, uuid, text)) =====================
+-- A form task owned by CRP A (inserted by the platform, as the template job would); sending a report with its id closes
+-- it; sending the same report again returns already_closed (nothing changes); a draft closes nothing. The cross-module
+-- matrix (links, districts, returns, offline replays) is in 310_field_work_links.test.sql.
 select tests.clear_authentication();
-create schema if not exists work;
-create table work.test_closed (task_id uuid, report_id uuid);
-create function work.complete_from_report(p_task_id uuid, p_report_id uuid) returns void
-  language sql security definer set search_path = '' as $$ insert into work.test_closed values (p_task_id, p_report_id) $$;
-grant usage on schema work to authenticated;
-grant execute on function work.complete_from_report(uuid, uuid) to authenticated;
+select tests.remember('TK3', (select id from tests.fr_task(tests.id('A'), tests.id('V1'), tests.uid('crp_a'), 'field.visit_note_sample')));
+select tests.remember('TK4', (select id from tests.fr_task(tests.id('A'), tests.id('V1'), tests.uid('crp_a'), 'field.visit_note_sample')));
 select tests.authenticate_as('crp_a');
 select tests.remember('R3', tests.fr_save(tests.id('A'), null, 'field.visit_note_sample', tests.id('V1'), (select v from fr where k = 'ok'), true,
-  null, '00000000-0000-4000-8000-0000000003a3'));
+  null, tests.id('TK3')));
 select tests.clear_authentication();
-select is((select count(*) from work.test_closed where task_id = '00000000-0000-4000-8000-0000000003a3' and report_id = tests.id('R3')), 1::bigint,
-  'sending a report with a task id calls work.complete_from_report(task, report) once');
+select is((tests.fr_taskrow(tests.id('TK3'))).status, 'done', 'sending a report with a task id closes the form task');
+select is((tests.fr_taskrow(tests.id('TK3'))).completed_by_ref, 'field.reports:' || tests.id('R3')::text, 'closed by that report');
+select is(work.complete_from_report(tests.id('TK3'), tests.id('R3'), 'field.visit_note_sample'), 'already_closed',
+  'the same report again: already_closed (idempotent)');
 select tests.authenticate_as('crp_a');
 select tests.remember('R4', tests.fr_save(tests.id('A'), null, 'field.visit_note_sample', tests.id('V1'), (select v from fr where k = 'ok'), false,
-  null, '00000000-0000-4000-8000-0000000004a4'));
+  null, tests.id('TK4')));
 select tests.clear_authentication();
-select is((select count(*) from work.test_closed where task_id = '00000000-0000-4000-8000-0000000004a4'), 0::bigint, 'a draft closes nothing');
+select is((tests.fr_taskrow(tests.id('TK4'))).status, 'open', 'a draft closes nothing');
 
 -- ===== IFC consolidation ==========================================================================
 select tests.authenticate_as('crp_a');

@@ -36,7 +36,7 @@ export default async function FieldAppLayout({ children, params }: { children: R
     <SectionMessages section="fieldApp">
       <DevBanner />
       <FieldAppProvider userId={s.caps.userId} district={district} staleHours={s.caps.staleHours}
-        warm={[base, `${base}/update`, `${base}/sync`, `${base}/settings`]}>
+        warm={[base, `${base}/update`, `${base}/visit`, `${base}/report`, `${base}/sync`, `${base}/settings`]}>
         <div className="fa-app" data-theme="light" data-help-key="fieldapp.app">
           <header className="fa-top">
             <span className="fa-mark" aria-hidden="true">{t('portal.brandMark')}</span>

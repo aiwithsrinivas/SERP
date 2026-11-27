@@ -5,7 +5,10 @@ import { IdbStore } from '../src/lib/fieldapp/idb';
 import {
   BATCH_SIZE, Outbox, SENT_RETENTION_MS, backoffMs, type SendItem, type SendResult, type SyncTransport, type TransportResponse,
 } from '../src/lib/fieldapp/outbox';
-import { OUTBOX_KINDS, OUTBOX_REGISTRY, capabilityFunctionNames, projEventPayload } from '../src/lib/fieldapp/registry';
+import {
+  OUTBOX_KINDS, OUTBOX_REGISTRY, capabilityFunctionNames, fieldReportPayload, fieldVisitPayload, projEventPayload, roundLocation, taskDonePayload,
+} from '../src/lib/fieldapp/registry';
+import { portalRpc } from '@serp/db';
 import { istToday, phoneStatus, syncTime } from '../src/lib/fieldapp/status';
 
 /**
@@ -260,10 +263,51 @@ describe('sign-out guard', () => {
 });
 
 describe('registry', () => {
-  it('ships the project update now and keeps the other kinds disabled until their functions exist', () => {
-    expect(OUTBOX_KINDS.filter((k) => OUTBOX_REGISTRY[k].enabled)).toEqual(['proj_event']);
-    expect(capabilityFunctionNames()).toContain('proj_record_event');
-    expect(() => OUTBOX_REGISTRY.field_visit.toArgs('d', { title: 'x' }, uuid())).toThrow(/not wired/);
+  it('wires every kind to a user (security-invoker) function of the portal RPC catalogue (OPEN_DECISIONS #273)', () => {
+    expect(OUTBOX_KINDS.filter((k) => OUTBOX_REGISTRY[k].enabled)).toEqual(['proj_event', 'field_visit', 'field_report', 'task_done']);
+    expect(capabilityFunctionNames()).toEqual(expect.arrayContaining(['proj_record_event', 'field_save_visit', 'field_save_report', 'work_mark_done', 'work_tasks']));
+    for (const k of OUTBOX_KINDS) {
+      const def = OUTBOX_REGISTRY[k];
+      const entry = (portalRpc as Record<string, { args: readonly string[]; service: boolean }>)[def.rpc];
+      expect(entry, def.rpc).toBeDefined();
+      expect(entry!.service).toBe(false);
+      expect(entry!.args).toContain('p_client_uuid');
+    }
+  });
+
+  it('maps a visit to portal.field_save_visit (location only with consent, every catalogue argument)', () => {
+    const base = { visitedOn: '2026-11-30', purpose: 'monitoring', notes: 'Met the group', geoUnitId: uuid(), subjectType: null, subjectId: null,
+      taskId: null, title: 'Village' };
+    const plain = fieldVisitPayload.parse({ ...base, location: null });
+    const args = OUTBOX_REGISTRY.field_visit.toArgs('d1', plain, 'cu');
+    expect(Object.keys(args).sort()).toEqual([...portalRpc.field_save_visit.args].sort());
+    expect(args).toMatchObject({ p_location_consent: 'false', p_location_precision: 'none', p_latitude: null, p_source: 'field_app', p_client_uuid: 'cu' });
+    const located = fieldVisitPayload.parse({ ...base, location: roundLocation('coarse', 18.123456, 83.456789, 12.34) });
+    expect(OUTBOX_REGISTRY.field_visit.toArgs('d1', located, 'cu')).toMatchObject({ p_location_consent: 'true', p_location_precision: 'coarse',
+      p_latitude: '18.12', p_longitude: '83.46', p_accuracy_m: '12.3' });
+    expect(roundLocation('exact', 18.1234567, 83.4567891, null)).toEqual({ precision: 'exact', latitude: 18.12346, longitude: 83.45679, accuracyM: null });
+    expect(fieldVisitPayload.safeParse({ ...base, subjectType: 'project_unit', location: null }).success).toBe(false);
+    expect(OUTBOX_REGISTRY.field_visit.interpret([{ saved_id: uuid(), duplicate: true }]).duplicate).toBe(true);
+  });
+
+  it('maps a report to portal.field_save_report as sent, with its task', () => {
+    const task = uuid();
+    const p = fieldReportPayload.parse({ formVersionId: uuid(), formKey: 'x.sample', periodStart: '2026-11-01', periodEnd: '2026-11-30', geoUnitId: uuid(),
+      subjectType: null, subjectId: null, answers: { a: 1 }, taskId: task, title: 'Report' });
+    const args = OUTBOX_REGISTRY.field_report.toArgs('d1', p, 'cu');
+    expect(Object.keys(args).sort()).toEqual([...portalRpc.field_save_report.args].sort());
+    expect(args).toMatchObject({ p_submit: 'true', p_answers: '{"a":1}', p_task_id: task, p_id: null, p_source: 'field_app', p_client_uuid: 'cu' });
+    const r = OUTBOX_REGISTRY.field_report.interpret([{ report_id: uuid(), status: 'submitted', version: 1, duplicate: false }]);
+    expect(r).toMatchObject({ duplicate: false, state: 'submitted' });
+    expect(fieldReportPayload.safeParse({ ...p, periodEnd: '2026-10-01' }).success).toBe(false);
+  });
+
+  it('maps Mark done to portal.work_mark_done; a replay reads as already received', () => {
+    const p = taskDonePayload.parse({ taskId: uuid(), note: null, title: 'Task' });
+    const args = OUTBOX_REGISTRY.task_done.toArgs('d1', p, 'cu');
+    expect(Object.keys(args).sort()).toEqual([...portalRpc.work_mark_done.args].sort());
+    expect(OUTBOX_REGISTRY.task_done.interpret([{ task_id: p.taskId, status: 'done', duplicate: true }])).toMatchObject({ duplicate: true, state: 'done' });
+    expect(taskDonePayload.safeParse({ ...p, note: 'x'.repeat(301) }).success).toBe(false);
   });
 
   it('maps a project update to portal.proj_record_event with the client_uuid', () => {

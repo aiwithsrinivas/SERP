@@ -84,7 +84,7 @@ function Item({ item, time, kindLabel }: { item: OutboxItem; time: (iso: string)
   const eventKind = typeof item.payload.kind === 'string' && ['progress_update', 'issue', 'status_change'].includes(item.payload.kind)
     ? tk(item.payload.kind as 'progress_update') : null;
   const note = typeof item.payload.note === 'string' ? item.payload.note : null;
-  const stateKey = item.state && ['pending', 'auto_accepted', 'accepted', 'returned'].includes(item.state) ? item.state : null;
+  const stateKey = item.state && ['pending', 'auto_accepted', 'accepted', 'returned', 'submitted', 'done'].includes(item.state) ? item.state : null;
   return (
     <article className="fa-item" data-status={item.status} data-testid="fa-item" data-client-uuid={item.clientUuid}>
       <h3 className="fa-item-title">{title}</h3>

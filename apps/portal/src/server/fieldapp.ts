@@ -14,6 +14,10 @@ import { OUTBOX_KINDS, OUTBOX_REGISTRY, OPTIONAL_FUNCTIONS, capabilityFunctionNa
 import type { Applied } from '@/lib/fieldapp/registry';
 import type { Outcome } from '@/lib/fieldapp/outbox';
 import type { Subject } from '@/lib/fieldapp/subject';
+import type { PhoneForm, PhoneTask, PlaceOption, SubjectChoice } from '@/lib/fieldapp/field-options';
+import { fieldFormSchema, subjectOptionSchema } from '@serp/db/field';
+import { closesBySource, taskRowSchema } from '@serp/db/work';
+import { districtGeo } from './data';
 import type { Backend } from './backend';
 import { sessionSecret } from './config';
 import { getPortalSession, requireDistrict, type DistrictSession, type PortalSession } from './session';
@@ -210,4 +214,71 @@ export const fieldSettings = cache(async (be: Backend, district: string): Promis
   fieldSettingsSchema.parse(await be.rpc('fieldapp_settings', { p_district_code: district })));
 export async function deviceLog(be: Backend, district: string, deviceId: string, limit = 20): Promise<DeviceLogRow[]> {
   return deviceLogRowSchema.array().parse(await be.rpc('fieldapp_device_log', { p_district_code: district, p_device_id: deviceId, p_limit: String(limit) }));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Visits, reports and tasks on the phone (Wave 3 wiring, OPEN_DECISIONS #273): what the screens render into the page
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Places the user may record a visit or report at, from their own active assignments in the district: a village scope is
+ * that village; a mandal scope is the mandal and its villages; a district-wide scope is the district and its mandals. The
+ * database checks the place again (RLS over the row's geo_path).
+ */
+export async function phonePlaces(s: DistrictSession, locale: string): Promise<PlaceOption[]> {
+  const mine = (s.ctx.assignments ?? []).filter((a) => a.state === 'active' && a.district_code === s.district.code);
+  const out = new Map<string, PlaceOption>();
+  const add = (id: string, name: string, level: string) => { if (!out.has(id)) out.set(id, { id, name, level }); };
+  for (const a of mine) {
+    if (!a.scope_geo_unit_id) {
+      const top = await districtGeo(s.be, s.district.code, null);
+      const mandals = top.filter((r) => r.level === 'mandal');
+      const districtUnit = mandals[0]?.parent_id ?? top.find((r) => r.level === 'district')?.id ?? null;
+      if (districtUnit) add(districtUnit, local(locale, s.district.name_en, s.district.name_te), 'district');
+      for (const m of mandals) add(m.id, local(locale, m.name_en, m.name_te), 'mandal');
+      continue;
+    }
+    add(a.scope_geo_unit_id, local(locale, a.scope_name_en, a.scope_name_te), a.scope_level ?? 'unit');
+    if (a.scope_level === 'mandal') {
+      for (const v of (await districtGeo(s.be, s.district.code, a.scope_geo_unit_id)).filter((r) => r.level === 'village')) {
+        add(v.id, local(locale, v.name_en, v.name_te), 'village');
+      }
+    }
+  }
+  return [...out.values()];
+}
+
+/** Subjects a visit may name on the phone (IFC clusters, CHC centres, project units the user can read; at most 50 each). */
+export async function phoneSubjects(be: Backend, district: string, locale: string): Promise<SubjectChoice[]> {
+  const types = ['ifc_cluster', 'chc_centre', 'project_unit'] as const;
+  const lists = await Promise.all(types.map(async (type) => ({
+    type, rows: subjectOptionSchema.array().parse(await be.rpc('field_subject_options', { p_district_code: district, p_subject_type: type, p_search: null })),
+  })));
+  return lists.flatMap(({ type, rows }) => rows.map((r) => ({
+    type, id: r.id, name: local(locale, r.name_en, r.name_te), place: local(locale, r.place_name_en, r.place_name_te),
+  })));
+}
+
+/** Published field-report forms the user may send (IFC consolidation needs the portal's pull-in of accepted reports). */
+export async function phoneForms(be: Backend, district: string, locale: string): Promise<PhoneForm[]> {
+  const rows = fieldFormSchema.array().parse(await be.rpc('field_forms', { p_district_code: district }));
+  return rows.filter((f) => f.can_submit && f.purpose === 'field_report').map((f) => ({
+    formKey: f.form_key, versionId: f.version_id, title: local(locale, f.title_en, f.title_te),
+    description: f.description_en ? local(locale, f.description_en, f.description_te) : null, isSample: f.is_sample, definition: f.definition,
+  }));
+}
+
+/** The user's own open tasks (owner: themselves or their group), soonest first, for the Today card. */
+export async function phoneTasks(be: Backend, district: string, locale: string, limit = 12): Promise<PhoneTask[]> {
+  const rows = taskRowSchema.array().parse(await be.rpc('work_tasks', { p_district_code: district, p_scope: 'mine', p_id: null }));
+  return rows
+    .filter((t) => t.my_part === 'owner' && (t.status === 'open' || t.status === 'in_progress' || t.status === 'blocked'))
+    .sort((a, b) => a.due_on.localeCompare(b.due_on))
+    .slice(0, limit)
+    .map((t) => ({
+      id: t.id, title: local(locale, t.title_en, t.title_te), dueOn: t.due_on, bucket: t.bucket, status: t.status,
+      place: local(locale, t.place_name_en, t.place_name_te), formKey: t.form_key,
+      periodKey: t.period_key && /^\d{4}-\d{2}$/.test(t.period_key) ? t.period_key : null,
+      milestone: t.source_type === 'milestone', canMarkDone: t.can_status && !closesBySource(t),
+    }));
 }

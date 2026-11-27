@@ -28,8 +28,9 @@ export const SECTION_NAMESPACES = {
   tasks: ['tasks', 'chc.shared', 'website.form'],
   // Outside /d/[district]: the forced password change after Add user / Reset password ((auth)/password).
   password: ['users.change'],
-  // The installable field app (/f/[district], route group (field-app)): outbox, sync status, update form, sign-out guard.
-  fieldApp: ['fieldApp'],
+  // The installable field app (/f/[district], route group (field-app)): outbox, sync status, update, visit and report
+  // forms, My tasks, sign-out guard; the shared form renderer (forms) and the field vocabulary (field: purposes, subjects).
+  fieldApp: ['fieldApp', 'forms', 'field'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type Section = keyof typeof SECTION_NAMESPACES;

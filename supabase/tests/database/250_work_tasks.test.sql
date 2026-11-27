@@ -61,7 +61,7 @@ select ok(not has_table_privilege('authenticated', 'work.task_events', 'insert')
 select ok(not has_table_privilege('authenticated', 'work.task_escalations', 'insert'), 'users cannot insert escalation levels directly');
 select ok(not has_table_privilege('authenticated', 'work.task_reminders', 'update'), 'the reminder log is append-only for users');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'portal' and p.proname like 'work\_%'),
-  21::bigint, 'twenty-one portal.work_* functions');
+  22::bigint, 'twenty-two portal.work_* functions (incl. work_mark_done, wiring 20261130800000)');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'portal' and p.proname like 'work\_%' and p.prosecdef), 0::bigint, 'every portal.work_* function is SECURITY INVOKER');
 select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace

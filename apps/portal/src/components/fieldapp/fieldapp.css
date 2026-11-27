@@ -385,3 +385,19 @@
   font-size: 12px;
   color: var(--serp-muted);
 }
+
+/* Consent box (Record a visit): a big tap target around a native checkbox. */
+.fa-check {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 52px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fa-check input {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+}

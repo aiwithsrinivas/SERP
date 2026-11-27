@@ -1686,6 +1686,10 @@ export type Database = {
         Args: { "p_district_code": string };
         Returns: unknown[];
       };
+      "work_mark_done": {
+        Args: { "p_district_code": string; "p_id": string; "p_note": string; "p_client_uuid": string };
+        Returns: unknown[];
+      };
       "work_overview": {
         Args: { "p_district_code": string };
         Returns: Json;
