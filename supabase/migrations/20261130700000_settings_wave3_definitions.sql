@@ -90,3 +90,13 @@ values
    'పంపిన ఫీల్డ్ నివేదిక సమీక్ష కోసం ఎన్ని రోజులు వేచి ఉంటే గడువు మీరినట్లు చూపాలి.',
    'MOBILE_ARCHITECTURE §6.1; OPEN_DECISIONS #251')
 on conflict (key) do nothing;
+
+-- Delegable capability added by the tasks slice (OPEN_DECISIONS #220-#238): listed on the Delegation screen.
+insert into config.delegable_capabilities (code, module_key, sort_order, name_en, name_te, description_en)
+values ('task_templates.manage', 'work', 10, 'Manage recurring task templates', 'పునరావృత పని టెంప్లేట్‌ల నిర్వహణ',
+        'With work.template.manage: create, change, switch on or off the district''s recurring task templates (work.task_templates).')
+on conflict (code) do nothing;
+insert into config.delegable_capabilities (code, module_key, sort_order, name_en, name_te, description_en)
+values ('reminder_rules.override', 'work', 20, 'Override task reminder rules for the district', 'జిల్లాకు పని రిమైండర్ నియమాలను మార్చడం',
+        'With work.reminder_rule.manage: set the district''s own reminder and escalation days and channels, only for the fields and channels the delegation limits allow (work.reminder_rules).')
+on conflict (code) do nothing;
