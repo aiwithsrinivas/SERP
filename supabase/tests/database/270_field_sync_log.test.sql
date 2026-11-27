@@ -212,15 +212,15 @@ select is(portal.fieldapp_settings(tests.fa_dcode(tests.id('A'))) ->> 'source', 
 select tests.authenticate_as('dpm_b');
 select is((portal.fieldapp_settings(tests.fa_dcode(tests.id('B'))) ->> 'stale_hours')::int, 24, 'district B keeps the platform default');
 select tests.clear_authentication();
-select throws_ok($$insert into core.settings (key, district_id, value) values ('field.sync.stale_hours', tests.id('B'), '36')$$, '23514', null,
+select throws_ok($$insert into core.settings (key, district_id, value) values ('field.sync.stale_hours', tests.id('B'), '36')$, '22023', null,
   'a value other than 12, 24, 48, 72 or 168 hours is refused by the database');
-select throws_ok($$update core.settings set value = '"24"' where key = 'field.sync.stale_hours' and district_id is null$$, '23514', null,
+select throws_ok($$update core.settings set value = '"24"' where key = 'field.sync.stale_hours' and district_id is null$, '22023', null,
   'and so is a text value');
 select tests.authenticate_as('pd_a');
 select lives_ok($$update core.settings set value = '72' where key = 'field.sync.stale_hours' and district_id = tests.id('A')$$,
-  'PD A tries to change the district value ...');
-select is((portal.fieldapp_settings(tests.fa_dcode(tests.id('A'))) ->> 'stale_hours')::int, 48,
-  '... and nothing changes (Super Admin only until field.sync.configure exists)');
+  'PD A changes the district value (delegated settings.write:field.sync.stale_hours, OPEN_DECISIONS #316) ...');
+select is((portal.fieldapp_settings(tests.fa_dcode(tests.id('A'))) ->> 'stale_hours')::int, 72,
+  '... and the new value applies (the settings registry validates it: 12, 24, 48, 72 or 168)');
 
 -- ===== capabilities (feature detection) ===========================================================
 select tests.authenticate_as('crp_a');
@@ -229,7 +229,7 @@ select is(tests.fa_caps(tests.id('A'), '["proj_record_event", "fieldapp_no_such_
 select is((tests.fa_caps(tests.id('A'), null) ->> 'can_use')::boolean, true, 'CRP may use the field app');
 select is((tests.fa_caps(tests.id('A'), null) ->> 'can_monitor')::boolean, false, 'but not the monitor');
 select is((tests.fa_caps(tests.id('A'), null) ->> 'user_id')::uuid, tests.uid('crp_a'), 'the app learns whose outbox it may send');
-select is((tests.fa_caps(tests.id('A'), null) ->> 'stale_hours')::int, 48, 'and the district threshold');
+select is((tests.fa_caps(tests.id('A'), null) ->> 'stale_hours')::int, 72, 'and the district threshold');
 select throws_ok('select tests.fa_caps(tests.id(''B''), null)', '42501', null, 'not in another district (it is not even visible)');
 select throws_ok($$select tests.fa_caps(tests.id('A'), '["DROP TABLE"]')$$, '22023', null, 'only lower-case function names');
 select throws_ok($$select tests.fa_caps(tests.id('A'), '{"a": 1}')$$, '22023', null, 'the list is an array');

@@ -39,11 +39,11 @@ returns proj.units language sql stable security definer set search_path = ''
 as $$ select u.* from proj.units u where u.id = p_id $$;
 create or replace function tests.events(p_unit uuid)
 returns text language sql stable security definer set search_path = ''
-as $$ select string_agg(format('%s@%s', e.to_stage, ((e.occurred_at at time zone 'Asia/Kolkata')::date - current_date)), ',' order by e.occurred_at, e.created_at)
+as $$ select string_agg(format('%s@%s', e.to_stage, ((e.occurred_at at time zone 'Asia/Kolkata')::date - (now() at time zone 'Asia/Kolkata')::date)), ',' order by e.occurred_at, e.created_at)
         from proj.events e where e.unit_id = p_unit $$;
 create or replace function tests.d(p_days integer)
 returns text language sql stable set search_path = ''
-as $$ select to_char(current_date + p_days, 'DD/MM/YYYY') $$;
+as $$ select to_char((now() at time zone 'Asia/Kolkata')::date + p_days, 'DD/MM/YYYY') $$;
 grant execute on all functions in schema tests to authenticated, anon;
 
 select tests.create_user('dpmpd');
@@ -57,7 +57,7 @@ select tests.remember('SHG2', (select saved_id from portal.inst_save(tests.dcode
                                                                    null, null, 'active', null, null)));
 select tests.clear_authentication();
 insert into proj.projects (district_id, geo_unit_id, project_type_id, name_en, start_date)
-select tests.id('A'), tests.id('DA'), t.id, 'Test entrepreneurs project', current_date - 60
+select tests.id('A'), tests.id('DA'), t.id, 'Test entrepreneurs project', (now() at time zone 'Asia/Kolkata')::date - 60
   from proj.project_types t where t.code = 'ent.women_entrepreneurs' and t.status = 'published' order by t.version desc limit 1;
 select tests.remember('PRJ', (select p.id from proj.projects p where p.name_en = 'Test entrepreneurs project'));
 
@@ -104,7 +104,7 @@ select tests.remember('UN1', tests.xtarget(tests.id('U1'), 1));
 select tests.remember('UN2', tests.xtarget(tests.id('U1'), 2));
 select is((tests.unit(tests.id('UN1'))).stage_code, 'grounded', 'the first unit is grounded');
 select is((tests.unit(tests.id('UN1'))).canonical_status, 'grounded', '... canonical grounded (counted)');
-select is((tests.unit(tests.id('UN1'))).start_date, current_date - 30, '... identified on its date');
+select is((tests.unit(tests.id('UN1'))).start_date, (now() at time zone 'Asia/Kolkata')::date - 30, '... identified on its date');
 select is((tests.unit(tests.id('UN1'))).credit_amount, 50000.00::numeric(14, 2), '... with its credit');
 select ok((tests.unit(tests.id('UN1'))).code like 'UNT-%', '... and a generated unit code');
 select is((tests.unit(tests.id('UN1'))).created_by, tests.uid('dpmpd'), 'the committer is the author of the unit');

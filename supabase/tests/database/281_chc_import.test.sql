@@ -43,14 +43,15 @@ select tests.create_user('dpmpd');
 select tests.assign('dpmpd', 'dpm', tests.id('A'));
 select tests.assign('dpmpd', 'project_director', tests.id('A'));
 
-select tests.authenticate_as('dpm_a');
+select tests.create_user('mod_a'); select tests.assign('mod_a', 'module_admin', tests.id('A')); -- uploads but cannot commit (the DPM may commit since OPEN_DECISIONS #281)
+select tests.authenticate_as('mod_a');
 select tests.remember('FPO', (select saved_id from portal.inst_save(tests.dcode(tests.id('A')), null, null, 'fpo', tests.id('M1'), 'FPO-C1', 'Import Test FPO',
                                                                   null, null, 'active', null, null)));
 select tests.clear_authentication();
 insert into chc.centres (district_id, geo_unit_id, name_en, status) values (tests.id('A'), tests.id('M1'), 'Old CHC', 'operational');
 
 -- ===== centres: stage ===========================================================================
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select tests.remember('C1', tests.xupload(tests.id('A'), 'chc.centre',
   '["Centre","Mandal","Village","Kind","FPO code","Opened","Committee","Status","Notes"]',
   jsonb_build_array(
@@ -63,7 +64,7 @@ select tests.remember('C1', tests.xupload(tests.id('A'), 'chc.centre',
     jsonb_build_array('Kind CHC', tests.gname(tests.id('M1')), '', 'vo', 'FPO-C1', '', '', '', ''),
     jsonb_build_array('Far CHC', tests.gname(tests.id('M1')), tests.gname(tests.id('V2')), '', '', '', '', '', ''))));
 select is(tests.xmap(tests.id('A'), tests.id('C1'), '{"name_en":"Centre","mandal":"Mandal","village":"Village","managed_by_kind":"Kind","managed_by_code":"FPO code","opened_on":"Opened","committee_size":"Committee","status":"Status","notes":"Notes"}') ->> 'insert',
-  '1', 'DPM A validates the centres file: one new centre');
+  '1', 'Module Admin A validates the centres file: one new centre');
 select is(tests.xaction(tests.id('A'), tests.id('C1'), 1), 'insert', 'a new centre with its FPO by official code (case-insensitive)');
 select is((select x.mapped ->> '_managed_by_kind' from exchange.import_rows x where x.batch_id = tests.id('C1') and x.row_no = 1), 'fpo',
   'the kind is taken from the institution''s type');
@@ -76,7 +77,7 @@ select is(tests.xerrors(tests.id('A'), tests.id('C1'), 7), 'managed_by_kind:kind
 select is(tests.xerrors(tests.id('A'), tests.id('C1'), 8), 'village:village_not_found', 'a village of another mandal is not found (never guessed)');
 
 -- ===== centres: commit needs exchange.import.commit AND the CHC write rights =======================
-select throws_ok($$select portal.exchange_commit(tests.dcode(tests.id('A')), tests.id('C1'))$$, '42501', null, 'DPM A cannot commit (no exchange.import.commit)');
+select throws_ok($$select portal.exchange_commit(tests.dcode(tests.id('A')), tests.id('C1'))$$, '42501', null, 'Module Admin A cannot commit (no exchange.import.commit)');
 select tests.authenticate_as('pd_a');
 select throws_ok($$select portal.exchange_commit(tests.dcode(tests.id('A')), tests.id('C1'))$$, '42501', null,
   'PD A cannot commit CHC rows: exchange.import.commit without chc.centre.create');
@@ -94,7 +95,7 @@ select is((tests.centre('New CHC')).created_by, tests.uid('dpmpd'), 'the committ
 select is((tests.centre('Old CHC')).notes, 'Shed repaired', 'the empty notes of the existing centre are filled');
 
 -- ===== conflicts, stale matches ================================================================
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select tests.remember('C2', tests.xupload(tests.id('A'), 'chc.centre', '["Centre","Mandal","Status"]',
   jsonb_build_array(jsonb_build_array('Old CHC', tests.gname(tests.id('M1')), 'not operational'))));
 select is(tests.xmap(tests.id('A'), tests.id('C2'), '{"name_en":"Centre","mandal":"Mandal","status":"Status"}') ->> 'conflict', '1',
@@ -107,7 +108,7 @@ update chc.centres set committee_size = 7 where id = (tests.centre('Old CHC')).i
 select tests.authenticate_as('dpmpd');
 select throws_ok($$select portal.exchange_commit(tests.dcode(tests.id('A')), tests.id('C2'))$$, '40001', null,
   'the centre changed after validation: the commit refuses');
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select is(tests.xmap(tests.id('A'), tests.id('C2'), '{"name_en":"Centre","mandal":"Mandal","status":"Status"}') ->> 'conflict', '1', 'validated again');
 select tests.authenticate_as('dpmpd');
 select is(portal.exchange_decide(tests.dcode(tests.id('A')), tests.id('C2'), tests.xrowid(tests.id('A'), tests.id('C2'), 1), 'update'), 1, 'decided again');
@@ -116,7 +117,7 @@ select is((tests.centre('Old CHC')).status, 'not_operational', 'the decided valu
 select is((tests.centre('Old CHC')).committee_size, 7::smallint, 'the other change is kept');
 
 -- ===== equipment ===============================================================================
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select tests.remember('E1', tests.xupload(tests.id('A'), 'chc.equipment', '["CHC","Mandal","Type","Label","Reg no","Value","Working","Reason"]',
   jsonb_build_array(
     jsonb_build_array('new chc', tests.gname(tests.id('M1')), 'Tractor', 'Tractor 1', 'AP-01', '6,50,000', 'yes', ''),
@@ -139,7 +140,7 @@ select is((tests.equipment('Tractor 1')).centre_id, (tests.centre('New CHC')).id
 select is((tests.equipment('Sprayer 2')).is_working, false, 'the implement with a reason is not working');
 select is((tests.equipment('Sprayer 2')).not_working_reason, 'repair_pending', '... with the reason as a code');
 
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select tests.remember('E2', tests.xupload(tests.id('A'), 'chc.equipment', '["CHC","Mandal","Type","Label","Reg no","Make"]',
   jsonb_build_array(jsonb_build_array('New CHC', tests.gname(tests.id('M1')), 'tractor', 'Tractor One', 'ap-01', 'Example make'))));
 select is(tests.xmap(tests.id('A'), tests.id('E2'), '{"centre_name":"CHC","mandal":"Mandal","equipment_type":"Type","label":"Label","registration_no":"Reg no","make":"Make"}') ->> 'conflict',
@@ -172,7 +173,7 @@ select tests.authenticate_as('pd_b');
 select throws_ok($$select chc.exchange_commit(tests.id('C2'))$$, '42501', null, 'PD B cannot touch a batch of district A');
 
 -- A fresh batch that nothing touched rolls back cleanly.
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select tests.remember('C3', tests.xupload(tests.id('A'), 'chc.centre', '["Centre","Mandal"]',
   jsonb_build_array(jsonb_build_array('Short-lived CHC', tests.gname(tests.id('M2'))))));
 select is(tests.xmap(tests.id('A'), tests.id('C3'), '{"name_en":"Centre","mandal":"Mandal"}') ->> 'insert', '1', 'one more centre');
@@ -181,7 +182,7 @@ select is(portal.exchange_commit(tests.dcode(tests.id('A')), tests.id('C3')) ->>
 select is(portal.exchange_rollback(tests.dcode(tests.id('A')), tests.id('C3'), 'Test') ->> 'reverted', '1', 'and rolled back');
 select ok((tests.centre('Short-lived CHC')).deleted_at is not null, 'the centre is removed');
 select is((select b.status from exchange.import_batches b where b.id = tests.id('C3')), 'rolled_back', 'the batch is rolled back');
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select is((select count(*) from portal.chc_centres(tests.dcode(tests.id('A')), null) c where c.name_en = 'Short-lived CHC'), 0::bigint,
   'the register no longer lists it');
 

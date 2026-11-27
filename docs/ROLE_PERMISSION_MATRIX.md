@@ -252,7 +252,7 @@ seeded in `supabase/seed/data/permissions.json` and the role bundles in `roles.j
 | `inst.institution.verify` | Verify a record or registration (reported → verified), **never one's own last change** | PD, DPM (D); APM (G) |
 | `exchange.import.read` | See the district's import batches: files, counts, errors, conflicts, results | State Admin (S); District Admin, PD, DPM, Module Admin (D) |
 | `exchange.import.run` | Upload an approved export file, map, validate, match and decide conflicts (nothing reaches the registry) | State Admin (S); District Admin, DPM, Module Admin (D) |
-| `exchange.import.commit` | Commit a validated batch into the registry, or roll it back while untouched. A batch that writes more than `core.settings exchange.commit.self_max_rows` (200) rows must be committed by someone other than the uploader (§4) | State Admin (S); District Admin, PD (D) |
+| `exchange.import.commit` | Commit a validated batch into the registry, or roll it back while untouched. A batch that writes more than `core.settings exchange.commit.self_max_rows` (200) rows must be committed by someone other than the uploader (§4) | State Admin (S); District Admin, PD, DPM (D) (DPM added 28-Nov-2026, OPEN_DECISIONS #281) |
 
 This follows the §3 rows: *Community institutions* (State Admin R; District Admin R C U I; PD R V A; DPM R C U V; APM
 R C U V (G); District Coordinator R C U (G); Module Admin R C U; IFC Anchor R (G); CRP R C U (G)) and *Data Exchange

@@ -55,7 +55,8 @@ select ok(tests.id('PC') is not null and tests.id('PR') is not null and tests.id
   'the catalogue has count and ₹ crore measures (plus a test programme without measure)');
 
 -- ===== stage ====================================================================================
-select tests.authenticate_as('dpm_a');
+select tests.create_user('mod_a'); select tests.assign('mod_a', 'module_admin', tests.id('A')); -- uploads but cannot commit (the DPM may commit since OPEN_DECISIONS #281)
+select tests.authenticate_as('mod_a');
 select tests.remember('T1', tests.xupload(tests.id('A'), 'proj.target', '["Programme","FY","Quarter","Mandal","Target","Unit"]',
   jsonb_build_array(
     jsonb_build_array(tests.prog('PC'), '2026-27', '', tests.gname(tests.id('M1')), '100', ''),
@@ -88,7 +89,7 @@ select is(tests.xerrors(tests.id('A'), tests.id('T1'), 12), 'financial_year:fina
 select is(tests.xerrors(tests.id('A'), tests.id('T1'), 13), 'mandal:mandal_not_found', 'an unknown mandal is an error');
 
 -- ===== commit: exchange.import.commit + proj.target.set + delegated target.set =====================
-select throws_ok($$select portal.exchange_commit(tests.dcode(tests.id('A')), tests.id('T1'))$$, '42501', null, 'DPM A cannot commit (no exchange.import.commit)');
+select throws_ok($$select portal.exchange_commit(tests.dcode(tests.id('A')), tests.id('T1'))$$, '42501', null, 'Module Admin A cannot commit (no exchange.import.commit)');
 select tests.authenticate_as('pd_a');
 select throws_ok($$select portal.exchange_commit(tests.dcode(tests.id('A')), tests.id('T1'))$$, '42501', null,
   'PD A holds exchange.import.commit but not proj.target.set: cannot commit targets');
@@ -115,7 +116,7 @@ select ok((tests.target(tests.id('T1'), 7)).source_note_en like '%922.55 lakh%',
 -- ===== an existing target: same value unchanged, another value a conflict ==========================
 select tests.clear_authentication();
 update proj.targets set trust_level = 'verified', verified_at = now() where id = (tests.target(tests.id('T1'), 1)).id;
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select tests.remember('T2', tests.xupload(tests.id('A'), 'proj.target', '["Programme","FY","Mandal","Target","Source"]',
   jsonb_build_array(jsonb_build_array(tests.prog('PC'), '2026-27', tests.gname(tests.id('M1')), '110', 'Revised plan'),
                     jsonb_build_array(tests.prog('PC'), '2026-27', '', '400', 'Revised plan'))));
@@ -142,7 +143,7 @@ select throws_ok($$select portal.exchange_rollback(tests.dcode(tests.id('A')), t
 select tests.authenticate_as('da_a');
 select is(portal.exchange_rollback(tests.dcode(tests.id('A')), tests.id('T2'), 'Wrong file') ->> 'reverted', '1', 'the second batch rolls back');
 select is((tests.target(tests.id('T2'), 1)).target_value, 100::numeric(20, 4), 'the previous value is back');
-select tests.authenticate_as('dpm_a');
+select tests.authenticate_as('mod_a');
 select tests.remember('T3', tests.xupload(tests.id('A'), 'proj.target', '["Programme","FY","Mandal","Target","Source"]',
   jsonb_build_array(jsonb_build_array(tests.prog('PC'), '2027-28', tests.gname(tests.id('M2')), '9', 'Next year plan'))));
 select is(tests.xmap(tests.id('A'), tests.id('T3'), '{"programme":"Programme","financial_year":"FY","mandal":"Mandal","target_value":"Target","source_note":"Source"}') ->> 'insert',

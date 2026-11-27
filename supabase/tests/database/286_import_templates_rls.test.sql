@@ -76,9 +76,11 @@ select is((select count(*) from t_tpl where tests.try(format('select %s_rollback
 select tests.authenticate_as('pd_b');
 select is((select count(*) from t_tpl where tests.try(format('select %s_commit(%L)', fn, tests.id('X:' || code))) = '42501'), 8::bigint,
   'PD B: no commit of a batch of A');
-select tests.authenticate_as('dpm_a');
+select tests.clear_authentication();
+select tests.create_user('mod_a'); select tests.assign('mod_a', 'module_admin', tests.id('A')); -- uploads but cannot commit (the DPM may commit since OPEN_DECISIONS #281)
+select tests.authenticate_as('mod_a');
 select is((select count(*) from t_tpl where tests.try(format('select %s_commit(%L)', fn, tests.id('X:' || code))) = '42501'), 8::bigint,
-  'DPM A: no commit without exchange.import.commit');
+  'Module Admin A: no commit without exchange.import.commit');
 select tests.authenticate_as('pd_a');
 select is((select count(*) from t_tpl where tests.try(format('select %s_stage(%L)', fn, tests.id('X:' || code))) = '42501'), 8::bigint,
   'PD A: no validation without exchange.import.run');

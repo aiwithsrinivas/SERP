@@ -277,6 +277,7 @@ select r.id, v.permission_code
     ('dpm', 'inst.institution.verify'),
     ('dpm', 'exchange.import.read'),
     ('dpm', 'exchange.import.run'),
+    ('dpm', 'exchange.import.commit'),
     ('dpm', 'proj.aggregate.read'),
     ('dpm', 'proj.aggregate.create'),
     ('dpm', 'proj.aggregate.verify'),
@@ -485,7 +486,9 @@ select v.capability, r.id, null, v.effect, v.limits, v.reason
     ('settings.write:mkt.buyer.reveal_level', 'project_director', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX (mkt.cfg: PD, District Admin); OPEN_DECISIONS #150, #303: the district value of the buyer reveal level, with core.setting.update.'),
     ('settings.write:mkt.buyer.reveal_level', 'district_admin', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX (mkt.cfg: PD, District Admin); OPEN_DECISIONS #150, #303: the district value of the buyer reveal level, with core.setting.update.'),
     ('settings.write:inst.completeness.low_threshold', 'state_admin', 'allow', '{}'::jsonb, 'OPEN_DECISIONS #303: a district''s incomplete-record threshold (Institution Registry), with core.setting.update.'),
-    ('settings.write:inst.completeness.low_threshold', 'district_admin', 'allow', '{"own_district":true}'::jsonb, 'OPEN_DECISIONS #303: the district''s own incomplete-record threshold (Institution Registry), with core.setting.update.')
+    ('settings.write:inst.completeness.low_threshold', 'district_admin', 'allow', '{"own_district":true}'::jsonb, 'OPEN_DECISIONS #303: the district''s own incomplete-record threshold (Institution Registry), with core.setting.update.'),
+    ('settings.write:field.sync.stale_hours', 'project_director', 'allow', '{"own_district":true}'::jsonb, 'MOBILE_ARCHITECTURE §6.4; OPEN_DECISIONS #266, #316: the district value of the stale-sync threshold, with core.setting.update.'),
+    ('settings.write:field.sync.stale_hours', 'district_admin', 'allow', '{"own_district":true}'::jsonb, 'MOBILE_ARCHITECTURE §6.4; OPEN_DECISIONS #266, #316: the district value of the stale-sync threshold, with core.setting.update.')
   ) as v(capability, role_key, effect, limits, reason)
   join iam.roles r on r.key = v.role_key and r.district_id is null
 on conflict on constraint delegation_policies_uniq do nothing;
