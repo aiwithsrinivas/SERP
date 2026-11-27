@@ -1,0 +1,26 @@
+{
+  "name": "@serp/demo-data",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Removable DEMO data pack: a deterministic generator (no network) of supabase/demo/load.sql and supabase/demo/remove.sql, and an apply script for a Postgres URL. Every row is labelled sample data (source_system = demo).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "demo:gen": "node src/cli.ts",
+    "demo:check": "node src/cli.ts --check",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@serp/seed-gen": "workspace:*",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.0",
+    "@serp/config": "workspace:*",
+    "@serp/db-harness": "workspace:*"
+  }
+}

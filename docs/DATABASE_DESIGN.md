@@ -71,6 +71,8 @@ deleted_at       timestamptz                                     -- soft delete;
 
 Indexes on every district table: `(district_id)`, a GiST index on `(geo_path)`, `(source_system, source_record_id)` unique where not null, and trigram indexes on name columns that the UI searches.
 
+**Demo rows.** `source_system = 'demo'` with `source_record_id = 'demo:<lgd>:<key>'` marks sample data written by the removable demo data pack (`tools/demo-data`; OPEN_DECISIONS #180–#189). It is never official data (CLAUDE.md principle 7); names say "Demo" / "(sample)". `supabase/demo/remove.sql` deletes exactly these rows and refuses while any non-demo row refers to one. The pack adds no table or column: scheme enablements it adds (`proj.programme_districts`, which has no `source_system`) carry `settings.demo_source_record_id` instead.
+
 ---
 
 ## 3. Core ERD: tenancy, geography, identity
@@ -686,6 +688,8 @@ Simple values that change behaviour without code, such as alert thresholds, reco
 - **Example:** `field.sync.stale_hours`: allowed 12 · 24 · 48 · 72 · 168, platform default 24 (MOBILE_ARCHITECTURE §6.4).
 - **As seeded:** `dashboard.register_counts.enabled` (boolean, platform default `false`): whether the dashboard shows live counts from the Institution Registry for a district (§14.1.1, OPEN_DECISIONS #94). Written by the Super Admin until per-key write permissions exist.
 - **As seeded (buyer hub slice 1, 28-Nov-2026):** `mkt.buyer.reveal_level`: allowed `district` · `state`, platform default `district`; any other value is read as `district` (`mkt.reveal_level`). The district row will need `mkt.cfg` (PD, District Admin); until that screen exists the Super Admin writes it (OPEN_DECISIONS #150). It sets how precisely "For buyers" shows a lot's location before the DRDA introduces the producer; finer levels need a new ADR (ADR-19, §14.6).
+
+- **As seeded (demo data pack, 29-Nov-2026):** `demo.data.present` (boolean, platform default `false`). The removable demo data pack (`tools/demo-data`, `supabase/demo/load.sql`) writes the district row `true` and `supabase/demo/remove.sql` deletes it; while it is true the portal shows a "Demo data" banner on every page of the district (`portal.demo_status`, OPEN_DECISIONS #180–#189). Written only by the pack as the database owner, never from a screen.
 
 ### 7.2 Delegation policies (`core.delegation_policies`)
 

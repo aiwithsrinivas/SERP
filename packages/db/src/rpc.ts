@@ -130,6 +130,8 @@ export const portalRpc = {
   ...schemesRpc,
   // Buyer hub slice 1 (migration 20261128300100_portal_market_rpc.sql; DATABASE_DESIGN §14.6.1).
   ...marketRpc,
+  // Demo data banner (migration 20261129200000_portal_demo_status.sql; tools/demo-data).
+  demo_status: { returns: 'scalar', args: ['p_district_code'], service: false },
 } as const;
 
 export type PortalRpcName = keyof typeof portalRpc;

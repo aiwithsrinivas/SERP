@@ -434,7 +434,8 @@ insert into core.settings (key, district_id, value, description) values
   ('exchange.import.max_bytes', null, '5242880'::jsonb, 'Largest import file in bytes (DATABASE_DESIGN §9.1). Integer; the portal never accepts more than 5 MiB.'),
   ('exchange.commit.self_max_rows', null, '200'::jsonb, 'Separation of duties (ROLE_PERMISSION_MATRIX §4): a batch that writes more rows than this must be committed by someone other than the uploader. Integer.'),
   ('dashboard.register_counts.enabled', null, 'false'::jsonb, 'Whether the dashboard shows live counts from the Institution Registry (SHGs, VOs, MSs, ZSs, CLFs, SHG members) for indicators with method = register, ahead of SERP reference and DRDA figures (DATABASE_DESIGN §14.1.1, OPEN_DECISIONS #82, #94). Platform default off: the registers start empty, so a district is switched on (district override) once its register is complete. Boolean.'),
-  ('mkt.buyer.reveal_level', null, '"district"'::jsonb, 'How precisely the public "For buyers" pages show where a lot is before the DRDA introduces the producer (ADR-19, DATABASE_DESIGN §7.1, §14.6.1): district (default) or state. Finer levels need a new ADR. Written by the Super Admin until the mkt.cfg setting screen exists (OPEN_DECISIONS #150).')
+  ('mkt.buyer.reveal_level', null, '"district"'::jsonb, 'How precisely the public "For buyers" pages show where a lot is before the DRDA introduces the producer (ADR-19, DATABASE_DESIGN §7.1, §14.6.1): district (default) or state. Finer levels need a new ADR. Written by the Super Admin until the mkt.cfg setting screen exists (OPEN_DECISIONS #150).'),
+  ('demo.data.present', null, 'false'::jsonb, 'Whether the removable demo data pack (tools/demo-data, supabase/demo/load.sql) is loaded for a district: the portal shows a "Demo data" banner on every page of the district while true. Platform default false; the pack writes the district override true on load and deletes it on removal (OPEN_DECISIONS #180-#189). Boolean.')
 on conflict on constraint settings_key_district_uniq do nothing;
 
 insert into core.delegation_policies (capability, grantee_role_id, district_id, effect, limits, reason)
@@ -459,7 +460,7 @@ on conflict on constraint delegation_policies_uniq do nothing;
 
 do $$
 begin
-  if (select count(*) from core.settings where district_id is null and key = any (array['iam.invitation.ttl_hours', 'auth.signin.backoff', 'auth.reset.ttl_minutes', 'public_site.enabled', 'public_site.helpline', 'public_site.grievance_url', 'inst.completeness.low_threshold', 'exchange.import.max_rows', 'exchange.import.max_bytes', 'exchange.commit.self_max_rows', 'dashboard.register_counts.enabled', 'mkt.buyer.reveal_level']::text[])) <> 12
+  if (select count(*) from core.settings where district_id is null and key = any (array['iam.invitation.ttl_hours', 'auth.signin.backoff', 'auth.reset.ttl_minutes', 'public_site.enabled', 'public_site.helpline', 'public_site.grievance_url', 'inst.completeness.low_threshold', 'exchange.import.max_rows', 'exchange.import.max_bytes', 'exchange.commit.self_max_rows', 'dashboard.register_counts.enabled', 'mkt.buyer.reveal_level', 'demo.data.present']::text[])) <> 13
   then
     raise exception 'seed: platform settings incomplete';
   end if;

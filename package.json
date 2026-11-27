@@ -25,7 +25,9 @@
     "e2e": "pnpm --filter @serp/portal e2e && pnpm --filter @serp/public-web e2e",
     "dev:public:local": "pnpm --filter @serp/public-web dev:local",
     "e2e:portal": "pnpm --filter @serp/portal e2e",
-    "e2e:public": "pnpm --filter @serp/public-web e2e"
+    "e2e:public": "pnpm --filter @serp/public-web e2e",
+    "demo:gen": "pnpm --filter @serp/demo-data demo:gen",
+    "demo:check": "pnpm --filter @serp/demo-data demo:check"
   },
   "devDependencies": {
     "@types/node": "24.19.4",

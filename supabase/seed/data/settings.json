@@ -60,6 +60,11 @@
       "key": "mkt.buyer.reveal_level",
       "value": "district",
       "description": "How precisely the public \"For buyers\" pages show where a lot is before the DRDA introduces the producer (ADR-19, DATABASE_DESIGN §7.1, §14.6.1): district (default) or state. Finer levels need a new ADR. Written by the Super Admin until the mkt.cfg setting screen exists (OPEN_DECISIONS #150)."
+    },
+    {
+      "key": "demo.data.present",
+      "value": false,
+      "description": "Whether the removable demo data pack (tools/demo-data, supabase/demo/load.sql) is loaded for a district: the portal shows a \"Demo data\" banner on every page of the district while true. Platform default false; the pack writes the district override true on load and deletes it on removal (OPEN_DECISIONS #180-#189). Boolean."
     }
   ]
 }

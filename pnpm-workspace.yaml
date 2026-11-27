@@ -9,3 +9,4 @@ packages:
   - tools/seed-gen
   - tools/compliance-scan
   - tools/drda-data
+  - tools/demo-data
