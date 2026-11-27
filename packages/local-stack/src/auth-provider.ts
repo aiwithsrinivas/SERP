@@ -2,7 +2,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import QRCode from 'qrcode';
 import {
   backoffPolicySchema, LOCAL_SESSION_COOKIE, randomToken, recordFailure, retryAfterSeconds, sha256Hex, signValue, verifyValue,
-  type Aal, type Assurance, type AuthProvider, type AuthSession, type BackoffPolicy, type CookieJar, type ResetResult,
+  type Aal, type Assurance, type AuthProvider, type AuthSession, type BackoffPolicy, type ChangePasswordResult, type CookieJar, type ResetResult,
   type SignInResult, type ThrottleState, type TotpEnrolment, type VerifyResult,
 } from '@serp/auth';
 import { DUMMY_HASH_PROMISE, hashPassword, newTotpSecret, totpFor, validateTotp, verifyPassword } from './crypto';
@@ -218,6 +218,24 @@ export class LocalAuthProvider implements AuthProvider {
         `insert into local_auth.credentials (user_id, password_hash) values ($1, $2)
          on conflict (user_id) do update set password_hash = excluded.password_hash, updated_at = now()`, [row.user_id, passwordHash]);
       await tx.query('update local_auth.sessions set revoked_at = now() where user_id = $1 and revoked_at is null', [row.user_id]);
+    });
+    return { ok: true };
+  }
+
+  async changePassword(newPassword: string): Promise<ChangePasswordResult> {
+    const s = await this.getSession();
+    const sessionId = await this.sessionId();
+    if (!s || !sessionId) return { ok: false, reason: 'unavailable' };
+    const r = await this.db.query<{ password_hash: string }>('select password_hash from local_auth.credentials where user_id = $1', [s.userId]);
+    const current = r.rows[0]?.password_hash;
+    if (!current) return { ok: false, reason: 'unavailable' };
+    // Like Supabase Auth (same_password): the new password must differ from the current one.
+    if (await verifyPassword(newPassword, current)) return { ok: false, reason: 'same' };
+    const passwordHash = await hashPassword(newPassword);
+    await this.db.transaction(async (tx) => {
+      await tx.query('update local_auth.credentials set password_hash = $2, updated_at = now() where user_id = $1', [s.userId, passwordHash]);
+      // This session stays; the user's other sessions end.
+      await tx.query('update local_auth.sessions set revoked_at = now() where user_id = $1 and id <> $2 and revoked_at is null', [s.userId, sessionId]);
     });
     return { ok: true };
   }

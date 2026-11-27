@@ -2,13 +2,14 @@ import 'server-only';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
-import type { CookieJar, InvitationService } from '@serp/auth';
+import type { CookieJar, InvitationService, UserAdminService } from '@serp/auth';
 import type { PortalRpcArgs, PortalUserRpcName, PublicSiteRpcArgs, PublicSiteRpcName } from '@serp/db';
 import { LocalAuthProvider } from './auth-provider';
 import { callRpc, findRepoRoot, openDatabase, resolveDataDir, withClaims } from './database';
 import { seedDemoUsers } from './demo-users';
 import { assertLocalStandInAllowed, banner } from './guard';
 import { createLocalInvitationService } from './invitations';
+import { createLocalUserAdminService } from './user-admin';
 import { seedLocalBuyerLots } from './buyer-lots';
 import { callPublicSiteRpc, seedLocalPublicSite } from './public-site';
 
@@ -35,6 +36,8 @@ export interface LocalStack {
   readonly db: PGlite;
   readonly sessionSecret: string;
   readonly invitations: InvitationService;
+  /** Add user, temporary passwords, end of the forced change (stand-in for the server-only Supabase job). */
+  readonly userAdmin: UserAdminService;
   auth(jar: CookieJar): LocalAuthProvider;
   /** Calls a portal RPC function as the signed-in user of `auth` (RLS applies). */
   rpc<N extends PortalUserRpcName>(auth: LocalAuthProvider, name: N, args: PortalRpcArgs<N>): Promise<unknown>;
@@ -78,6 +81,7 @@ async function start(): Promise<LocalStack> {
     db,
     sessionSecret: secret,
     invitations,
+    userAdmin: createLocalUserAdminService(db),
     auth: (jar) => new LocalAuthProvider({ db, dataDir, sessionSecret: secret, jar }),
     async rpc(auth, name, args) {
       const claims = await auth.claims();

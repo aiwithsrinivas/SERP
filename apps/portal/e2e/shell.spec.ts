@@ -9,7 +9,7 @@ test('phone viewport: bottom tabs (Home + permitted pages + Menu) and the drawer
   const tabs = page.getByRole('navigation', { name: en.nav.tabs });
   await expect(tabs).toBeVisible();
   await expect(tabs.getByRole('link', { name: en.nav.home })).toHaveAttribute('aria-current', 'page');
-  await expect(tabs.getByRole('link', { name: en.nav.items.invite })).toBeVisible();
+  await expect(tabs.getByRole('link', { name: en.nav.items.addUser })).toBeVisible();
   await expect(tabs.getByRole('button', { name: en.nav.menu })).toBeVisible();
   await tabs.getByRole('link', { name: en.nav.items.geography }).click();
   await expect(page).toHaveURL(new RegExp(`/d/${u.districtCode}/geography$`));
@@ -22,12 +22,12 @@ test('phone viewport: bottom tabs (Home + permitted pages + Menu) and the drawer
   await expect(primary).toBeHidden();
 });
 
-test('phone tabs differ by permission (DPM has no Invite tab)', async ({ page }) => {
+test('phone tabs differ by permission (DPM has no Add user tab)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 });
   await signIn(page, 'dpm1');
   const tabs = page.getByRole('navigation', { name: en.nav.tabs });
   await expect(tabs.getByRole('link', { name: en.nav.items.geography })).toBeVisible();
-  await expect(tabs.getByRole('link', { name: en.nav.items.invite })).toHaveCount(0);
+  await expect(tabs.getByRole('link', { name: en.nav.items.addUser })).toHaveCount(0);
 });
 
 test('the collapsed rail is remembered per user (not per browser)', async ({ page, browser }) => {

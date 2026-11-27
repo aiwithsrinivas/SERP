@@ -41,16 +41,18 @@ test.describe('district and geography scope (RLS end to end)', () => {
   test('navigation differs by permission', async ({ page, browser }) => {
     const u = await signIn(page, 'da1');
     await page.goto(`/d/${u.districtCode}`);
-    await expect(primaryNav(page).getByRole('link', { name: en.nav.items.invite })).toBeVisible();
+    await expect(primaryNav(page).getByRole('link', { name: en.nav.items.addUser })).toBeVisible();
     await expect(primaryNav(page).getByRole('link', { name: en.nav.items.staff })).toBeVisible();
 
     const pdPage = await (await browser.newContext()).newPage();
     const pd = await signIn(pdPage, 'pd1');
     await pdPage.goto(`/d/${pd.districtCode}`);
     await expect(primaryNav(pdPage).getByRole('link', { name: en.nav.items.staff })).toBeVisible();
-    await expect(primaryNav(pdPage).getByRole('link', { name: en.nav.items.invite })).toHaveCount(0);
+    await expect(primaryNav(pdPage).getByRole('link', { name: en.nav.items.addUser })).toHaveCount(0);
     const direct = await pdPage.goto(`/d/${pd.districtCode}/staff/invite`);
     expect(direct?.status()).toBe(403);
+    const add = await pdPage.goto(`/d/${pd.districtCode}/staff/new`);
+    expect(add?.status()).toBe(403);
 
     const apmPage = await (await browser.newContext()).newPage();
     const apm = await signIn(apmPage, 'apm1');

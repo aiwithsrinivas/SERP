@@ -15,6 +15,7 @@
     "./projects": "./src/projects.ts",
     "./schemes": "./src/schemes.ts",
     "./market": "./src/market.ts",
+    "./users": "./src/users.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

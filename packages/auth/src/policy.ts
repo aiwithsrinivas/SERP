@@ -64,6 +64,33 @@ export const inviteFormSchema = z.object({
 });
 export type InviteForm = z.infer<typeof inviteFormSchema>;
 
+/** Office phone (optional): digits, spaces, brackets and hyphens with an optional leading +; same rule as iam.profiles.office_phone. */
+export const officePhoneSchema = z
+  .string()
+  .trim()
+  .max(20, 'phone_invalid')
+  .optional()
+  .transform((v) => (v ? v : null))
+  .refine((v) => v === null || /^\+?[0-9][0-9 ()-]{5,19}$/.test(v), 'phone_invalid');
+
+/** Admin Add user (ROLE_PERMISSION_MATRIX §1.3): the official email is the sign-in id; the name is required. */
+export const addUserFormSchema = z.object({
+  district: districtCodeSchema,
+  fullName: z.string().trim().min(1, 'name_required').max(200, 'name_required'),
+  email: emailSchema,
+  officePhone: officePhoneSchema,
+  roleId: uuidSchema,
+  scopeGeoUnitId: z
+    .union([uuidSchema, z.literal(''), z.literal('district')])
+    .optional()
+    .transform((v) => (v && v !== 'district' ? v : null)),
+});
+export type AddUserForm = z.infer<typeof addUserFormSchema>;
+
+/** Reset password / deactivate / reactivate target. */
+export const userTargetSchema = z.object({ district: districtCodeSchema, userId: uuidSchema });
+export const userStatusFormSchema = userTargetSchema.extend({ status: z.enum(['active', 'suspended']) });
+
 /**
  * Where to go after sign-in: only same-origin absolute paths (no protocol-relative `//host`, no backslashes),
  * so a crafted `next` cannot redirect off-site (OWASP ASVS 5.1.5).
@@ -72,7 +99,7 @@ export function safeNextPath(value: unknown): string | null {
   if (typeof value !== 'string' || value.length === 0 || value.length > 512) return null;
   if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null;
   if (/[\u0000-\u001f]/.test(value)) return null;
-  if (/^\/(login|mfa|reset|invite|session)(\/|$|\?)/.test(value)) return null;
+  if (/^\/(login|mfa|reset|invite|session|password)(\/|$|\?)/.test(value)) return null;
   return value;
 }
 

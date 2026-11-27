@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
-  Aal, Assurance, AuthProvider, AuthSession, ResetResult, SignInResult, TotpEnrolment, VerifyResult,
+  Aal, Assurance, AuthProvider, AuthSession, ChangePasswordResult, ResetResult, SignInResult, TotpEnrolment, VerifyResult,
 } from '../provider';
 
 /**
@@ -97,5 +97,19 @@ export class SupabaseAuthProvider implements AuthProvider {
     // Sign in again from the start (password + two-step verification) after a reset.
     await this.client.auth.signOut({ scope: 'global' });
     return { ok: true };
+  }
+
+  async changePassword(newPassword: string): Promise<ChangePasswordResult> {
+    // The user's own session (publishable key). Supabase refuses it at aal1 when the user has a verified factor
+    // (insufficient_aal); the portal asks for the code first in that case (accessDecision).
+    const { error } = await this.client.auth.updateUser({ password: newPassword });
+    if (!error) {
+      await this.client.auth.signOut({ scope: 'others' });
+      return { ok: true };
+    }
+    if (error.code === 'same_password') return { ok: false, reason: 'same' };
+    if (error.code === 'weak_password') return { ok: false, reason: 'weak' };
+    if (error.code === 'insufficient_aal' || error.code === 'reauthentication_needed') return { ok: false, reason: 'two_step' };
+    return { ok: false, reason: 'unavailable' };
   }
 }

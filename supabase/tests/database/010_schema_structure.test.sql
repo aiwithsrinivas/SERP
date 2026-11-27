@@ -94,7 +94,7 @@ select ok(not has_column_privilege('authenticated', 'iam.invitations', 'token_ha
 select ok(not has_schema_privilege('anon', 'portal', 'usage'), 'anon has no access to schema portal');
 select ok(not has_function_privilege('authenticated', 'portal.accept_invitation(text, uuid, text)', 'execute'), 'users cannot call the service-only invitation acceptance');
 select ok(not has_function_privilege('authenticated', 'portal.invitation_preview(text)', 'execute'), 'users cannot call the service-only invitation preview');
-select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'portal' and p.prosecdef and p.proname not in ('my_context', 'invitation_preview', 'accept_invitation')), 0::bigint, 'portal functions are security invoker except my_context and the two service-only functions');
+select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'portal' and p.prosecdef and p.proname not in ('my_context', 'invitation_preview', 'accept_invitation', 'add_user_complete', 'password_changed')), 0::bigint, 'portal functions are security invoker except my_context and the service-only functions');
 select has_trigger('audit', 'events', 'events_append_only', 'audit.events has the append-only guard');
 
 select * from finish();

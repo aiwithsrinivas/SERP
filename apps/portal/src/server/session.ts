@@ -29,7 +29,8 @@ export const getPortalSession = cache(async (): Promise<PortalSession | null> =>
 
 /**
  * Guard for every protected page: signed in, the idle cookie belongs to this user, an active assignment
- * (off-boarding: none = signed out with "no access"), and two-step verification when required.
+ * (off-boarding: none = signed out with "no access"), a replaced temporary password, and two-step verification when
+ * required.
  */
 export async function requirePortalSession(): Promise<PortalSession> {
   const s = await getPortalSession();
@@ -39,6 +40,8 @@ export async function requirePortalSession(): Promise<PortalSession> {
   const decision = accessDecision(s.ctx, s.assurance);
   if (decision.kind === 'no_access') redirect('/session/end?reason=no_access');
   if (decision.kind === 'two_step') redirect('/mfa');
+  // A temporary password from an administrator: the change-password screen comes before anything else.
+  if (decision.kind === 'change_password') redirect('/password');
   return s;
 }
 

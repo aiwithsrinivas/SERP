@@ -16,7 +16,7 @@ status: draft (to be loaded into kb.articles when the Help Centre is built)
 3. If your role needs two-step verification you are asked for a code next (section 2).
 4. If you work in one district you go straight to its workspace. If you work in several, choose the district.
 
-Accounts are created by invitation only. There is no public sign-up. If you have no account, ask your District Admin.
+Accounts are created by your District Admin (**Add user**, with a temporary password you change at the first sign-in; see *Adding users*) or by invitation. There is no public sign-up. If you have no account, ask your District Admin.
 
 **"The email or password is not correct."** Check the address and the password (capital letters count). After several
 wrong attempts the portal makes you wait before you try again; the waiting time grows with more failed attempts.

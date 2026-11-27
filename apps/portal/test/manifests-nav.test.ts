@@ -37,10 +37,10 @@ describe('installed module manifests', () => {
 });
 
 describe('navigation per permission set (role templates as data)', () => {
-  it('District Admin: dashboard, institutions, strategic targets, IFCs and CHCs (read), public website, aggregate figures, data exchange, geography, staff and invite', () => {
-    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'identity.invite']);
+  it('District Admin: dashboard, institutions, strategic targets, IFCs and CHCs (read), public website, aggregate figures, data exchange, geography, staff and Add user', () => {
+    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'identity.add_user']);
   });
-  it('PD and DPM: no invite item', () => {
+  it('PD and DPM: no Add user item', () => {
     expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'projects.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff']);
     expect(ids(bundle('dpm'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'projects.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff']);
   });
@@ -109,7 +109,7 @@ describe('navigation per permission set (role templates as data)', () => {
   it('phone tabs: Home + up to three permitted pages', () => {
     const da = buildTabBar(buildNav(manifests, bundle('district_admin')));
     expect(da.home?.id).toBe('core.dashboard');
-    expect(da.tabs.map((t) => t.id)).toEqual(['identity.invite', 'geography.units', 'identity.staff']);
+    expect(da.tabs.map((t) => t.id)).toEqual(['identity.add_user', 'geography.units', 'identity.staff']);
     const crp = buildTabBar(buildNav(manifests, bundle('crp')));
     expect(crp.tabs.map((t) => t.id)).toEqual(['geography.units', 'institutions.registry']);
   });

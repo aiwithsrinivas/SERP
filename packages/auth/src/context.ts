@@ -25,14 +25,20 @@ export function needsTwoStep(ctx: MyContext, assurance: Assurance): boolean {
 export type AccessDecision =
   | { kind: 'no_access' }
   | { kind: 'two_step' }
+  | { kind: 'change_password' }
   | { kind: 'ok'; landing: string };
 
 /**
  * After sign-in and on every protected request: no active assignment = no access (off-boarding, SECURITY_DESIGN
- * §3); MFA pending = /mfa; otherwise the landing page (a single district goes straight to its workspace).
+ * §3); a temporary password = /password (after the code when a factor exists); MFA pending = /mfa; otherwise the landing page (a single district goes straight to its workspace).
  */
 export function accessDecision(ctx: MyContext, assurance: Assurance): AccessDecision {
   if (!ctx.user || ctx.user.status === 'suspended' || !ctx.has_active_assignment) return { kind: 'no_access' };
+  if (ctx.user.must_change_password) {
+    // A temporary password from an administrator: replace it before anything else. An account that already has a
+    // verified factor (password reset) answers the code first, so the administrator's password alone never sets a new one.
+    return assurance.current !== 'aal2' && assurance.verifiedFactors > 0 ? { kind: 'two_step' } : { kind: 'change_password' };
+  }
   if (needsTwoStep(ctx, assurance)) return { kind: 'two_step' };
   return { kind: 'ok', landing: landingPath(ctx) };
 }

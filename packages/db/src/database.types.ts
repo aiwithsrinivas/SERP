@@ -620,6 +620,9 @@ export type Database = {
           "updated_by": string | null;
           "row_version": number;
           "deleted_at": string | null;
+          "must_change_password": boolean;
+          "temporary_password_at": string | null;
+          "office_phone": string | null;
         };
         Insert: {
           "id": string;
@@ -633,6 +636,9 @@ export type Database = {
           "updated_by"?: string | null;
           "row_version"?: number;
           "deleted_at"?: string | null;
+          "must_change_password"?: boolean;
+          "temporary_password_at"?: string | null;
+          "office_phone"?: string | null;
         };
         Update: {
           "id"?: string;
@@ -646,6 +652,9 @@ export type Database = {
           "updated_by"?: string | null;
           "row_version"?: number;
           "deleted_at"?: string | null;
+          "must_change_password"?: boolean;
+          "temporary_password_at"?: string | null;
+          "office_phone"?: string | null;
         };
         Relationships: [
         ];
@@ -881,6 +890,14 @@ export type Database = {
         Args: { "p_token_hash": string; "p_user_id": string; "p_full_name"?: string };
         Returns: string;
       };
+      "add_user_begin": {
+        Args: { "p_district_code": string; "p_email": string; "p_full_name": string; "p_role_id": string; "p_scope_geo_unit_id": string };
+        Returns: string;
+      };
+      "add_user_complete": {
+        Args: { "p_request_id": string; "p_user_id": string; "p_full_name": string; "p_office_phone": string };
+        Returns: string;
+      };
       "aggregate_create": {
         Args: { "p_district_code": string; "p_indicator_code": string; "p_programme_code": string; "p_sector_code": string; "p_value": number; "p_target_value": number; "p_achieved_value": number; "p_as_of": string; "p_period_label": string; "p_source_note_en": string; "p_source_note_te": string };
         Returns: string;
@@ -982,6 +999,14 @@ export type Database = {
         Returns: unknown[];
       };
       "district_staff": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "district_user": {
+        Args: { "p_district_code": string; "p_user_id": string };
+        Returns: unknown[];
+      };
+      "district_user_controls": {
         Args: { "p_district_code": string };
         Returns: unknown[];
       };
@@ -1249,6 +1274,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
+      "password_changed": {
+        Args: { "p_user_id": string };
+        Returns: boolean;
+      };
       "proj_add_link": {
         Args: { "p_district_code": string; "p_project_id": string; "p_unit_id": string; "p_object_type": string; "p_object_id": string; "p_role": string; "p_members_covered": number; "p_note": string };
         Returns: string[];
@@ -1329,6 +1358,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
+      "reset_user_password": {
+        Args: { "p_district_code": string; "p_user_id": string };
+        Returns: boolean;
+      };
       "revoke_invitation": {
         Args: { "p_invitation_id": string };
         Returns: boolean;
@@ -1364,6 +1397,10 @@ export type Database = {
       "set_my_preferences": {
         Args: { "p_sidebar_state": string };
         Returns: unknown;
+      };
+      "set_user_status": {
+        Args: { "p_district_code": string; "p_user_id": string; "p_status": string };
+        Returns: boolean;
       };
       "target_save": {
         Args: { "p_district_code": string; "p_programme_code": string; "p_geo_unit_id": string; "p_financial_year": string; "p_quarter": number; "p_target_value": number; "p_source_note_en": string; "p_source_note_te": string; "p_id": string; "p_row_version": number };
