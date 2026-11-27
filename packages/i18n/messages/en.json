@@ -4271,7 +4271,8 @@
       "change": "Change",
       "home": "Back to Today",
       "showMore": "Show {n} more",
-      "chooseSubject": "Choose a group or centre instead"
+      "chooseSubject": "Choose a group or centre instead",
+      "dateFuture": "The day cannot be in the future."
     },
     "report": {
       "title": "Send a report",

@@ -81,7 +81,7 @@ export function FaVisitForm({ places, subjects, tasks, base }: { places: PlaceOp
     if (!subject && !placeId) e.subject = t('pickSubject');
     if (!purpose) e.purpose = t('pickPurpose');
     if (notes.trim().length > MAX) e.notes = t('notesHelp');
-    if (day > istToday(Date.now())) e.day = t('date');
+    if (day > istToday(Date.now())) e.day = t('dateFuture');
     setErrors(e);
     if (Object.keys(e).length > 0 || !purpose) return;
     const location = consent && geo.state === 'ok' ? roundLocation(precision, geo.lat, geo.lon, geo.accuracy) : null;
@@ -188,7 +188,9 @@ export function FaVisitForm({ places, subjects, tasks, base }: { places: PlaceOp
           aria-describedby={`${uid}-nh`} />
         <p id={`${uid}-nh`} className="fa-note">{t('notesHelp')} ({notes.trim().length}/{MAX})</p>
         <label className="fa-label" htmlFor={`${uid}-day`}>{t('date')}</label>
-        <input id={`${uid}-day`} className="fa-input" type="date" value={day} max={istToday(Date.now())} onChange={(e) => setDay(e.target.value)} />
+        <input id={`${uid}-day`} className="fa-input" type="date" value={day} max={istToday(Date.now())} onChange={(e) => setDay(e.target.value)}
+          aria-invalid={errors.day ? true : undefined} />
+        {errors.day ? <p className="fa-error" role="alert">{errors.day}</p> : null}
       </fieldset>
 
       <fieldset className="fa-step">
