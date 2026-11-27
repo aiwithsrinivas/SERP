@@ -210,7 +210,8 @@
       "serp_pd_dashboard": "సెర్ప్ డాష్‌బోర్డ్",
       "serp_public_site": "సెర్ప్ వెబ్‌సైట్",
       "portal": "డీఆర్‌డీఏ నమోదు",
-      "register": "రిజిస్టర్"
+      "register": "రిజిస్టర్",
+      "drda_submission": "డీఆర్‌డీఏ సమర్పణ"
     },
     "badge": "{trust} · {source} · {date}",
     "widgets": {
@@ -1435,6 +1436,10 @@
       },
       "credit": {
         "fund_source": "రుణ నిధి వనరులు"
+      },
+      "social_security": {
+        "insurance": "బీమా (సామాజిక భద్రత)",
+        "pension": "పెన్షన్ క్లెయిములు (సామాజిక భద్రత)"
       }
     },
     "indicatorCategories": {
@@ -1443,7 +1448,9 @@
       "livelihoods": "జీవనోపాధులు",
       "strategic_targets": "వ్యూహాత్మక లక్ష్యాలు",
       "credit": "రుణం & ఆర్థికం",
-      "fnhw": "FNHW"
+      "fnhw": "FNHW",
+      "social_security": "సామాజిక భద్రత",
+      "farm": "వ్యవసాయ జీవనోపాధులు"
     },
     "sectors": {
       "agriculture": "వ్యవసాయం",
@@ -1460,7 +1467,9 @@
       "count": "సంఖ్య",
       "percent": "%",
       "inr_crore": "₹ కోట్లు",
-      "crore": "కోట్లు"
+      "crore": "కోట్లు",
+      "acres": "ఎకరాలు",
+      "tonnes": "టన్నులు"
     },
     "targets": {
       "title": "వ్యూహాత్మక లక్ష్యాలు",
@@ -1989,7 +1998,8 @@
       "progressVerified": "ధృవీకరించినవి",
       "noPlan": "ఈ త్రైమాసికానికి ప్రణాళిక లేదు",
       "progressNote": "సాధనలు నమోదు చేసినప్పుడే ప్రణాళికలో లెక్కకు వస్తాయి; ధృవీకరించినవి కాలమ్ ధృవీకరించిన నమోదులను మాత్రమే లెక్కిస్తుంది.",
-      "byMandal": "మండలాల వారీగా క్లస్టర్లు"
+      "byMandal": "మండలాల వారీగా క్లస్టర్లు",
+      "byPhases": "దశ I: {one} · దశ II: {two} · దశ III: {three}"
     },
     "clusters": {
       "title": "క్లస్టర్లు",
@@ -2128,7 +2138,8 @@
     "vocab": {
       "phase": {
         "I": "దశ I",
-        "II": "దశ II"
+        "II": "దశ II",
+        "III": "దశ III"
       },
       "category": {
         "agri": "వ్యవసాయం",

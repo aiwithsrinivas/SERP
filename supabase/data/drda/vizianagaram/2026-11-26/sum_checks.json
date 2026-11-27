@@ -1,0 +1,632 @@
+[
+ {
+  "what": "CBO status: VOs",
+  "sheet_total": 1196,
+  "sum_of_rows": 1196,
+  "ok": true
+ },
+ {
+  "what": "CBO status: SHGs",
+  "sheet_total": 40285,
+  "sum_of_rows": 40285,
+  "ok": true
+ },
+ {
+  "what": "CBO status: members",
+  "sheet_total": 437546,
+  "sum_of_rows": 437546,
+  "ok": true
+ },
+ {
+  "what": "CBO status: Mandal Samakhyas (rows)",
+  "sheet_total": 27,
+  "sum_of_rows": 27,
+  "ok": true
+ },
+ {
+  "what": "Bank linkage: target members",
+  "sheet_total": 129116,
+  "sum_of_rows": 129116,
+  "ok": true
+ },
+ {
+  "what": "Bank linkage: target ₹ crore",
+  "sheet_total": 1607.37,
+  "sum_of_rows": 1607.35,
+  "ok": false
+ },
+ {
+  "what": "Bank linkage: achieved members",
+  "sheet_total": 84070,
+  "sum_of_rows": 84070,
+  "ok": true
+ },
+ {
+  "what": "Bank linkage: achieved ₹ crore",
+  "sheet_total": 1058.62,
+  "sum_of_rows": 1058.61,
+  "ok": false
+ },
+ {
+  "what": "Unnathi: target members",
+  "sheet_total": 2021,
+  "sum_of_rows": 2021,
+  "ok": true
+ },
+ {
+  "what": "Unnathi: target ₹ lakh",
+  "sheet_total": 922.55,
+  "sum_of_rows": 922.55,
+  "ok": true
+ },
+ {
+  "what": "Unnathi: achieved members",
+  "sheet_total": 734,
+  "sum_of_rows": 734,
+  "ok": true
+ },
+ {
+  "what": "Unnathi: achieved ₹ lakh",
+  "sheet_total": 528.55,
+  "sum_of_rows": 528.55,
+  "ok": true
+ },
+ {
+  "what": "Non-farm ACLP - NON-FARM PROGRESS Total (2026-27): target",
+  "sheet_total": 4278,
+  "sum_of_rows": 4278,
+  "ok": true
+ },
+ {
+  "what": "Non-farm ACLP - NON-FARM PROGRESS Total (2026-27): identified",
+  "sheet_total": 2795,
+  "sum_of_rows": 2795,
+  "ok": true
+ },
+ {
+  "what": "Non-farm ACLP - NON-FARM PROGRESS Total (2026-27): grounded",
+  "sheet_total": 593,
+  "sum_of_rows": 593,
+  "ok": true
+ },
+ {
+  "what": "Non-farm PMFME Seed Capital: target",
+  "sheet_total": 100,
+  "sum_of_rows": 100,
+  "ok": true
+ },
+ {
+  "what": "Non-farm PMFME Seed Capital: identified",
+  "sheet_total": 200,
+  "sum_of_rows": 200,
+  "ok": true
+ },
+ {
+  "what": "Non-farm PMFME Seed Capital: grounded",
+  "sheet_total": 64,
+  "sum_of_rows": 64,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Recycle Seed Capital: target",
+  "sheet_total": 723,
+  "sum_of_rows": 723,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Recycle Seed Capital: identified",
+  "sheet_total": 302,
+  "sum_of_rows": 302,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Recycle Seed Capital: grounded",
+  "sheet_total": 28,
+  "sum_of_rows": 28,
+  "ok": true
+ },
+ {
+  "what": "Non-farm PMFME HOE: target",
+  "sheet_total": 686,
+  "sum_of_rows": 686,
+  "ok": true
+ },
+ {
+  "what": "Non-farm PMFME HOE: identified",
+  "sheet_total": 427,
+  "sum_of_rows": 427,
+  "ok": true
+ },
+ {
+  "what": "Non-farm PMFME HOE: grounded",
+  "sheet_total": 74,
+  "sum_of_rows": 74,
+  "ok": true
+ },
+ {
+  "what": "Non-farm PMEGP: target",
+  "sheet_total": 100,
+  "sum_of_rows": 100,
+  "ok": true
+ },
+ {
+  "what": "Non-farm PMEGP: identified",
+  "sheet_total": 200,
+  "sum_of_rows": 200,
+  "ok": true
+ },
+ {
+  "what": "Non-farm PMEGP: grounded",
+  "sheet_total": 39,
+  "sum_of_rows": 39,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Native Araku Coffee (one per constituency): target",
+  "sheet_total": 5,
+  "sum_of_rows": 5,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Native Araku Coffee (one per constituency): identified",
+  "sheet_total": 3,
+  "sum_of_rows": 3,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Native Araku Coffee (one per constituency): grounded",
+  "sheet_total": 0,
+  "sum_of_rows": 0,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Gatos Café: target",
+  "sheet_total": 5,
+  "sum_of_rows": 5,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Gatos Café: identified",
+  "sheet_total": 10,
+  "sum_of_rows": 10,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Gatos Café: grounded",
+  "sheet_total": 1,
+  "sum_of_rows": 1,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Trupthi Canteen: target",
+  "sheet_total": 5,
+  "sum_of_rows": 5,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Trupthi Canteen: identified",
+  "sheet_total": 10,
+  "sum_of_rows": 10,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Trupthi Canteen: grounded",
+  "sheet_total": 2,
+  "sum_of_rows": 2,
+  "ok": true
+ },
+ {
+  "what": "Non-farm MED: target",
+  "sheet_total": 400,
+  "sum_of_rows": 400,
+  "ok": true
+ },
+ {
+  "what": "Non-farm MED: identified",
+  "sheet_total": 0,
+  "sum_of_rows": 0,
+  "ok": true
+ },
+ {
+  "what": "Non-farm MED: grounded",
+  "sheet_total": 0,
+  "sum_of_rows": 0,
+  "ok": true
+ },
+ {
+  "what": "Non-farm SVEP: target",
+  "sheet_total": 1194,
+  "sum_of_rows": 1194,
+  "ok": true
+ },
+ {
+  "what": "Non-farm SVEP: identified",
+  "sheet_total": 839,
+  "sum_of_rows": 839,
+  "ok": true
+ },
+ {
+  "what": "Non-farm SVEP: grounded",
+  "sheet_total": 210,
+  "sum_of_rows": 210,
+  "ok": true
+ },
+ {
+  "what": "Non-farm OSF: target",
+  "sheet_total": 300,
+  "sum_of_rows": 300,
+  "ok": true
+ },
+ {
+  "what": "Non-farm OSF: identified",
+  "sheet_total": 161,
+  "sum_of_rows": 161,
+  "ok": true
+ },
+ {
+  "what": "Non-farm OSF: grounded",
+  "sheet_total": 42,
+  "sum_of_rows": 42,
+  "ok": true
+ },
+ {
+  "what": "Non-farm AGEY: target",
+  "sheet_total": 10,
+  "sum_of_rows": 10,
+  "ok": true
+ },
+ {
+  "what": "Non-farm AGEY: identified",
+  "sheet_total": 16,
+  "sum_of_rows": 16,
+  "ok": true
+ },
+ {
+  "what": "Non-farm AGEY: grounded",
+  "sheet_total": 2,
+  "sum_of_rows": 2,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Sectoral Cluster: target",
+  "sheet_total": 325,
+  "sum_of_rows": 325,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Sectoral Cluster: identified",
+  "sheet_total": 116,
+  "sum_of_rows": 116,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Sectoral Cluster: grounded",
+  "sheet_total": 17,
+  "sum_of_rows": 17,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Artisan Cluster: target",
+  "sheet_total": 0,
+  "sum_of_rows": 0,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Artisan Cluster: identified",
+  "sheet_total": 0,
+  "sum_of_rows": 0,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Artisan Cluster: grounded",
+  "sheet_total": 0,
+  "sum_of_rows": 0,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Chai Rasta: target",
+  "sheet_total": 5,
+  "sum_of_rows": 5,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Chai Rasta: identified",
+  "sheet_total": 10,
+  "sum_of_rows": 10,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Chai Rasta: grounded",
+  "sheet_total": 0,
+  "sum_of_rows": 0,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Thick Shake Factory: target",
+  "sheet_total": 20,
+  "sum_of_rows": 20,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Thick Shake Factory: identified",
+  "sheet_total": 39,
+  "sum_of_rows": 39,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Thick Shake Factory: grounded",
+  "sheet_total": 20,
+  "sum_of_rows": 20,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Ezimart: target",
+  "sheet_total": 200,
+  "sum_of_rows": 200,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Ezimart: identified",
+  "sheet_total": 147,
+  "sum_of_rows": 147,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Ezimart: grounded",
+  "sheet_total": 17,
+  "sum_of_rows": 17,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Circular Economy: target",
+  "sheet_total": 200,
+  "sum_of_rows": 200,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Circular Economy: identified",
+  "sheet_total": 315,
+  "sum_of_rows": 315,
+  "ok": true
+ },
+ {
+  "what": "Non-farm Circular Economy: grounded",
+  "sheet_total": 77,
+  "sum_of_rows": 77,
+  "ok": true
+ },
+ {
+  "what": "Swavalambana: total target",
+  "sheet_total": 11444,
+  "sum_of_rows": 11444,
+  "ok": true
+ },
+ {
+  "what": "Swavalambana: registered above 60",
+  "sheet_total": 2185,
+  "sum_of_rows": 2185,
+  "ok": true
+ },
+ {
+  "what": "Swavalambana: registered premature exit",
+  "sheet_total": 9259,
+  "sum_of_rows": 9259,
+  "ok": true
+ },
+ {
+  "what": "Swavalambana: documents received (cumulative)",
+  "sheet_total": 818,
+  "sum_of_rows": 818,
+  "ok": true
+ },
+ {
+  "what": "Swavalambana: documents uploaded (cumulative)",
+  "sheet_total": 634,
+  "sum_of_rows": 634,
+  "ok": true
+ },
+ {
+  "what": "PMJJBY sheet: VOs",
+  "sheet_total": 1188,
+  "sum_of_rows": 1188,
+  "ok": true
+ },
+ {
+  "what": "PMJJBY sheet: SHGs",
+  "sheet_total": 40226,
+  "sum_of_rows": 40226,
+  "ok": true
+ },
+ {
+  "what": "PMJJBY sheet: members",
+  "sheet_total": 436317,
+  "sum_of_rows": 436317,
+  "ok": true
+ },
+ {
+  "what": "PMJJBY sheet: both covers",
+  "sheet_total": 47773,
+  "sum_of_rows": 47773,
+  "ok": true
+ },
+ {
+  "what": "PMJJBY sheet: PMJJBY only",
+  "sheet_total": 10100,
+  "sum_of_rows": 10100,
+  "ok": true
+ },
+ {
+  "what": "PMJJBY sheet: PMSBY only",
+  "sheet_total": 15286,
+  "sum_of_rows": 15286,
+  "ok": true
+ },
+ {
+  "what": "PMJJBY: enrolled total vs note 73,159",
+  "sheet_total": 73159,
+  "sum_of_rows": 73159,
+  "ok": true
+ },
+ {
+  "what": "FPOs: groups",
+  "sheet_total": 3282,
+  "sum_of_rows": 3282,
+  "ok": true
+ },
+ {
+  "what": "FPOs: members",
+  "sheet_total": 33705,
+  "sum_of_rows": 33705,
+  "ok": true
+ },
+ {
+  "what": "FPOs: rows",
+  "sheet_total": 28,
+  "sum_of_rows": 28,
+  "ok": true
+ },
+ {
+  "what": "IFC: Mahila Kisans",
+  "sheet_total": 6818,
+  "sum_of_rows": 6818,
+  "ok": true
+ },
+ {
+  "what": "IFC: clusters",
+  "sheet_total": 24,
+  "sum_of_rows": 24,
+  "ok": true
+ },
+ {
+  "what": "CAS units vs note 9",
+  "sheet_total": 9,
+  "sum_of_rows": 9,
+  "ok": true
+ },
+ {
+  "what": "RAS units vs note 5",
+  "sheet_total": 5,
+  "sum_of_rows": 5,
+  "ok": true
+ },
+ {
+  "what": "Bamboo: farmers",
+  "sheet_total": 269,
+  "sum_of_rows": 269,
+  "ok": true
+ },
+ {
+  "what": "Bamboo: saplings",
+  "sheet_total": 16140,
+  "sum_of_rows": 16140,
+  "ok": true
+ },
+ {
+  "what": "Bamboo: acres",
+  "sheet_total": 99.53,
+  "sum_of_rows": 99.53,
+  "ok": true
+ },
+ {
+  "what": "Moringa: farmers",
+  "sheet_total": 11,
+  "sum_of_rows": 11,
+  "ok": true
+ },
+ {
+  "what": "Moringa: acres",
+  "sheet_total": 12,
+  "sum_of_rows": 12,
+  "ok": true
+ },
+ {
+  "what": "Shade nets: Number of Villages",
+  "sheet_total": 30,
+  "sum_of_rows": 30,
+  "ok": true
+ },
+ {
+  "what": "Shade nets: Total ( Loan + direct payments)",
+  "sheet_total": 60,
+  "sum_of_rows": 60,
+  "ok": true
+ },
+ {
+  "what": "Shade nets: Material delivered",
+  "sheet_total": 60,
+  "sum_of_rows": 60,
+  "ok": true
+ },
+ {
+  "what": "Shade nets: GH installation Done",
+  "sheet_total": 60,
+  "sum_of_rows": 60,
+  "ok": true
+ },
+ {
+  "what": "Shade nets: QC & Handover done",
+  "sheet_total": 60,
+  "sum_of_rows": 60,
+  "ok": true
+ },
+ {
+  "what": "Shade nets: First crop sown",
+  "sheet_total": 34,
+  "sum_of_rows": 34,
+  "ok": true
+ },
+ {
+  "what": "Egg carts: phase 1",
+  "sheet_total": 10,
+  "sum_of_rows": 10,
+  "ok": true
+ },
+ {
+  "what": "Egg carts: phase 2",
+  "sheet_total": 40,
+  "sum_of_rows": 40,
+  "ok": true
+ },
+ {
+  "what": "Egg carts: phase 3",
+  "sheet_total": 12,
+  "sum_of_rows": 12,
+  "ok": true
+ },
+ {
+  "what": "Egg carts: total",
+  "sheet_total": 62,
+  "sum_of_rows": 62,
+  "ok": true
+ },
+ {
+  "what": "Paddy: MT",
+  "sheet_total": 34127.76,
+  "sum_of_rows": 34127.76,
+  "ok": true
+ },
+ {
+  "what": "Paddy: commission ₹ lakh",
+  "sheet_total": 106.65,
+  "sum_of_rows": 106.65,
+  "ok": true
+ },
+ {
+  "what": "Paddy: hamali ₹ lakh",
+  "sheet_total": 7.75,
+  "sum_of_rows": 7.75,
+  "ok": true
+ },
+ {
+  "what": "Paddy: RSKs",
+  "sheet_total": 33,
+  "sum_of_rows": 33,
+  "ok": true
+ },
+ {
+  "what": "Paddy: mandals (FPOs)",
+  "sheet_total": 17,
+  "sum_of_rows": 17,
+  "ok": true
+ }
+]

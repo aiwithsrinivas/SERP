@@ -1,0 +1,25 @@
+{
+  "name": "@serp/drda-data",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Generates the load and remove SQL of DRDA data submissions (supabase/data/drda/<district>/<date>/) from reviewed JSON, and tests them on PGlite.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "gen": "node src/cli.ts",
+    "check": "node src/cli.ts --check",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@serp/seed-gen": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.0",
+    "@serp/config": "workspace:*",
+    "@serp/db-harness": "workspace:*"
+  }
+}
