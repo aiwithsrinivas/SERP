@@ -92,22 +92,22 @@ Demo users and their random passwords are written to `.local/portal-dev/demo-cre
 The stand-in refuses to start on Vercel, staging or production, and production builds cannot contain it (`pnpm bundle-scan`).
 `pnpm --filter @serp/portal dev` / `start` use the real Supabase path (needs `.env.local` from `.env.example`, not available here).
 
-### Results of the last local run (27-Nov-2026: editable figures + collection design, Add user, demo data pack, DRDA Vizianagaram data)
+### Results of the last local run (28-Nov-2026: Wave 3 — tasks & reminders, field visits & reports, offline field app, imports, settings, products)
 
 | Command | Result |
 |---|---|
-| `pnpm typecheck` | 26 of 26 tasks successful |
-| `pnpm lint` | ESLint 0 problems; literal scan PASS (396 files × 716 LGD names) |
-| `pnpm test` | 13 packages, 442 tests passed, 0 failed (portal 216, auth 65, local-stack 35, public-web 26, seed-gen 19, module-sdk 15, drda-data 14, demo-data 13, i18n 12, compliance-scan 8, db-harness 7, db 6, rls-lint 6) |
+| `pnpm typecheck` | 29 of 29 tasks successful |
+| `pnpm lint` | ESLint 0 problems; literal scan PASS (515 files × 716 LGD names) |
+| `pnpm test` | 13 packages, 554 tests passed, 0 failed (portal 321, auth 65, local-stack 37, public-web 31, seed-gen 19, db 17, module-sdk 15, drda-data 15, demo-data 13, compliance-scan 8, db-harness 7, rls-lint 6) |
 | `pnpm db:seed:check` / `db:types:check` | ok / ok |
-| `pnpm db:test` | Files=31, Tests=2529, Passed=2529, Failed=0 |
-| `pnpm rls-lint` | 69 tables, PASS (0 violations) |
+| `pnpm db:test` | Files=56, Tests=3907, Passed=3907, Failed=0; Result: PASS |
+| `pnpm rls-lint` | 88 tables, PASS (0 violations) |
 | `pnpm build` | both apps built (Next.js 16.4.6) |
 | `pnpm bundle-scan` | PASS (no secret-key patterns; local stand-in absent from both builds) |
 | `pnpm --filter @serp/public-web budget` | home 142.6 KB gzip (budget 150 KB) |
 | `pnpm verify` | exit 0 |
-| `pnpm e2e:portal` | full run: 75 passed, 2 failed, 10 did not run (1.4 h). Fixed after it: the staff section did not send the `users` messages to the browser (Add user form showed message keys) and a test expected the old "SERP sources disagree" label. Rerun of dashboard, users, invite, access, shell, a11y: 21 passed, 1 failed (users spec looked for a table row; the staff list now shows cards), then `users.spec` alone 4/4 |
-| `pnpm e2e:public` | 15 passed, 0 failed (3.6 min) |
+| `pnpm e2e:portal` | full run: 94 passed, 5 failed, 17 did not run, 3 skipped (1.7 h); the failures were timeouts late in the long single-worker run. Reruns on their own: field-app, products, schemes, users 26/26 passed (13.3 min); dashboard 8/8 passed (7.2 min) |
+| `pnpm e2e:public` | 21 passed, 0 failed (4.5 min) |
 
 ## Moving to real Supabase local
 
