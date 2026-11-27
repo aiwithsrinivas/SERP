@@ -25,6 +25,10 @@ export const publicSiteRpc = {
   // Buyer hub slice 1 (migration 20261128300200_public_site_buyer_lots.sql; ADR-19): published lots, no producer columns.
   buyer_lots: { returns: 'rows', args: ['p_code'] },
   buyer_lot: { returns: 'rows', args: ['p_code', 'p_lot_code'] },
+  // SHG product catalogue slice 1 (migration 20261130600200_public_site_products.sql; DATABASE_DESIGN §10.3): no producer columns.
+  product_categories: { returns: 'rows', args: ['p_code'] },
+  products: { returns: 'rows', args: ['p_code'] },
+  product: { returns: 'rows', args: ['p_code', 'p_slug'] },
 } as const;
 
 export type PublicSiteRpcName = keyof typeof publicSiteRpc;

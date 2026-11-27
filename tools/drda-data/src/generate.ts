@@ -198,6 +198,22 @@ export function generateBatch(inputs: BatchInputs): GeneratedFile[] {
     }
   }
 
+  const productRows: Row[] = [];
+  const productSlugs = new Set<string>();
+  const productSerials = new Set<number>();
+  if (inputs.products.products.length > 0) doc(inputs.products.document);
+  const slugOf = (name: string) => name.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
+  for (const p of inputs.products.products) {
+    if (productSerials.has(p.serial)) throw new Error(`product ${p.serial}: duplicate serial`);
+    productSerials.add(p.serial);
+    if (!inputs.productCategories.has(p.category)) throw new Error(`product ${p.serial}: category ${p.category} is not in public_site.product_categories`);
+    const slug = p.slug ?? slugOf(p.name_en);
+    if (!slug || productSlugs.has(slug)) throw new Error(`product ${p.serial}: slug "${slug}" is empty or used twice (give a slug)`);
+    productSlugs.add(slug);
+    productRows.push([srid('product', p.serial), slug, p.category, p.name_en, p.name_te ?? null, p.name_te ? true : false, p.serial * 10]);
+  }
+  const productCategoryList = [...new Set(inputs.products.products.map((p) => p.category))].sort();
+
   // ---------------------------------------------------------------- the SQL
   const indicatorList = [...indicatorsUsed].sort();
   const programmeList = [...programmesUsed].sort();
@@ -208,7 +224,7 @@ export function generateBatch(inputs: BatchInputs): GeneratedFile[] {
 -- Source: ${inputs.relDir}/*.json (reviewed transcription; the DRDA's files are not in the repository).
 -- One transaction. Idempotent: rows are matched on (source_system, source_record_id); rows a user has created or changed
 -- since (created_by / updated_by set) are kept as they are and reported. Everything is trust_level reported.
--- Needs the migrations up to 20261129400200 and the seeds (indicator and programme registries) first.
+-- Needs the migrations up to 20261130600200 and the seeds (indicator and programme registries, product categories) first.
 -- Run as a system load (no signed-in session): psql -v ON_ERROR_STOP=1 -f load.sql, or tools/drda-data/apply/apply.mjs --load.
 set standard_conforming_strings = on;
 begin;
@@ -242,6 +258,14 @@ begin
        where table_schema = 'proj' and table_name = 'aggregate_reports' and column_name = 'value') is distinct from 4
      or not exists (select 1 from pg_constraint where conname = 'clusters_phase_check' and pg_get_constraintdef(oid) like '%III%') then
     raise exception 'drda load: apply the migrations 20261129400000 and 20261129400100 first';
+  end if;
+  if to_regclass('content.products') is null then
+    raise exception 'drda load: apply the migrations 20261130600000 to 20261130600200 (product catalogue) first';
+  end if;
+  select string_agg(c, ', ') into v_missing from unnest(${sqlTextArray(productCategoryList)}) c
+   where not (c = any (content.product_category_keys((select district_id from _drda_ctx))));
+  if v_missing is not null then
+    raise exception 'drda load: product categories missing from core.settings public_site.product_categories (run the seeds first): %', v_missing;
   end if;
 end $$;
 
@@ -666,6 +690,44 @@ insert into _drda_report (step, n) select ${report('content.page_translations: i
 
 `);
 
+  // ---- product catalogue drafts
+  out.push(`-- =============================================================================================
+-- 9. Product catalogue drafts (content.products), status draft: ${productRows.length} products named in the DRDA list, with the
+--    category assigned by review and no price, unit, producer or consent (the list has none; nothing is invented). Never
+--    published here: staff add the producer type and the recorded consent, the PD approves and the District Admin publishes.
+-- =============================================================================================
+create temp table _drda_prod (srid text primary key, slug text not null, category text not null, name_en text not null, name_te text,
+  te_working boolean not null, sort_order integer not null) on commit drop;
+${fill('_drda_prod', ['srid', 'slug', 'category', 'name_en', 'name_te', 'te_working', 'sort_order'], productRows)}
+insert into _drda_report (step, n)
+select ${report('content.products: kept (edited in the Website Manager since the load, or no longer a draft)')}, count(*)
+  from content.products t join _drda_prod s on t.source_system = ${ss} and t.source_record_id = s.srid
+ where not (${untouched('t')}) or t.status <> 'draft';
+with u as (
+  update content.products t set category = s.category, name_en = s.name_en, name_te = s.name_te, te_working_translation = s.te_working,
+         sort_order = s.sort_order
+    from _drda_prod s
+   where t.source_system = ${ss} and t.source_record_id = s.srid and ${untouched('t')} and t.status = 'draft'
+     and (t.category, t.name_en, t.name_te, t.te_working_translation, t.sort_order)
+         is distinct from (s.category, s.name_en, s.name_te, s.te_working, s.sort_order)
+  returning 1)
+insert into _drda_report (step, n) select ${report('content.products: updated')}, count(*) from u;
+with i as (
+  insert into content.products (district_id, slug, category, name_en, name_te, te_working_translation, sort_order, status, trust_level,
+                                data_class, source_system, source_record_id)
+  select (select district_id from _drda_ctx), s.slug, s.category, s.name_en, s.name_te, s.te_working, s.sort_order, 'draft', 'reported',
+         'public', ${ss}, s.srid
+    from _drda_prod s
+   where not exists (select 1 from content.products t where t.source_system = ${ss} and t.source_record_id = s.srid)
+  on conflict do nothing
+  returning 1)
+insert into _drda_report (step, n) select ${report('content.products: inserted (draft)')}, count(*) from i;
+insert into _drda_report (step, n)
+select ${report('content.products: not loaded (the district already has a live product with that slug)')}, count(*)
+  from _drda_prod s where not exists (select 1 from content.products t where t.source_system = ${ss} and t.source_record_id = s.srid);
+
+`);
+
   out.push(`-- Summary (what was done; zero rows are left out except the inserts).
 select step, n from _drda_report where n > 0 or step like '%: inserted%' order by seq;
 
@@ -674,7 +736,7 @@ commit;
 
   // ---------------------------------------------------------------- remove.sql
   const tables = [
-    'content.page_translations', 'content.pages', 'content.posts', 'chc.equipment', 'chc.centres', 'ifc.cluster_areas', 'ifc.clusters',
+    'content.products', 'content.page_translations', 'content.pages', 'content.posts', 'chc.equipment', 'chc.centres', 'ifc.cluster_areas', 'ifc.clusters',
     'inst.institution_links', 'inst.registrations', 'inst.fpo_details', 'inst.institutions', 'mkt.commodities', 'proj.targets',
     'proj.aggregate_reports',
   ];
@@ -701,6 +763,7 @@ commit;
     ['IFC registers added by users', `select (select count(*) from ifc.cluster_areas a where not (${mine('a')}) and a.cluster_id in (select id from ifc.clusters c where ${mine('c')}))
             + (select count(*) from ifc.plan_lines a where a.cluster_id in (select id from ifc.clusters c where ${mine('c')}))
             + (select count(*) from ifc.lscs a where a.cluster_id in (select id from ifc.clusters c where ${mine('c')}))`],
+    ['mkt lots of this batch\'s products', `select count(*) from mkt.lots l where l.product_id in (select id from content.products p where ${mine('p')})`],
     ['page translations added by users', `select count(*) from content.page_translations t where not (${mine('t')}) and t.page_id in (select id from content.pages p where ${mine('p')})`],
   ];
   const rm: string[] = [];

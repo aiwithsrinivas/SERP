@@ -107,3 +107,8 @@ export type {
 } from './market';
 export { USER_STATUSES, districtUserSchema, userControlSchema, usersRpc } from './users';
 export type { DistrictUser, UserControl, UserStatus } from './users';
+export {
+  PRODUCER_TYPES, PRODUCT_PRODUCER_LINK_ROLE, productCategorySchema, productCountSchema, productItemSchema, productPage, productsRpc,
+  publicProductCategorySchema, publicProductSchema,
+} from './products';
+export type { ProducerType, ProductCategory, ProductItem, PublicProduct, PublicProductCategory } from './products';

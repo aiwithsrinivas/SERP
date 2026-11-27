@@ -17,7 +17,8 @@ declare
   v_n       bigint;
 begin
   select string_agg(tbl || ' ' || n, ', ') into v_changed
-    from (select 'content.page_translations' as tbl, count(*) as n from content.page_translations x where x.source_system = 'drda_submission' and left(x.source_record_id, 20) = 'drda-vzm-2026-11-26:' and not (x.created_by is null and x.updated_by is null)
+    from (select 'content.products' as tbl, count(*) as n from content.products x where x.source_system = 'drda_submission' and left(x.source_record_id, 20) = 'drda-vzm-2026-11-26:' and not (x.created_by is null and x.updated_by is null)
+       union all select 'content.page_translations' as tbl, count(*) as n from content.page_translations x where x.source_system = 'drda_submission' and left(x.source_record_id, 20) = 'drda-vzm-2026-11-26:' and not (x.created_by is null and x.updated_by is null)
        union all select 'content.pages' as tbl, count(*) as n from content.pages x where x.source_system = 'drda_submission' and left(x.source_record_id, 20) = 'drda-vzm-2026-11-26:' and not (x.created_by is null and x.updated_by is null)
        union all select 'content.posts' as tbl, count(*) as n from content.posts x where x.source_system = 'drda_submission' and left(x.source_record_id, 20) = 'drda-vzm-2026-11-26:' and not (x.created_by is null and x.updated_by is null)
        union all select 'chc.equipment' as tbl, count(*) as n from chc.equipment x where x.source_system = 'drda_submission' and left(x.source_record_id, 20) = 'drda-vzm-2026-11-26:' and not (x.created_by is null and x.updated_by is null)
@@ -62,6 +63,8 @@ begin
             + (select count(*) from ifc.plan_lines a where a.cluster_id in (select id from ifc.clusters c where c.source_system = 'drda_submission' and left(c.source_record_id, 20) = 'drda-vzm-2026-11-26:'))
             + (select count(*) from ifc.lscs a where a.cluster_id in (select id from ifc.clusters c where c.source_system = 'drda_submission' and left(c.source_record_id, 20) = 'drda-vzm-2026-11-26:')) into v_n;
   if v_n > 0 then v_refs := v_refs || 'IFC registers added by users' || ' ' || v_n || '; '; end if;
+  select count(*) from mkt.lots l where l.product_id in (select id from content.products p where p.source_system = 'drda_submission' and left(p.source_record_id, 20) = 'drda-vzm-2026-11-26:') into v_n;
+  if v_n > 0 then v_refs := v_refs || 'mkt lots of this batch''s products' || ' ' || v_n || '; '; end if;
   select count(*) from content.page_translations t where not (t.source_system = 'drda_submission' and left(t.source_record_id, 20) = 'drda-vzm-2026-11-26:') and t.page_id in (select id from content.pages p where p.source_system = 'drda_submission' and left(p.source_record_id, 20) = 'drda-vzm-2026-11-26:') into v_n;
   if v_n > 0 then v_refs := v_refs || 'page translations added by users' || ' ' || v_n || '; '; end if;
   if v_refs <> '' then
@@ -70,6 +73,8 @@ begin
 end $$;
 
 
+with d as (delete from content.products x where x.source_system = 'drda_submission' and left(x.source_record_id, 20) = 'drda-vzm-2026-11-26:' returning 1)
+insert into _drda_rm (step, n) select 'content.products: deleted', count(*) from d;
 with d as (delete from content.page_translations x where x.source_system = 'drda_submission' and left(x.source_record_id, 20) = 'drda-vzm-2026-11-26:' returning 1)
 insert into _drda_rm (step, n) select 'content.page_translations: deleted', count(*) from d;
 with d as (delete from content.pages x where x.source_system = 'drda_submission' and left(x.source_record_id, 20) = 'drda-vzm-2026-11-26:' returning 1)

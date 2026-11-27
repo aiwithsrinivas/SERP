@@ -6,6 +6,7 @@ import {
   geoRowSchema, historyRowSchema, myContextSchema, officeRowSchema, queueRowSchema, savedInstitutionSchema, savedItemSchema, siteListRowSchema, siteSchema,
   staffRowSchema, websiteOverviewSchema,
 } from '@serp/db';
+import { productCategorySchema, productItemSchema, publicProductSchema } from '@serp/db/products';
 import { currentTotp, TOTP_PERIOD_SECONDS } from '../src/crypto';
 import { findRepoRoot } from '../src/database';
 import type { DemoUser } from '../src/demo-users';
@@ -421,5 +422,41 @@ describe('local stand-in: admin Add user (ROLE_PERMISSION_MATRIX §1.3)', () => 
     await expect(stack.rpc(pd, 'add_user_begin', {
       p_district_code: district, p_email: 'pd.add@example.invalid', p_full_name: 'X', p_role_id: roles[0]!.id, p_scope_geo_unit_id: null,
     })).rejects.toMatchObject({ code: '42501' });
+  });
+});
+
+describe('Product catalogue (DATABASE_DESIGN §10.3): published in the portal = visible through the public transport, producer hidden', () => {
+  const save = (district: string, name: string, category: string) => ({
+    p_district_code: district, p_id: null, p_row_version: null, p_slug: null, p_category: category, p_name_en: name, p_name_te: null,
+    p_te_working: 'false', p_description_en: 'Made by the group', p_description_te: null, p_unit_en: null, p_unit_te: null, p_price_inr: null,
+    p_min_order_en: null, p_min_order_te: null, p_availability_en: 'All year', p_availability_te: null, p_producer_type: 'shg',
+    p_producer_institution_id: null, p_consent_recorded_on: new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10),
+    p_note_en: null, p_note_te: null, p_sort_order: '10', p_submit: 'true',
+  });
+  const move = (district: string, id: string, action: string, note: string | null = null) => ({ p_district_code: district, p_id: id, p_action: action, p_note: note });
+
+  it('DPM sends for review, PD approves, DA publishes; anon reads it with no producer column; withdrawn = gone', async () => {
+    const district = users.dpm1!.districtCode!;
+    const name = `Local stack test product ${Date.now()}`;
+    const dpm = await signIn('dpm1');
+    const categories = productCategorySchema.array().parse(await stack.rpc(dpm, 'product_categories', { p_district_code: district }));
+    expect(categories.length).toBeGreaterThan(0);
+    const saved = savedItemSchema.array().length(1).parse(await stack.rpc(dpm, 'product_save', save(district, name, categories[0]!.key)))[0]!;
+    expect(saved.saved_status).toBe('in_review');
+    const publicNames = async () => publicProductSchema.array().parse(await stack.publicRpc('products', { p_code: district })).map((p) => p.name_en);
+    expect(await publicNames()).not.toContain(name);
+
+    const pd = await signIn('pd1');
+    expect(await stack.rpc(pd, 'product_transition', move(district, saved.saved_id, 'approve'))).toBe('approved');
+    await expect(stack.rpc(pd, 'product_transition', move(district, saved.saved_id, 'publish'))).rejects.toMatchObject({ code: '42501' });
+    const da = await signIn('da1');
+    expect(await stack.rpc(da, 'product_transition', move(district, saved.saved_id, 'publish'))).toBe('published');
+    expect(await publicNames()).toContain(name);
+    const one = await stack.publicRpc('product', { p_code: district, p_slug: productItemSchema.parse(
+      (await stack.rpc(da, 'products', { p_district_code: district, p_id: saved.saved_id }) as unknown[])[0]).slug });
+    expect(JSON.stringify(one)).not.toMatch(/producer_institution|consent|source_record/);
+
+    expect(await stack.rpc(da, 'product_transition', move(district, saved.saved_id, 'withdraw', 'Test over'))).toBe('withdrawn');
+    expect(await publicNames()).not.toContain(name);
   });
 });

@@ -3,7 +3,7 @@
 -- Source: supabase/data/drda/vizianagaram/2026-11-26/*.json (reviewed transcription; the DRDA's files are not in the repository).
 -- One transaction. Idempotent: rows are matched on (source_system, source_record_id); rows a user has created or changed
 -- since (created_by / updated_by set) are kept as they are and reported. Everything is trust_level reported.
--- Needs the migrations up to 20261129400200 and the seeds (indicator and programme registries) first.
+-- Needs the migrations up to 20261130600200 and the seeds (indicator and programme registries, product categories) first.
 -- Run as a system load (no signed-in session): psql -v ON_ERROR_STOP=1 -f load.sql, or tools/drda-data/apply/apply.mjs --load.
 set standard_conforming_strings = on;
 begin;
@@ -37,6 +37,14 @@ begin
        where table_schema = 'proj' and table_name = 'aggregate_reports' and column_name = 'value') is distinct from 4
      or not exists (select 1 from pg_constraint where conname = 'clusters_phase_check' and pg_get_constraintdef(oid) like '%III%') then
     raise exception 'drda load: apply the migrations 20261129400000 and 20261129400100 first';
+  end if;
+  if to_regclass('content.products') is null then
+    raise exception 'drda load: apply the migrations 20261130600000 to 20261130600200 (product catalogue) first';
+  end if;
+  select string_agg(c, ', ') into v_missing from unnest(array['bags', 'bamboo', 'cleaning', 'disposables', 'home_decor', 'honey_juices', 'millets', 'moringa', 'nuts', 'oils', 'pickles', 'preserves', 'snacks', 'spices', 'terracotta_coir', 'textiles']::text[]) c
+   where not (c = any (content.product_category_keys((select district_id from _drda_ctx))));
+  if v_missing is not null then
+    raise exception 'drda load: product categories missing from core.settings public_site.product_categories (run the seeds first): %', v_missing;
   end if;
 end $$;
 
@@ -2179,6 +2187,122 @@ with i as (
   on conflict do nothing
   returning 1)
 insert into _drda_report (step, n) select 'content.page_translations: inserted', count(*) from i;
+
+-- =============================================================================================
+-- 9. Product catalogue drafts (content.products), status draft: 80 products named in the DRDA list, with the
+--    category assigned by review and no price, unit, producer or consent (the list has none; nothing is invented). Never
+--    published here: staff add the producer type and the recorded consent, the PD approves and the District Admin publishes.
+-- =============================================================================================
+create temp table _drda_prod (srid text primary key, slug text not null, category text not null, name_en text not null, name_te text,
+  te_working boolean not null, sort_order integer not null) on commit drop;
+insert into _drda_prod (srid, slug, category, name_en, name_te, te_working, sort_order) values
+  ('drda-vzm-2026-11-26:product:1', 'bhimali-mango-jelly-mamidi-thandra', 'preserves', 'Bhimali Mango Jelly (Mamidi Thandra)', 'భీమిలి మామిడి తాండ్ర', true, 10),
+  ('drda-vzm-2026-11-26:product:2', 'mugada-organic-jaggery', 'preserves', 'Mugada Organic Jaggery', null, false, 20),
+  ('drda-vzm-2026-11-26:product:3', 'mango-pickle-avakaya', 'pickles', 'Mango Pickle (Avakaya)', 'మామిడికాయ ఆవకాయ', true, 30),
+  ('drda-vzm-2026-11-26:product:4', 'lemon-pickle', 'pickles', 'Lemon Pickle', 'నిమ్మకాయ పచ్చడి', true, 40),
+  ('drda-vzm-2026-11-26:product:5', 'gongura-pickle', 'pickles', 'Gongura Pickle', 'గోంగూర పచ్చడి', true, 50),
+  ('drda-vzm-2026-11-26:product:6', 'tomato-pickle', 'pickles', 'Tomato Pickle', 'టమాటా పచ్చడి', true, 60),
+  ('drda-vzm-2026-11-26:product:7', 'amla-pickle', 'pickles', 'Amla Pickle', 'ఉసిరికాయ పచ్చడి', true, 70),
+  ('drda-vzm-2026-11-26:product:8', 'tamarind-pickle', 'pickles', 'Tamarind Pickle', 'చింతకాయ పచ్చడి', true, 80),
+  ('drda-vzm-2026-11-26:product:9', 'mango-powder', 'spices', 'Mango Powder', null, false, 90),
+  ('drda-vzm-2026-11-26:product:10', 'tamarind-paste', 'pickles', 'Tamarind Paste', null, false, 100),
+  ('drda-vzm-2026-11-26:product:11', 'ragi-flour', 'millets', 'Ragi Flour', 'రాగి పిండి', true, 110),
+  ('drda-vzm-2026-11-26:product:12', 'jowar-flour', 'millets', 'Jowar Flour', 'జొన్న పిండి', true, 120),
+  ('drda-vzm-2026-11-26:product:13', 'foxtail-millet-flour', 'millets', 'Foxtail Millet Flour', 'కొర్ర పిండి', true, 130),
+  ('drda-vzm-2026-11-26:product:14', 'millet-biscuits', 'millets', 'Millet Biscuits', null, false, 140),
+  ('drda-vzm-2026-11-26:product:15', 'ragi-malt', 'millets', 'Ragi Malt', 'రాగి మాల్ట్', true, 150),
+  ('drda-vzm-2026-11-26:product:16', 'millet-snacks', 'millets', 'Millet Snacks', null, false, 160),
+  ('drda-vzm-2026-11-26:product:17', 'rice-flour', 'millets', 'Rice Flour', 'బియ్యపు పిండి', true, 170),
+  ('drda-vzm-2026-11-26:product:18', 'turmeric-powder', 'spices', 'Turmeric Powder', 'పసుపు పొడి', true, 180),
+  ('drda-vzm-2026-11-26:product:19', 'chilli-powder', 'spices', 'Chilli Powder', 'కారం పొడి', true, 190),
+  ('drda-vzm-2026-11-26:product:20', 'coriander-powder', 'spices', 'Coriander Powder', 'ధనియాల పొడి', true, 200),
+  ('drda-vzm-2026-11-26:product:21', 'sambar-powder', 'spices', 'Sambar Powder', 'సాంబారు పొడి', true, 210),
+  ('drda-vzm-2026-11-26:product:22', 'idli-karam-podi', 'spices', 'Idli Karam Podi', 'ఇడ్లీ కారం పొడి', true, 220),
+  ('drda-vzm-2026-11-26:product:23', 'kandi-podi', 'spices', 'Kandi Podi', 'కంది పొడి', true, 230),
+  ('drda-vzm-2026-11-26:product:24', 'moringa-leaf-powder', 'moringa', 'Moringa Leaf Powder', 'మునగాకు పొడి', true, 240),
+  ('drda-vzm-2026-11-26:product:25', 'moringa-leaf-biscuits', 'moringa', 'Moringa Leaf Biscuits', null, false, 250),
+  ('drda-vzm-2026-11-26:product:26', 'moringa-health-mix', 'moringa', 'Moringa Health Mix', null, false, 260),
+  ('drda-vzm-2026-11-26:product:27', 'cashew-nuts-and-cashew-products', 'nuts', 'Cashew Nuts and Cashew Products', null, false, 270),
+  ('drda-vzm-2026-11-26:product:28', 'groundnut-oil', 'oils', 'Groundnut Oil', 'వేరుశనగ నూనె', true, 280),
+  ('drda-vzm-2026-11-26:product:29', 'sesame-oil', 'oils', 'Sesame Oil', 'నువ్వుల నూనె', true, 290),
+  ('drda-vzm-2026-11-26:product:30', 'coconut-oil', 'oils', 'Coconut Oil', 'కొబ్బరి నూనె', true, 300),
+  ('drda-vzm-2026-11-26:product:31', 'papads-appadalu', 'snacks', 'Papads (Appadalu)', 'అప్పడాలు', true, 310),
+  ('drda-vzm-2026-11-26:product:32', 'vadiyalu', 'snacks', 'Vadiyalu', 'వడియాలు', true, 320),
+  ('drda-vzm-2026-11-26:product:33', 'murukulu', 'snacks', 'Murukulu', 'మురుకులు', true, 330),
+  ('drda-vzm-2026-11-26:product:34', 'chekkalu', 'snacks', 'Chekkalu', 'చెక్కలు', true, 340),
+  ('drda-vzm-2026-11-26:product:35', 'mixture-and-traditional-snacks', 'snacks', 'Mixture and Traditional Snacks', null, false, 350),
+  ('drda-vzm-2026-11-26:product:36', 'banana-chips', 'snacks', 'Banana Chips', 'అరటి చిప్స్', true, 360),
+  ('drda-vzm-2026-11-26:product:37', 'dry-fruit-and-nut-mixtures', 'nuts', 'Dry Fruit and Nut Mixtures', null, false, 370),
+  ('drda-vzm-2026-11-26:product:38', 'honey', 'honey_juices', 'Honey', 'తేనె', true, 380),
+  ('drda-vzm-2026-11-26:product:39', 'natural-fruit-juices', 'honey_juices', 'Natural Fruit Juices', null, false, 390),
+  ('drda-vzm-2026-11-26:product:40', 'dehydrated-vegetables', 'preserves', 'Dehydrated Vegetables', null, false, 400),
+  ('drda-vzm-2026-11-26:product:41', 'bamboo-baskets', 'bamboo', 'Bamboo Baskets', 'వెదురు బుట్టలు', true, 410),
+  ('drda-vzm-2026-11-26:product:42', 'bamboo-furniture', 'bamboo', 'Bamboo Furniture', null, false, 420),
+  ('drda-vzm-2026-11-26:product:43', 'bamboo-decorative-items', 'bamboo', 'Bamboo Decorative Items', null, false, 430),
+  ('drda-vzm-2026-11-26:product:44', 'bamboo-utility-products', 'bamboo', 'Bamboo Utility Products', null, false, 440),
+  ('drda-vzm-2026-11-26:product:45', 'jute-bags', 'bags', 'Jute Bags', 'జనపనార సంచులు', true, 450),
+  ('drda-vzm-2026-11-26:product:46', 'cloth-bags', 'bags', 'Cloth Bags', null, false, 460),
+  ('drda-vzm-2026-11-26:product:47', 'shopping-bags', 'bags', 'Shopping Bags', null, false, 470),
+  ('drda-vzm-2026-11-26:product:48', 'hand-stitched-bags', 'bags', 'Hand Stitched Bags', null, false, 480),
+  ('drda-vzm-2026-11-26:product:49', 'decorative-wall-hangings', 'home_decor', 'Decorative Wall Hangings', null, false, 490),
+  ('drda-vzm-2026-11-26:product:50', 'artificial-flower-decorations', 'home_decor', 'Artificial Flower Decorations', null, false, 500),
+  ('drda-vzm-2026-11-26:product:51', 'handmade-candles', 'home_decor', 'Handmade Candles', null, false, 510),
+  ('drda-vzm-2026-11-26:product:52', 'decorative-diyas', 'home_decor', 'Decorative Diyas', null, false, 520),
+  ('drda-vzm-2026-11-26:product:53', 'handmade-soaps', 'cleaning', 'Handmade Soaps', null, false, 530),
+  ('drda-vzm-2026-11-26:product:54', 'detergent-powder', 'cleaning', 'Detergent Powder', null, false, 540),
+  ('drda-vzm-2026-11-26:product:55', 'liquid-soap', 'cleaning', 'Liquid Soap', null, false, 550),
+  ('drda-vzm-2026-11-26:product:56', 'phenyl', 'cleaning', 'Phenyl', null, false, 560),
+  ('drda-vzm-2026-11-26:product:57', 'floor-cleaning-liquid', 'cleaning', 'Floor Cleaning Liquid', null, false, 570),
+  ('drda-vzm-2026-11-26:product:58', 'paper-plates', 'disposables', 'Paper Plates', null, false, 580),
+  ('drda-vzm-2026-11-26:product:59', 'paper-cups', 'disposables', 'Paper Cups', null, false, 590),
+  ('drda-vzm-2026-11-26:product:60', 'leaf-plates', 'disposables', 'Leaf Plates', 'విస్తరాకులు', true, 600),
+  ('drda-vzm-2026-11-26:product:61', 'eco-friendly-disposable-products', 'disposables', 'Eco-friendly Disposable Products', null, false, 610),
+  ('drda-vzm-2026-11-26:product:62', 'terracotta-items', 'terracotta_coir', 'Terracotta Items', null, false, 620),
+  ('drda-vzm-2026-11-26:product:63', 'decorative-earthen-pots', 'terracotta_coir', 'Decorative Earthen Pots', null, false, 630),
+  ('drda-vzm-2026-11-26:product:64', 'coir-products', 'terracotta_coir', 'Coir Products', null, false, 640),
+  ('drda-vzm-2026-11-26:product:65', 'door-mats', 'terracotta_coir', 'Door Mats', null, false, 650),
+  ('drda-vzm-2026-11-26:product:66', 'bed-sheets', 'textiles', 'Bed Sheets', null, false, 660),
+  ('drda-vzm-2026-11-26:product:67', 'blouses', 'textiles', 'Blouses', null, false, 670),
+  ('drda-vzm-2026-11-26:product:68', 'childrens-garments', 'textiles', 'Children''s Garments', null, false, 680),
+  ('drda-vzm-2026-11-26:product:69', 'cloth-bags-69', 'bags', 'Cloth Bags', null, false, 690),
+  ('drda-vzm-2026-11-26:product:70', 'cotton-shopping-bags', 'bags', 'Cotton Shopping Bags', null, false, 700),
+  ('drda-vzm-2026-11-26:product:71', 'curtains', 'textiles', 'Curtains', null, false, 710),
+  ('drda-vzm-2026-11-26:product:72', 'embroidery-work', 'textiles', 'Embroidery Work', null, false, 720),
+  ('drda-vzm-2026-11-26:product:73', 'fabric-handicrafts', 'textiles', 'Fabric Handicrafts', null, false, 730),
+  ('drda-vzm-2026-11-26:product:74', 'kitchen-aprons', 'textiles', 'Kitchen Aprons', null, false, 740),
+  ('drda-vzm-2026-11-26:product:75', 'ladies-dresses', 'textiles', 'Ladies Dresses', null, false, 750),
+  ('drda-vzm-2026-11-26:product:76', 'nighties', 'textiles', 'Nighties', null, false, 760),
+  ('drda-vzm-2026-11-26:product:77', 'petticoats', 'textiles', 'Petticoats', null, false, 770),
+  ('drda-vzm-2026-11-26:product:78', 'pillow-covers', 'textiles', 'Pillow Covers', null, false, 780),
+  ('drda-vzm-2026-11-26:product:79', 'saree-falls-and-pico-services', 'textiles', 'Saree Falls and Pico Services', null, false, 790),
+  ('drda-vzm-2026-11-26:product:80', 'school-uniforms', 'textiles', 'School Uniforms', null, false, 800);
+
+insert into _drda_report (step, n)
+select 'content.products: kept (edited in the Website Manager since the load, or no longer a draft)', count(*)
+  from content.products t join _drda_prod s on t.source_system = 'drda_submission' and t.source_record_id = s.srid
+ where not (t.created_by is null and t.updated_by is null) or t.status <> 'draft';
+with u as (
+  update content.products t set category = s.category, name_en = s.name_en, name_te = s.name_te, te_working_translation = s.te_working,
+         sort_order = s.sort_order
+    from _drda_prod s
+   where t.source_system = 'drda_submission' and t.source_record_id = s.srid and t.created_by is null and t.updated_by is null and t.status = 'draft'
+     and (t.category, t.name_en, t.name_te, t.te_working_translation, t.sort_order)
+         is distinct from (s.category, s.name_en, s.name_te, s.te_working, s.sort_order)
+  returning 1)
+insert into _drda_report (step, n) select 'content.products: updated', count(*) from u;
+with i as (
+  insert into content.products (district_id, slug, category, name_en, name_te, te_working_translation, sort_order, status, trust_level,
+                                data_class, source_system, source_record_id)
+  select (select district_id from _drda_ctx), s.slug, s.category, s.name_en, s.name_te, s.te_working, s.sort_order, 'draft', 'reported',
+         'public', 'drda_submission', s.srid
+    from _drda_prod s
+   where not exists (select 1 from content.products t where t.source_system = 'drda_submission' and t.source_record_id = s.srid)
+  on conflict do nothing
+  returning 1)
+insert into _drda_report (step, n) select 'content.products: inserted (draft)', count(*) from i;
+insert into _drda_report (step, n)
+select 'content.products: not loaded (the district already has a live product with that slug)', count(*)
+  from _drda_prod s where not exists (select 1 from content.products t where t.source_system = 'drda_submission' and t.source_record_id = s.srid);
 
 -- Summary (what was done; zero rows are left out except the inserts).
 select step, n from _drda_report where n > 0 or step like '%: inserted%' order by seq;

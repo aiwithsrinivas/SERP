@@ -10,8 +10,8 @@ import { z } from 'zod';
 export const CONTENT_STATUSES = ['draft', 'in_review', 'approved', 'published', 'withdrawn'] as const;
 export type ContentStatus = (typeof CONTENT_STATUSES)[number];
 
-/** Item types the Website Manager edits in slice 1 (documents and media wait for file uploads). */
-export const WEBSITE_ITEM_TYPES = ['page', 'post', 'office', 'person'] as const;
+/** Item types the Website Manager edits (documents and media wait for file uploads); product since the catalogue slice (§10.3). */
+export const WEBSITE_ITEM_TYPES = ['page', 'post', 'office', 'person', 'product'] as const;
 export type WebsiteItemType = (typeof WEBSITE_ITEM_TYPES)[number];
 
 export const WORKFLOW_ACTIONS = ['submit', 'approve', 'send_back', 'publish', 'withdraw'] as const;
@@ -49,6 +49,7 @@ export const SITE_SECTIONS = [
   { key: 'stories', item: 'post', kinds: ['story'] },
   { key: 'offices', item: 'office', kinds: ['drda', 'mandal', 'other'] },
   { key: 'people', item: 'person', kinds: ['leader', 'team'] },
+  { key: 'products', item: 'product', kinds: ['product'] },
 ] as const satisfies readonly { key: string; item: WebsiteItemType; kinds: readonly string[] }[];
 export type SiteSectionKey = (typeof SITE_SECTIONS)[number]['key'] | 'figures';
 

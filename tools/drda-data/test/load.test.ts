@@ -37,7 +37,7 @@ const mine = (alias = 't') => `${alias}.source_system = '${batch.source_system}'
 
 const BATCH_TABLES = ['proj.aggregate_reports', 'proj.targets', 'inst.institutions', 'inst.fpo_details', 'inst.registrations',
   'inst.institution_links', 'ifc.clusters', 'ifc.cluster_areas', 'chc.centres', 'chc.equipment', 'mkt.commodities',
-  'content.pages', 'content.page_translations', 'content.posts'];
+  'content.pages', 'content.page_translations', 'content.posts', 'content.products'];
 async function otherRows(): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
   for (const t of BATCH_TABLES) out[t] = await n(`select count(*) as n from ${t} t where not (${mine()})`);
@@ -249,6 +249,38 @@ describe('load.sql', () => {
     for (const t of BATCH_TABLES.filter((x) => x !== 'mkt.commodities')) {
       expect(await n(`select count(*) as n from ${t} t where ${mine()} and trust_level <> 'reported'`), t).toBe(0);
     }
+  });
+
+  it('loads the DRDA product list as drafts: names exactly as given, a configured category, nothing invented', async () => {
+    const products = inputs.products.products;
+    expect(products).toHaveLength(80);
+    const rows = (await db.query<{ source_record_id: string; name_en: string; name_te: string | null; te_working_translation: boolean;
+      category: string; slug: string; status: string; price_inr: string | null; unit_en: string | null; min_order_en: string | null;
+      availability_en: string | null; producer_type: string | null; producer_institution_id: string | null; producer_consent_recorded_at: string | null;
+      note_en: string | null; description_en: string | null; image_media_id: string | null; geo_unit_id: string | null }>(
+      `select * from content.products t where ${mine()} order by sort_order`)).rows;
+    expect(rows).toHaveLength(80);
+    for (const p of products) {
+      const r = rows.find((x) => x.source_record_id === `${batch.id}:product:${p.serial}`);
+      expect(r, String(p.serial)).toBeDefined();
+      expect(r!.name_en).toBe(p.name_en);
+      expect(r!.category).toBe(p.category);
+      expect(r!.name_te).toBe(p.name_te ?? null);
+      expect(r!.te_working_translation).toBe(Boolean(p.name_te));
+    }
+    for (const r of rows) {
+      expect(r.status).toBe('draft');
+      expect([r.price_inr, r.unit_en, r.min_order_en, r.availability_en, r.producer_type, r.producer_institution_id,
+        r.producer_consent_recorded_at, r.note_en, r.description_en, r.image_media_id, r.geo_unit_id], r.name_en).toEqual(Array(11).fill(null));
+    }
+    expect(new Set(rows.map((r) => r.slug)).size).toBe(80);
+    expect(await n(`select count(*) as n from content.products t where ${mine()} and not (category = any (content.product_category_keys(t.district_id)))`)).toBe(0);
+    // Nothing is public until staff add the producer and consent and the PD and District Admin approve and publish.
+    const publicCount = await db.transaction(async (tx) => {
+      await tx.query('set local role anon');
+      return Number((await tx.query<{ n: number }>('select count(*)::int as n from public_site.products($1)', [districtCode])).rows[0]?.n);
+    });
+    expect(publicCount).toBe(0);
   });
 
   it('is idempotent and keeps rows a user has changed since', async () => {
