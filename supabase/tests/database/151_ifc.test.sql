@@ -74,8 +74,8 @@ select throws_ok($$select tests.save_cluster(tests.id('A'), null, 'ifc-t-01', te
 select throws_ok($$select tests.save_cluster(tests.id('A'), null, 'IFC-T-03', tests.id('V1'))$$, '22023', null, 'the primary area must be a mandal');
 select throws_ok($$select saved_id from portal.ifc_save_cluster(tests.dcode(tests.id('A')), null, null, 'IFC-T-04', 'No date', null, 'I',
   tests.id('M1'), 300, 50, null, null, null)$$, '22023', null, 'a covered count needs its date and source');
-select throws_ok($$select saved_id from portal.ifc_save_cluster(tests.dcode(tests.id('A')), null, null, 'IFC-T-05', 'Phase', null, 'III',
-  tests.id('M1'), null, null, null, null, null)$$, '22023', null, 'the phase is I or II');
+select throws_ok($$select saved_id from portal.ifc_save_cluster(tests.dcode(tests.id('A')), null, null, 'IFC-T-05', 'Phase', null, 'IV',
+  tests.id('M1'), null, null, null, null, null)$$, '22023', null, 'the phase is I, II or III');
 select tests.authenticate_as('anchor_a');
 select lives_ok($$select tests.save_cluster(tests.id('A'), null, 'IFC-T-06', tests.id('M1'))$$, 'IFC Anchor A: registers a cluster in own mandal');
 select tests.authenticate_as('apm_a');

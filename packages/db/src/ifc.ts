@@ -9,7 +9,7 @@ import {
  * record (OPEN_DECISIONS #10). Activity categories and LSC services are platform vocabulary until the category registry
  * exists (OPEN_DECISIONS #71); funding sources are text until proj.programmes exists (OPEN_DECISIONS #74).
  */
-export const IFC_PHASES = ['I', 'II'] as const;
+export const IFC_PHASES = ['I', 'II', 'III'] as const;
 export const PLAN_CATEGORIES = ['agri', 'livestock', 'fishery', 'production', 'marketing', 'service', 'trading', 'other'] as const;
 export const TARGET_UNITS = ['households', 'number', 'acres', 'tonnes'] as const;
 export const LSC_STATUSES = ['not_started', 'premises_identified', 'operational'] as const;
@@ -81,11 +81,11 @@ export const ifcOverviewSchema = z.object({
   district: districtHeadSchema,
   quarter: z.object({ start: isoDate, end: isoDate }),
   clusters: z.object({
-    total: num, phase_i: num, phase_ii: num, target_households: num, covered_households: num, with_covered_count: num, verified: num,
+    total: num, phase_i: num, phase_ii: num, phase_iii: num.default(0), target_households: num, covered_households: num, with_covered_count: num, verified: num,
   }),
   lsc: z.object({ not_started: num, premises_identified: num, operational: num }),
   by_mandal: z.array(z.object({
-    mandal_id: uuid, name_en: z.string(), name_te: text, clusters: num, phase_i: num, phase_ii: num, target_households: num,
+    mandal_id: uuid, name_en: z.string(), name_te: text, clusters: num, phase_i: num, phase_ii: num, phase_iii: num.default(0), target_households: num,
     covered_households: num,
   })),
   progress: z.array(z.object({

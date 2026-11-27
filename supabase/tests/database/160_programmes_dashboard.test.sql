@@ -119,7 +119,7 @@ select ok(not (select p.prosecdef from pg_proc p where p.oid = 'proj.register_in
 select is((select count(*) from proj.register_indicator_values(tests.id('A'))), 0::bigint, 'register values: none while dashboard.register_counts.enabled is off (platform default; 170_register_links tests it on)');
 
 -- ===== seeded registries and the SERP reference load ============================================
-select is((select count(*) from config.indicators where deleted_at is null), 42::bigint, '42 indicators seeded');
+select is((select count(*) from config.indicators where deleted_at is null), 91::bigint, '91 indicators seeded');
 select ok((select bool_and(name_te is not null and definition_en is not null) from config.indicators), 'every indicator has a Telugu name and a definition');
 select ok((select bool_and(target_label_en is not null and achieved_label_te is not null) from config.indicators where shape = 'pair'),
   'pair indicators have target and achieved labels');
@@ -246,8 +246,8 @@ select tests.authenticate_as('pd_a');
 select is((select count(*) from portal.dashboard_values(tests.fig_dcode(tests.id('A'))) where scope = 'district'), 0::bigint,
   'PD A: no district figure (awaiting DRDA data)');
 select is((select count(*) from portal.dashboard_values(tests.fig_dcode(tests.id('B')))), 0::bigint, 'PD A: nothing for B');
-select is((select count(*) from portal.dashboard_indicators()), 42::bigint, 'members read the indicator registry');
-select is((select count(*) from portal.dashboard_programmes()), 64::bigint, 'members read the programme registry');
+select is((select count(*) from portal.dashboard_indicators()), 91::bigint, 'members read the indicator registry');
+select is((select count(*) from portal.dashboard_programmes()), 66::bigint, 'members read the programme registry');
 
 -- ===== record a reported figure (create) =========================================================
 select tests.authenticate_as('dpm_a');

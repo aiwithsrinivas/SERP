@@ -166,8 +166,8 @@ insert into proj.programmes (code, category_code, name_en, name_te, full_name_en
   ('fund.lakhpati_didi', 'credit.fund_source', 'Lakhpati Didi', null, null, true, null, 110),
   ('fund.svep', 'credit.fund_source', 'SVEP', null, 'Start-up Village Entrepreneurship Programme', true, null, 120),
   ('fund.osf', 'credit.fund_source', 'OSF', null, null, false, 'One Stop Facility (TBC).', 130),
-  ('socsec.pmjjby_pmsby', 'social_security', 'PMJJBY & PMSBY', 'పీఎంజేజేబీవై & పీఎంఎస్‌బీవై', 'Pradhan Mantri Jeevan Jyoti Bima Yojana & Pradhan Mantri Suraksha Bima Yojana', true, 'Added from the DRDA-Velugu Vizianagaram submission of 26-11-2026 (social security note). Telugu is a working transliteration.', 10),
-  ('socsec.swavalambana', 'social_security', 'Swavalambana', 'స్వావలంబన', null, true, 'Added from the DRDA-Velugu Vizianagaram submission of 26-11-2026 (social security note; the sheet spells it Swavalamabana). Telugu is a working transliteration.', 20)
+  ('socsec.pmjjby_pmsby', 'social_security.insurance', 'PMJJBY & PMSBY', 'పీఎంజేజేబీవై & పీఎంఎస్‌బీవై', 'Pradhan Mantri Jeevan Jyoti Bima Yojana & Pradhan Mantri Suraksha Bima Yojana', true, 'Added from the DRDA-Velugu Vizianagaram submission of 26-11-2026 (social security note). Telugu is a working transliteration.', 10),
+  ('socsec.swavalambana', 'social_security.pension', 'Swavalambana', 'స్వావలంబన', null, true, 'Added from the DRDA-Velugu Vizianagaram submission of 26-11-2026 (social security note; the sheet spells it Swavalamabana). Telugu is a working transliteration.', 10)
 on conflict on constraint programmes_code_uniq do nothing;
 
 -- Role default dashboards and their widgets (ROLE_PERMISSION_MATRIX §5). Insert-if-missing.

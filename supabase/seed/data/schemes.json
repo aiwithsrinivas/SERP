@@ -28,6 +28,24 @@
         { "code": "sanctioned", "name_en": "Sanctioned", "name_te": "మంజూరైనవి" },
         { "code": "grounded", "name_en": "Grounded", "name_te": "అమలైనవి" }
       ]
+    },
+    {
+      "category": "social_security.insurance",
+      "source_ref": "DRDA-Velugu Vizianagaram social security workbook, 26-11-2026 (PMJJBY & PMSBY enrolment)",
+      "measure_indicator": "socsec.enrolment",
+      "stages": [
+        { "code": "identified", "name_en": "Identified", "name_te": "గుర్తించినవారు", "counts_as_achievement": false },
+        { "code": "enrolled", "name_en": "Enrolled", "name_te": "నమోదైనవారు", "counts_as_achievement": true }
+      ]
+    },
+    {
+      "category": "social_security.pension",
+      "source_ref": "DRDA-Velugu Vizianagaram social security workbook, 26-11-2026 (Swavalambana claims status)",
+      "measure_indicator": "socsec.claim_documents",
+      "stages": [
+        { "code": "received", "name_en": "Claim documents received", "name_te": "క్లెయిము పత్రాలు అందినవి", "counts_as_achievement": false },
+        { "code": "uploaded", "name_en": "Uploaded", "name_te": "అప్‌లోడ్ అయినవి", "counts_as_achievement": true }
+      ]
     }
   ]
 }

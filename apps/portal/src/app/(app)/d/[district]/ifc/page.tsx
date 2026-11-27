@@ -57,7 +57,7 @@ async function Overview({ s, district }: { s: IfcSession; district: string }) {
         <>
           <div className="agri-kpi-grid" data-testid="ifc-kpis">
             <Kpi testId="kpi-clusters" label={t('overview.clusters')} value={num(locale, o.clusters.total)}
-              sub={t('overview.byPhase', { one: num(locale, o.clusters.phase_i), two: num(locale, o.clusters.phase_ii) })} />
+              sub={t('overview.byPhases', { one: num(locale, o.clusters.phase_i), two: num(locale, o.clusters.phase_ii), three: num(locale, o.clusters.phase_iii) })} />
             <Kpi testId="kpi-households" label={t('overview.households')}
               value={`${num(locale, o.clusters.covered_households)} / ${num(locale, o.clusters.target_households)}`}
               sub={t('overview.householdsSub', { n: num(locale, o.clusters.with_covered_count), total: num(locale, o.clusters.total) })} />
@@ -118,6 +118,7 @@ async function Overview({ s, district }: { s: IfcSession; district: string }) {
                     <th scope="col">{t('overview.clusters')}</th>
                     <th scope="col">{t('vocab.phase.I')}</th>
                     <th scope="col">{t('vocab.phase.II')}</th>
+                    <th scope="col">{t('vocab.phase.III')}</th>
                     <th scope="col">{t('cluster.fields.target')}</th>
                     <th scope="col">{t('cluster.fields.covered')}</th>
                   </tr>
@@ -131,6 +132,7 @@ async function Overview({ s, district }: { s: IfcSession; district: string }) {
                       <td className="tabular">{num(locale, m.clusters)}</td>
                       <td className="tabular">{num(locale, m.phase_i)}</td>
                       <td className="tabular">{num(locale, m.phase_ii)}</td>
+                      <td className="tabular">{num(locale, m.phase_iii)}</td>
                       <td className="tabular">{num(locale, m.target_households)}</td>
                       <td className="tabular">{num(locale, m.covered_households)}</td>
                     </tr>

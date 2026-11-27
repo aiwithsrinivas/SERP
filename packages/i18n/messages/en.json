@@ -210,7 +210,8 @@
       "serp_pd_dashboard": "SERP dashboard",
       "serp_public_site": "SERP website",
       "portal": "DRDA entry",
-      "register": "Register"
+      "register": "Register",
+      "drda_submission": "DRDA submission"
     },
     "badge": "{trust} · {source} · {date}",
     "widgets": {
@@ -1989,7 +1990,8 @@
       "progressVerified": "Verified",
       "noPlan": "No plan for this quarter",
       "progressNote": "Achievements count towards the plan when entered; the Verified column counts only verified entries.",
-      "byMandal": "Clusters by mandal"
+      "byMandal": "Clusters by mandal",
+      "byPhases": "Phase I: {one} · Phase II: {two} · Phase III: {three}"
     },
     "clusters": {
       "title": "Clusters",
@@ -2128,7 +2130,8 @@
     "vocab": {
       "phase": {
         "I": "Phase I",
-        "II": "Phase II"
+        "II": "Phase II",
+        "III": "Phase III"
       },
       "category": {
         "agri": "Agriculture",

@@ -1,0 +1,16 @@
+{
+  "name": "drda-data-apply",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone (not a workspace package, own lockfile, like tools/staff-template): applies or removes a DRDA data batch on a PostgreSQL database and loads the success-story drafts from the local DRDA source folder. Run: npm ci, then node apply.mjs --load | --remove.",
+  "scripts": {
+    "load": "node apply.mjs --load",
+    "remove": "node apply.mjs --remove"
+  },
+  "dependencies": {
+    "mammoth": "1.8.0",
+    "pg": "8.16.3",
+    "word-extractor": "1.0.4"
+  }
+}
