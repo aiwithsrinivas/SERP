@@ -51,7 +51,7 @@
 ## Tests (results of this branch)
 
 - pgTAP `290_settings_registry` (54), `291_settings_write` (80), `292_designation_confirm` (30), `293_delegation_screen` (42):
-  all pass; the full `pnpm db:test` suite passes with them (see `pnpm verify`).
+  all pass; full `pnpm db:test`: 35 files, 2736 tests, 0 failed. `203_mkt_public` now writes its "finer level reads as district" row with the validation trigger off and also checks that the trigger refuses it. `pnpm verify` exits 0 (typecheck, lint, test, seed check, types check, db:test, rls-lint 0 violations, build, bundle scan, budget).
 - Vitest: `apps/portal/test/settings-forms.test.ts` (typed editor rules, forms, view helpers, effective delegation) and the
   updated `manifests-nav.test.ts`; portal suite 235 / 235.
 - e2e (`apps/portal/e2e/settings.spec.ts`, with `access.spec.ts` and `shell.spec.ts`, port 3261): 10 / 10 passed. District
