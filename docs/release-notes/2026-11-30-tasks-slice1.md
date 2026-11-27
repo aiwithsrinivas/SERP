@@ -53,7 +53,7 @@
 - pgTAP: `250_work_tasks` 170 passed, `251_work_jobs` 80 passed; the full suite 33 files passed.
 - Vitest: portal 13 files / 230 tests passed (incl. `work-forms.test.ts`).
 - `rls-lint` PASS (0 violations); demo pack `demo:check` ok and its test passed.
-- Playwright `e2e/tasks.spec.ts` on the local stand-in: see the slice report for the run results.
+- Playwright on the local stand-in (ports 3221/3222): `e2e/tasks.spec.ts` 6 passed (two role flows + axe and screenshots desktop / phone × en / te; earlier runs failed on fixes made since: an axe label mismatch, the edit screen of a closed task, a click before hydration). Directly affected specs: `projects.spec.ts` 6 passed; `shell.spec.ts` 4 passed after the rail fix (the collapsed rail hid *Expand menu* once the menu was taller than the window). The full portal suite is run by the lead at merge.
 
 ## Known limits
 
