@@ -128,7 +128,12 @@ select is((select location_level from public_site.buyer_lots(tests.mp_dcode(test
 select is((select location_name_en from public_site.buyer_lots(tests.mp_dcode(tests.id('A')))), null, 'state level: no district name');
 select is((select location_level from public_site.buyer_lots(tests.mp_dcode(tests.id('B')))), 'district', 'B keeps the platform default');
 select tests.clear_authentication();
+-- Since the settings registry (20261130500000) the validation trigger refuses a finer level for every writer; the
+-- defensive read is still tested on a row written with the trigger off (as a legacy row would be).
+select throws_ok($$select tests.mp_set_level(tests.id('A'), 'mandal')$$, '22023', null, 'a finer level is refused when written');
+alter table core.settings disable trigger settings_20_validate;
 select tests.mp_set_level(tests.id('A'), 'mandal');
+alter table core.settings enable trigger settings_20_validate;
 select tests.authenticate_anon();
 select is((select location_level from public_site.buyer_lots(tests.mp_dcode(tests.id('A')))), 'district',
   'an unknown or finer level reads as district (finer needs a new ADR)');

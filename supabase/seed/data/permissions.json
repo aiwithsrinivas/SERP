@@ -73,6 +73,9 @@
     { "code": "mkt.enquiry.reveal", "module_key": "market", "action": "approve", "description": "Move a matched enquiry to Introduced: the buyer and the matched producers receive each other's contact (ADR-19). Written to the audit log." },
     { "code": "mkt.buyer.read", "module_key": "market", "action": "read", "description": "See the buyer registry with masked contacts (full contact on the record, audited)." },
     { "code": "mkt.buyer.manage", "module_key": "market", "action": "update", "description": "Add and change buyer organisations in the registry." },
-    { "code": "mkt.commodity.manage", "module_key": "market", "action": "admin", "description": "Add and change commodities of the platform commodity register (state level)." }
+    { "code": "mkt.commodity.manage", "module_key": "market", "action": "admin", "description": "Add and change commodities of the platform commodity register (state level)." },
+    { "code": "core.setting.read", "module_key": "core", "action": "read", "description": "Open Settings: the platform defaults and this district's own values, with who may change each (DATABASE_DESIGN §7.1)." },
+    { "code": "core.setting.update", "module_key": "core", "action": "update", "description": "Change a district's own value of a setting whose definition names this permission, where the Super Admin has delegated settings.write:<key> (DATABASE_DESIGN §7.1)." },
+    { "code": "config.designation.manage", "module_key": "identity", "action": "admin", "description": "Confirm or change the role template suggested for a designation; needs the delegated designation.confirm (DATABASE_DESIGN §7.3, OPEN_DECISIONS #209)." }
   ]
 }

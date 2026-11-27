@@ -74,6 +74,32 @@ District Admin D; Super Admin always) **and** delegated `user.manage` **and** a 
 holds. Never for one's own account. A deactivated account keeps its assignments and history but holds no permission.
 Checked in the database (`portal.reset_user_password`, `portal.set_user_status`, pgTAP `230_add_user`).
 
+### 1.4 Settings, designations and delegation (30-Nov-2026)
+
+Who may change a setting is **data**: the setting's definition (`config.setting_definitions.district_permission`) plus a
+delegation row for `settings.write:<key>` (DATABASE_DESIGN §7.1, §7.2; OPEN_DECISIONS #300-#319). Checked by
+`authz.can_write_setting` in RLS and in `portal.settings_save`; the portal only shows what the database answers.
+
+| Code | What it allows | Default holders (scope) |
+|---|---|---|
+| `core.setting.read` | Open *Settings* (district values, who may change each, history) and *Designations* (read) | State Admin (S), PD (D), District Admin (D) |
+| `core.setting.update` | Write a district value of a setting whose definition names this permission **and** where `settings.write:<key>` is delegated to the role | State Admin (S), PD (D), District Admin (D) |
+| `config.designation.manage` | Confirm or change a designation's suggested role template, **only with** the delegated `designation.confirm` (none seeded) | State Admin (S) |
+| `core.delegation.read` (existing) | Open *Delegation* (read-only) | State Admin (S), District Admin (D) |
+| `platform.delegation.manage` (existing) | Add, change and remove delegation rows | Super Admin |
+
+| Setting (district value) | Super Admin | State Admin | District Admin | PD | Others |
+|---|---|---|---|---|---|
+| `inst.completeness.low_threshold` | ✅ | ✅ delegated | ✅ own district, delegated | — | — |
+| `mkt.buyer.reveal_level` (the matrix's `mkt.cfg`) | ✅ | — | ✅ own district, delegated | ✅ own district, delegated | — |
+| `public_site.enabled`, `public_site.helpline`, `public_site.grievance_url`, `dashboard.register_counts.enabled` | ✅ | — (delegable) | — (delegable; #304 for the helpline) | — | — |
+| Platform-wide keys (`exchange.*`, `iam.invitation.ttl_hours`, `auth.reset.ttl_minutes`) | ✅ platform default only | — | — | — | — |
+| `demo.data.present`, `auth.signin.backoff`, `geo.lgd.snapshot` | read-only (written by the pack / seeds) | — | — | — | — |
+
+Platform defaults: Super Admin only. A district `deny` row takes a delegated setting away in that district only (pgTAP
+`291`). Designations: Super Admin; State Admin once `designation.confirm` is delegated (pgTAP `292`). Delegation rows:
+Super Admin only (pgTAP `293`).
+
 ## 2. Permission actions
 
 `R` read · `C` create · `U` update · `V` verify · `A` approve · `P` publish · `I` import · `X` export · `M` manage (configure) · `—` none

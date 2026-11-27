@@ -358,9 +358,29 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      "capability_name": {
+        Args: { "p_capability": string };
+        Returns: unknown[];
+      };
+      "delegable_capability": {
+        Args: { "p_capability": string };
+        Returns: boolean;
+      };
+      "delegated_roles": {
+        Args: { "p_capability": string; "p_district_id": string };
+        Returns: Json;
+      };
       "setting": {
         Args: { "p_key": string; "p_district_id"?: string };
         Returns: Json;
+      };
+      "setting_history": {
+        Args: { "p_district_id": string; "p_key": string };
+        Returns: unknown[];
+      };
+      "setting_value_problem": {
+        Args: { "p_key": string; "p_value": Json };
+        Returns: string;
       };
     };
     Enums: {
@@ -1002,9 +1022,37 @@ export type Database = {
         Args: { "p_district_code": string };
         Returns: unknown[];
       };
+      "delegation_options": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
+      };
+      "delegation_overview": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "delegation_remove": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_reason": string };
+        Returns: boolean;
+      };
+      "delegation_save": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_capability": string; "p_role_id": string; "p_scope": string; "p_effect": string; "p_reason": string };
+        Returns: string;
+      };
       "demo_status": {
         Args: { "p_district_code": string };
         Returns: boolean;
+      };
+      "designation_confirm": {
+        Args: { "p_code": string; "p_role_key": string; "p_row_version": number };
+        Returns: number;
+      };
+      "designation_role_options": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
+      };
+      "designations_list": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
       };
       "district_geo": {
         Args: { "p_district_code": string; "p_parent_id"?: string };
@@ -1417,6 +1465,26 @@ export type Database = {
       "set_user_status": {
         Args: { "p_district_code": string; "p_user_id": string; "p_status": string };
         Returns: boolean;
+      };
+      "settings_district": {
+        Args: { "p_district_code": string };
+        Returns: string;
+      };
+      "settings_history": {
+        Args: { "p_district_code": string; "p_key": string };
+        Returns: unknown[];
+      };
+      "settings_list": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "settings_reset": {
+        Args: { "p_district_code": string; "p_key": string; "p_row_version": number };
+        Returns: boolean;
+      };
+      "settings_save": {
+        Args: { "p_district_code": string; "p_key": string; "p_scope": string; "p_value": string; "p_row_version": number };
+        Returns: number;
       };
       "target_save": {
         Args: { "p_district_code": string; "p_programme_code": string; "p_geo_unit_id": string; "p_financial_year": string; "p_quarter": number; "p_target_value": number; "p_source_note_en": string; "p_source_note_te": string; "p_id": string; "p_row_version": number };

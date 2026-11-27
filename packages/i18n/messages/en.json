@@ -133,7 +133,9 @@
       "staff": "Staff & users",
       "invite": "Invite user",
       "website": "Public website",
-      "addUser": "Add user"
+      "addUser": "Add user",
+      "settings": "Settings",
+      "delegation": "Delegation"
     },
     "primary": "Main navigation",
     "collapse": "Collapse menu",
@@ -3624,5 +3626,190 @@
     "showAll": "Show all {n}",
     "showFewer": "Show fewer",
     "inGroup": "{n} of {total}"
+  },
+  "settings": {
+    "title": "Settings",
+    "intro": "Values that change how the portal and the public site behave in this district, without code. A district uses the platform default unless it has its own value, where that is allowed.",
+    "tabsLabel": "Settings sections",
+    "tabs": {
+      "district": "This district",
+      "platform": "Platform defaults",
+      "designations": "Designations",
+      "delegation": "Delegation"
+    },
+    "platformTitle": "Platform defaults",
+    "platformIntro": "The value every district uses unless it has its own. Only the Platform Super Admin changes these; every change is recorded.",
+    "modules": {
+      "content": "Public website",
+      "dashboard": "Dashboards",
+      "market": "Produce and buyers",
+      "institutions": "Institution Registry",
+      "exchange": "Data Exchange",
+      "identity": "Sign-in and invitations",
+      "core": "Platform",
+      "geography": "Geography"
+    },
+    "source": {
+      "district": "District value",
+      "platform": "Platform default"
+    },
+    "current": "In force in this district",
+    "platformDefault": "Platform default",
+    "notSet": "Not set",
+    "on": "On",
+    "off": "Off",
+    "who": {
+      "you": "You can change this district's value.",
+      "platformWide": "Platform-wide: the same in every district.",
+      "superAdmin": "Set by Super Admin",
+      "notEditable": "Not changed in the portal.",
+      "platformYou": "You can change the platform default.",
+      "delegatedTo": "May change it here: {roles} and the Super Admin.",
+      "delegatedNone": "Only the Super Admin changes this district's value."
+    },
+    "editor": {
+      "label": "New value",
+      "save": "Save",
+      "saveDefault": "Save default",
+      "reset": "Reset to default",
+      "resetHint": "Removes this district's own value; the platform default applies again.",
+      "range": "From {min} to {max}.",
+      "min": "At least {min}.",
+      "max": "At most {max}.",
+      "useNull": "Leave empty for \"not set\"."
+    },
+    "values": {
+      "mkt_buyer_reveal_level": {
+        "district": "District",
+        "state": "State only"
+      }
+    },
+    "lastChanged": "Last changed {date} by {name}",
+    "lastChangedNoName": "Last changed {date}",
+    "history": "Changes",
+    "historyTitle": "Changes: {label}",
+    "historyEmpty": "No changes recorded yet.",
+    "historyEvent": {
+      "set": "Set",
+      "changed": "Changed",
+      "reset": "Reset to default"
+    },
+    "historyScope": {
+      "platform": "Platform default",
+      "district": "District value"
+    },
+    "historyResetNote": "The district's own value was removed; the platform default applies.",
+    "historyActorHidden": "Person not shown",
+    "notDescribedHelp": "This setting is not described in the settings catalogue yet, so it is shown as stored and only the Super Admin can change it.",
+    "empty": "No settings yet.",
+    "saved": "Saved.",
+    "resetDone": "Back to the platform default.",
+    "back": "Settings",
+    "breadcrumb": "Breadcrumb",
+    "validation": {
+      "required": "Enter a value.",
+      "type": "This is not the right kind of value (for example a whole number).",
+      "range": "The value is outside the allowed range.",
+      "length": "The value is too long.",
+      "format": "The value is not in the allowed format (an https address, or digits for a phone number).",
+      "allowed": "Choose one of the allowed values.",
+      "not_editable": "This setting is not changed in the portal.",
+      "invalid": "Check this value.",
+      "reason": "Give a reason (at least 3 characters).",
+      "capability": "Choose a capability.",
+      "role": "Choose a role.",
+      "scope": "Choose where the row applies.",
+      "effect": "Choose allow, request or deny."
+    },
+    "errors": {
+      "forbidden": "You are not allowed to change this. Ask the Super Admin.",
+      "platform_only": "This setting is platform-wide: a district cannot have its own value.",
+      "not_editable": "This setting is not changed in the portal.",
+      "stale": "Someone else changed this first. Reload the page and try again.",
+      "conflict": "This row already exists. Change it instead.",
+      "not_found": "Nothing to change: it was already removed.",
+      "invalid": "The value was not accepted. Check it and try again.",
+      "unavailable": "Settings could not be loaded or saved just now. Try again later."
+    },
+    "designations": {
+      "title": "Designations",
+      "intro": "Staff designations of the DRDA-Velugu offices and the role suggested for each when a person is added. A suggestion stays \"to confirm\" until the Super Admin confirms it.",
+      "accessNote": "A designation never gives access: access comes only from the roles assigned to a person.",
+      "summary": "{count} designations · {confirmed} confirmed",
+      "readOnly": "Confirmed by the Super Admin",
+      "office": {
+        "leadership": "Leadership",
+        "velugu_hq": "Velugu district office",
+        "drda_office": "DRDA office",
+        "field": "Field staff"
+      },
+      "workLevel": {
+        "district": "District",
+        "cluster": "Cluster",
+        "mandal": "Mandal",
+        "village": "Village"
+      },
+      "designation": "Designation",
+      "level": "Works at",
+      "suggested": "Suggested role",
+      "status": "Status",
+      "statusLabel": {
+        "to_confirm": "To confirm",
+        "confirmed": "Confirmed"
+      },
+      "noRole": "No portal role",
+      "roleFor": "Suggested role for {name}",
+      "confirm": "Confirm",
+      "confirmedBy": "{date} by {name}",
+      "confirmedOn": "{date}",
+      "confirmed": "Saved: the suggestion is confirmed.",
+      "empty": "No designations are configured."
+    },
+    "delegation": {
+      "title": "Delegation",
+      "intro": "What the Platform Super Admin has handed down to other roles in this district. A delegated power also needs the role's permission; without a row only the Super Admin may do it.",
+      "superAdminNote": "The Super Admin may always do everything; nothing here restricts them.",
+      "readOnly": "Set by Super Admin",
+      "matrixTitle": "Who holds what in this district",
+      "matrixHelp": "Allow: may do it. Request: may prepare it; the Super Admin approves. Deny: may not. A district exception wins over the row for all districts.",
+      "capability": "Capability",
+      "settingCapability": "Change the district value: {name}",
+      "notDelegated": "Not delegated",
+      "exceptionShort": "this district",
+      "effect": {
+        "allow": "Allow",
+        "request": "Request",
+        "deny": "Deny"
+      },
+      "scope": {
+        "all": "All districts",
+        "district": "This district only"
+      },
+      "rowsTitle": "Rows",
+      "overridden": "Overridden here by a district exception",
+      "notInForce": "Not in force today",
+      "limits": "Limits",
+      "validity": "Valid from {from} to {to}",
+      "reason": "Reason",
+      "effectFor": "Effect for {label}",
+      "reasonFor": "Reason for the change: {label}",
+      "removeReasonFor": "Reason for removing: {label}",
+      "save": "Change",
+      "remove": "Remove",
+      "removeReason": "Reason for removing",
+      "add": {
+        "title": "Add a delegation",
+        "capability": "Capability",
+        "role": "Role",
+        "scope": "Applies in",
+        "effect": "Effect",
+        "choose": "Choose…",
+        "submit": "Add"
+      },
+      "added": "Added. It applies from the next request.",
+      "changed": "Changed. It applies from the next request.",
+      "removed": "Removed: the power goes back to the Super Admin (or to the row for all districts).",
+      "empty": "Nothing is delegated yet."
+    }
   }
 }
