@@ -152,7 +152,7 @@ async function Catalogue({ s, district, search }: { s: SchemesSession; district:
         {shown.length === 0 ? (
           <EmptyState title={rows.length === 0 ? t('schemes.catalogue.emptyAll') : t('schemes.catalogue.empty')} />
         ) : (
-          <Collection id="schemes" testId="scheme" label={t('schemes.catalogue.listTitle')} search={false}
+          <Collection id="schemes" testId="scheme-list" label={t('schemes.catalogue.listTitle')} search={false}
             groups={groupIds.map((g) => ({
               id: g, title: categoryLabel(tt, has, g),
               subtitle: t('schemes.catalogue.groupSummary', { n: shown.filter((r) => r.category_code === g).length, enabled: shown.filter((r) => r.category_code === g && r.district_status === 'enabled').length }),

@@ -7,6 +7,13 @@
   gap: 14px;
   min-width: 0;
 }
+/* Grid children must not grow to a wide table's width (phones: no sideways scroll; the table scrolls in its own box). */
+.col > *,
+.col-groups > *,
+.col-group-body,
+.col-flat {
+  min-width: 0;
+}
 
 /* ---------- toolbar ---------- */
 .col-toolbar {

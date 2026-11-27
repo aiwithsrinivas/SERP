@@ -127,7 +127,6 @@ async function Figures({ s, district, search }: { s: FiguresSession; district: s
           </Link>
         ))}
       </nav>
-      <p className="sr-only" data-testid="figure-count">{t('programmes.figures.count', { n: rows.length })}</p>
 
       <Collection id="figures" testId="figure" label={t('programmes.figures.title')} level={2}
         groups={groups} items={items} pageSize={9} open={f.category ? [f.category] : 'first'}

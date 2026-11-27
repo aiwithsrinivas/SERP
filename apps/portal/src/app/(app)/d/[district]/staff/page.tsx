@@ -85,7 +85,7 @@ async function StaffContent({ s, district }: { s: DistrictSession; district: str
         {staff.length === 0 ? <div className="p-4"><EmptyState title={t('emptyAssignments')} /></div> : (
           <div className="p-3 sm:p-4" data-testid="staff-table">
             <Collection id="staff" testId="staff-items" label={t('assignments')} groups={roleGroups} items={items} pageSize={12}
-              open={roleGroups.length <= 4 ? 'all' : 'first'}
+              open="all"
               columns={[{ label: t('name') }, { label: t('role') }, { label: t('scope') }, { label: t('validity') }, { label: t('status') }]}
               sorts={[{ id: 'name', label: tcol('sortName'), key: 'name', dir: 'asc' }, { id: 'from', label: tcol('sortNewest'), key: 'from', dir: 'desc' }]}
               facets={[
