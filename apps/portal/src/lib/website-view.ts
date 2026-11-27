@@ -18,7 +18,7 @@ export const WEBSITE_PERMISSIONS = {
 } as const;
 
 export function websiteTabs(permissions: ReadonlySet<string>, overview: WebsiteOverview): WebsiteTab[] {
-  const tabs: WebsiteTab[] = ['overview', 'offices', 'people', 'pages', 'updates'];
+  const tabs: WebsiteTab[] = ['overview', 'offices', 'people', 'pages', 'updates', 'products'];
   if (permissions.has(WEBSITE_PERMISSIONS.figureRead) || permissions.has(WEBSITE_PERMISSIONS.figurePublish)) tabs.push('figures');
   tabs.push('queue');
   if (overview.can.site_name || overview.can.site_settings) tabs.push('site');
@@ -62,8 +62,8 @@ export function canCreateDistrict(permissions: ReadonlySet<string>, overview: We
   return permissions.has(WEBSITE_PERMISSIONS.create) && overview.can.create_district;
 }
 
-export const ITEM_SECTION: Record<WebsiteItemType, 'offices' | 'people' | 'updates' | 'pages'> = {
-  office: 'offices', person: 'people', post: 'updates', page: 'pages',
+export const ITEM_SECTION: Record<WebsiteItemType, 'offices' | 'people' | 'updates' | 'pages' | 'products'> = {
+  office: 'offices', person: 'people', post: 'updates', page: 'pages', product: 'products',
 };
 
 /** Title in the interface language, falling back to the other language. */
@@ -83,6 +83,7 @@ export function publicPagePath(type: WebsiteItemType, kind: string, slug: string
   if (type === 'office') return 'contact';
   if (type === 'person') return 'about';
   if (type === 'post') return 'updates';
+  if (type === 'product') return slug ? `products/${encodeURIComponent(slug)}` : 'products';
   if (kind === 'scheme') return `schemes/${slug ?? ''}`;
   if (kind === 'policy') return slug ?? '';
   return 'about';

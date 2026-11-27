@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
-export type WebsiteTab = 'overview' | 'offices' | 'people' | 'pages' | 'updates' | 'figures' | 'queue' | 'site';
+export type WebsiteTab = 'overview' | 'offices' | 'people' | 'pages' | 'updates' | 'products' | 'figures' | 'queue' | 'site';
 
 /** Section tabs of the Website Manager; the server decides which tabs the user's permissions open. */
 export function WebsiteNav({ district, tabs }: { district: string; tabs: WebsiteTab[] }) {

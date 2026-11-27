@@ -10,6 +10,7 @@ import { PreviewBlock, type PreviewItem } from '@/components/website/preview-blo
 import { StatusChip } from '@/components/website/status-chip';
 import { ITEM_SECTION, pickText, publicPagePath } from '@/lib/website-view';
 import { publicSiteBaseUrl } from '@/server/config';
+import { listProducts, productCategories } from '@/server/products';
 import { listOffices, listPages, listPeople, listPosts, requireWebsite, type WebsiteSession } from '@/server/website';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,6 +21,10 @@ async function load(s: WebsiteSession, district: string, type: WebsiteItemType, 
   if (type === 'office') { const item = (await listOffices(s.be, district, id))[0]; return item ? { type, item } : null; }
   if (type === 'person') { const item = (await listPeople(s.be, district, id))[0]; return item ? { type, item } : null; }
   if (type === 'post') { const item = (await listPosts(s.be, district, id))[0]; return item ? { type, item } : null; }
+  if (type === 'product') {
+    const [item, categories] = await Promise.all([listProducts(s.be, district, id).then((r) => r[0]), productCategories(s.be, district)]);
+    return item ? { type, item, categories } : null;
+  }
   const item = (await listPages(s.be, district, id))[0];
   return item ? { type: 'page', item } : null;
 }
@@ -29,6 +34,7 @@ function titleOf(locale: string, p: PreviewItem): string {
     case 'office': return pickText(locale, p.item.name_en, p.item.name_te);
     case 'person': return pickText(locale, p.item.designation_en, p.item.designation_te);
     case 'post': return pickText(locale, p.item.title_en, p.item.title_te);
+    case 'product': return pickText(locale, p.item.name_en, p.item.name_te);
     default: return pickText(locale, p.item.title_en, p.item.title_te);
   }
 }
@@ -47,7 +53,8 @@ export default async function PreviewPage({ params }: { params: Promise<{ distri
   if (!preview) notFound();
   const status: ContentStatus = preview.item.status;
   const title = titleOf(locale, preview);
-  const page = publicPagePath(itemType, preview.item.kind, preview.type === 'page' ? preview.item.slug : null);
+  const page = preview.type === 'product' ? publicPagePath('product', 'product', preview.item.slug)
+    : publicPagePath(itemType, preview.item.kind, preview.type === 'page' ? preview.item.slug : null);
   const base = publicSiteBaseUrl();
   const root = `/d/${district}/website`;
   return (
