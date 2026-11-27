@@ -1,0 +1,19 @@
+{
+  "name": "@serp/module-work",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Module manifest (ARCHITECTURE §5.2) for the work module: one task model (tasks from every source, templates, reminder rules, reminders and the escalation ladder).",
+  "exports": {
+    ".": "./manifest.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@serp/module-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@serp/config": "workspace:*"
+  }
+}

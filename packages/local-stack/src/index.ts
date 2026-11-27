@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import type { CookieJar, InvitationService, UserAdminService } from '@serp/auth';
-import type { PortalRpcArgs, PortalUserRpcName, PublicSiteRpcArgs, PublicSiteRpcName } from '@serp/db';
+import type { PortalRpcArgs, PortalServiceRpcName, PortalUserRpcName, PublicSiteRpcArgs, PublicSiteRpcName } from '@serp/db';
 import { LocalAuthProvider } from './auth-provider';
 import { callRpc, findRepoRoot, openDatabase, resolveDataDir, withClaims } from './database';
 import { seedDemoUsers } from './demo-users';
@@ -44,6 +44,8 @@ export interface LocalStack {
   rpc<N extends PortalUserRpcName>(auth: LocalAuthProvider, name: N, args: PortalRpcArgs<N>): Promise<unknown>;
   /** Calls a public_site function as role anon with no session, exactly like the publishable key (ADR-24). */
   publicRpc<N extends PublicSiteRpcName>(name: N, args: PublicSiteRpcArgs<N>): Promise<unknown>;
+  /** Calls a service-only portal function as service_role, like a server job with the secret key (e.g. the task job). */
+  serviceRpc<N extends PortalServiceRpcName>(name: N, args: PortalRpcArgs<N>): Promise<unknown>;
 }
 
 interface Holder {
@@ -92,6 +94,7 @@ async function start(): Promise<LocalStack> {
       return withClaims(db, claims, (tx) => callRpc(tx, name, args));
     },
     publicRpc: (name, args) => withClaims(db, { role: 'anon' }, (tx) => callPublicSiteRpc(tx, name, args)),
+    serviceRpc: (name, args) => withClaims(db, { role: 'service_role' }, (tx) => callRpc(tx, name, args)),
   };
 }
 

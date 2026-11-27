@@ -22,6 +22,7 @@ export const SECTION_NAMESPACES = {
   figures: ['programmes', 'website.form'],
   schemes: ['schemes', 'programmes', 'chc.shared', 'website.form'],
   staff: ['invite', 'staff', 'users'],
+  tasks: ['tasks', 'chc.shared', 'website.form'],
   // Outside /d/[district]: the forced password change after Add user / Reset password ((auth)/password).
   password: ['users.change'],
 } as const satisfies Record<string, readonly string[]>;

@@ -6,6 +6,7 @@ import { projectsRpc } from './projects';
 import { schemesRpc } from './schemes';
 import { marketRpc } from './market';
 import { usersRpc } from './users';
+import { workRpc } from './work';
 
 /**
  * The portal's data contract (ADR-22): the SQL functions in schema `portal` (migration
@@ -135,6 +136,8 @@ export const portalRpc = {
   demo_status: { returns: 'scalar', args: ['p_district_code'], service: false },
   // Admin Add user, password reset, deactivation (migration 20261129300100_portal_users_rpc.sql; DATABASE_DESIGN §3.4).
   ...usersRpc,
+  // Tasks slice 1 (migration 20261130100200_portal_work_rpc.sql; DATABASE_DESIGN §8.1.1).
+  ...workRpc,
 } as const;
 
 export type PortalRpcName = keyof typeof portalRpc;
