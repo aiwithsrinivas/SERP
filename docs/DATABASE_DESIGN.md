@@ -701,6 +701,26 @@ Simple values that change behaviour without code, such as alert thresholds, reco
 - **As seeded:** `dashboard.register_counts.enabled` (boolean, platform default `false`): whether the dashboard shows live counts from the Institution Registry for a district (§14.1.1, OPEN_DECISIONS #94). Written by the Super Admin until per-key write permissions exist.
 - **As seeded (buyer hub slice 1, 28-Nov-2026):** `mkt.buyer.reveal_level`: allowed `district` · `state`, platform default `district`; any other value is read as `district` (`mkt.reveal_level`). The district row will need `mkt.cfg` (PD, District Admin); until that screen exists the Super Admin writes it (OPEN_DECISIONS #150). It sets how precisely "For buyers" shows a lot's location before the DRDA introduces the producer; finer levels need a new ADR (ADR-19, §14.6).
 
+- **Settings registry (as migrated 30-Nov-2026, `20261130500000_config_settings_registry.sql`, `20261130500100_portal_settings_rpc.sql`).**
+  The per-key schema lives in **`config.setting_definitions`** (data, not code; platform table, members read, Super Admin
+  writes, audited): `key` (PK = the `core.settings` key), `module_key`, `value_type` (`boolean` · `integer` · `number` ·
+  `text` · `enum` · `url` https only · `phone` · `json`), `allowed_values` (JSON array; required for `enum`), `min_value`,
+  `max_value`, `max_length`, `nullable`, `unit_en/te`, `label_en/te`, `help_en/te`, `district_override` (false =
+  platform-wide only), `district_permission` (permission a non-Super-Admin needs in the district; null = Super Admin only),
+  `editable_in_portal` (false = shown read-only, written by nobody through RLS), `sort_order`, `source_note_en`, standard
+  housekeeping columns. Seeded for every key seeded today (OPEN_DECISIONS #300, #307). The check function
+  `core.setting_value_problem(key, value)` (null or `required` · `type` · `range` · `length` · `format` · `allowed`) runs in
+  the trigger `settings_20_validate` on every live write of `core.settings` and in `portal.settings_save`.
+  **Write rule** `authz.can_write_setting(key, district_id)` (replaced): key without a definition → Super Admin; not
+  editable in the portal → nobody; platform row → Super Admin; platform-wide key → no district row; district row → Super
+  Admin, or `authz.can(district_permission, district, null)` **and** `authz.delegated('settings.write:' || key, district)`
+  (#301). New permissions `core.setting.read` / `core.setting.update` (State Admin, PD, District Admin; #302); seeded
+  delegation `settings.write:mkt.buyer.reveal_level` (PD, District Admin) and `settings.write:inst.completeness.low_threshold`
+  (State Admin, District Admin) (#303). Portal functions (security invoker): `settings_list(district)` (definition,
+  platform value, district value, effective value, `can_write_platform`, `can_write_district`, roles holding
+  `settings.write:<key>` here), `settings_save(district, key, scope district|platform, value JSON text, row_version)`,
+  `settings_reset(district, key, row_version)` (soft-deletes the district row, #308), `settings_history(district, key)`
+  (audit trail via `core.setting_history`, security definer). pgTAP `290_settings_registry`, `291_settings_write`.
 - **As seeded (demo data pack, 29-Nov-2026):** `demo.data.present` (boolean, platform default `false`). The removable demo data pack (`tools/demo-data`, `supabase/demo/load.sql`) writes the district row `true` and `supabase/demo/remove.sql` deletes it; while it is true the portal shows a "Demo data" banner on every page of the district (`portal.demo_status`, OPEN_DECISIONS #180–#189). Written only by the pack as the database owner, never from a screen.
 
 ### 7.2 Delegation policies (`core.delegation_policies`)
@@ -739,6 +759,19 @@ Unique on (`capability`, `grantee_role_id`, `district_id`).
 | DESIGN_DIRECTION §4.4 (site design) | `site_design.publish` for PD, own district, all six elements. The library and GIGW-locked parts stay with the Super Admin |
 | ROLE_PERMISSION_MATRIX (dashboards) | `dashboard.role_default.manage` for PD and District Admin, own district |
 | MOBILE_ARCHITECTURE §6.4 | `settings.write:field.sync.stale_hours` for PD and District Admin, own district. The platform row stays with the Super Admin |
+| Settings registry (30-Nov-2026, OPEN_DECISIONS #303) | `settings.write:mkt.buyer.reveal_level` for PD and District Admin; `settings.write:inst.completeness.low_threshold` for State Admin and District Admin |
+
+**Delegation screen and capability catalogue (as migrated 30-Nov-2026, `20261130500000`, `20261130500100`).**
+`config.delegable_capabilities` (platform table: `code` PK, `module_key`, `name_en/te`, `description_en/te`, `sort_order`,
+housekeeping; members read, Super Admin writes, audited) lists the capabilities a row may take, seeded with the eight that
+`authz.delegated` checks today; `settings.write:<key>` capabilities are derived from district-overridable rows of
+`config.setting_definitions` (#313). Portal functions (security invoker, RLS of this table decides):
+`delegation_overview(district)` (rows in force for the district with capability and role names, `overridden` when a
+district exception replaces the all-district row, `can_manage`; needs `core.delegation.read`), `delegation_options()`,
+`delegation_save(district, id, row_version, capability, role_id, scope all|district, effect, reason)` (change effect and
+reason, or add a row without limits; a removed row is revived), `delegation_remove(district, id, row_version, reason)` (soft
+delete). Only `platform.delegation.manage`; a reason is always required; limits and validity are shown, not edited (#314).
+pgTAP `293_delegation_screen`.
 
 
 ### 7.3 Designations (`config.designations`, as migrated 29-Nov-2026)
@@ -761,10 +794,18 @@ working translations. pgTAP: `supabase/tests/database/240_drda_config.test.sql`.
 | `description_en` | What the post covers where the organogram says it (e.g. a cluster of 5 to 9 villages / VOs) |
 | `suggested_role_key` | Key of a state role template (`iam.roles.key`, `district_id` null); null = no portal role suggested. No foreign key (roles are seed data loaded after the migrations); pgTAP checks every key against the seeded templates and that none carries a `platform.*` permission |
 | `suggestion_status` | `to_confirm` (seeded) · `confirmed` (by the platform owner) |
+| `suggestion_confirmed_by`, `suggestion_confirmed_at` | Who confirmed (or changed and confirmed) the suggestion and when (added 30-Nov-2026, `20261130500000`) |
 | `source_note_en`, `sort_order`, housekeeping columns | Source document and date; organogram order |
 
+**Confirmation (as migrated 30-Nov-2026).** The update policy uses `authz.can_confirm_designations()`: the Super Admin, or a
+state-wide holder of `config.designation.manage` (seeded to the State Admin) with an allow for the delegated capability
+`designation.confirm` (not seeded). The trigger `designations_30_guard` lets a delegated confirmer change only the
+suggestion columns. Portal functions: `designations_list()` (with `can_confirm`), `designation_role_options()` (state
+templates without `platform.*` permissions, `config.suggestible_role`), `designation_confirm(code, role_key, row_version)`
+(empty role = no portal role). pgTAP `292_designation_confirm` (OPEN_DECISIONS #311).
+
 Not built: reporting lines between designations, district-specific designations and a designation field on staff
-profiles / invitations (next step with the invitation screen).
+profiles / invitations (next step with the invitation screen, #312).
 
 ---
 
@@ -998,7 +1039,7 @@ Row changes are written by a generic trigger attached to every business table. A
 `support`: tickets · messages
 `field`: visits · reports · report_links · evidence · sync_log
 `work`: task_templates · tasks · task_watchers · reminder_rules · task_reminders · task_escalations
-`config`: form_definitions · form_versions · workflow_definitions · dashboards · dashboard_widgets · menus · indicators · designations (migrated, §7.3) · categories · notification_templates
+`config`: form_definitions · form_versions · workflow_definitions · dashboards · dashboard_widgets · menus · indicators · designations (migrated, §7.3) · setting_definitions (migrated, §7.1) · delegable_capabilities (migrated, §7.2) · categories · notification_templates
 `data`: form_submissions
 `wf`: instances · events
 `exchange`: external_systems · templates · import_batches · import_rows (migrated, §9.1) · matches · reconciliations
