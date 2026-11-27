@@ -1175,7 +1175,8 @@
         "inserted": "Added",
         "updated": "Updated",
         "skipped": "Skipped"
-      }
+      },
+      "summary": "{inserted} new · {updated} updated · {skipped} skipped"
     },
     "batches": {
       "title": "Batch history",

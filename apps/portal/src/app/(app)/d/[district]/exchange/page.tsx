@@ -83,7 +83,7 @@ async function Batches({ s, district }: { s: ExchangeSession; district: string }
                       <td>{localName(locale, b.source_name_en, b.source_name_te)}</td>
                       <td><span className="pill" data-tone={BATCH_TONE[b.status]} data-batch-status={b.status}>{t(`status.${b.status}`)}</span></td>
                       <td className="tabular text-right">{fmt.format(b.row_count)}</td>
-                      <td className="text-sm">{r ? t('result', { inserted: fmt.format(r.inserted), updated: fmt.format(r.updated), skipped: fmt.format(r.skipped) }) : '—'}</td>
+                      <td className="text-sm">{r ? t('result.summary', { inserted: fmt.format(r.inserted), updated: fmt.format(r.updated), skipped: fmt.format(r.skipped) }) : '—'}</td>
                       <td className="whitespace-nowrap text-muted">
                         {formatDay(locale, b.created_at)}{b.created_by_name ? <span className="block text-xs">{t('batches.by', { name: b.created_by_name })}</span> : null}
                       </td>
