@@ -153,14 +153,29 @@ OPEN_DECISIONS #260–#273). What it implements of §2–§6, and what it does n
 | Part | Built in slice 1 | Not yet |
 |---|---|---|
 | Install (§1) | Web app manifest (`/f/manifest.webmanifest`: standalone, scope and start `/f/`, icons from the brand mark), install button where the browser offers it, Android / iPhone hints | Store app (step B) |
-| Offline (§2) | The user's own working set (projects and units they may update, no names of people) inside the pages the service worker keeps; the outbox in IndexedDB | Assignments, form versions, tasks and photos offline; encryption at rest (#263) |
+| Offline (§2) | The user's own working set (projects and units they may update, no names of people) inside the pages the service worker keeps; the outbox in IndexedDB. **Wiring (30-Nov-2026):** also the user's places (from their assignments), visit subjects (IFC clusters, CHC centres, project units), the published field-report forms and the user's open tasks, rendered into the kept pages | Institutions as subjects (#341), photos offline; encryption at rest (#263) |
 | Sync (§3) | Items with a `client_uuid` made on the phone, replayed in order through `POST /f/api/sync` into the security-invoker `portal.*` functions (idempotent: a replay returns the existing row); refusals kept as *needs attention* with the server's message, never dropped; temporary failures retried with back-off; `field.sync_log` per item and per sync (DATABASE_DESIGN §8.2) | Pull of returned reports, tasks and form versions; evidence upload |
-| What works offline now | **Project / entrepreneur updates** (`portal.proj_record_event`: progress, problem, next stage) | Visits, reports and task completion are registered as **disabled kinds** (feature-detected by the server's capability check) until their functions are merged |
+| What works offline now | **Project / entrepreneur updates** (`portal.proj_record_event`: progress, problem, next stage); **since the wiring (30-Nov-2026): visits** (`portal.field_save_visit`), **field reports sent** (`portal.field_save_report` with `p_submit`; with a task id the database closes the form task) and **Mark done** of a task without a form (`portal.work_mark_done`), all idempotent on `client_uuid` and feature-detected by the capability check | Report drafts kept across closing the app (#342), the returned-report loop |
 | Device security (§4) | Sign-out clears the outbox and every field-app cache, after warning about unsent items; cached pages cleared when a page lands on the sign-in page; automatic syncs never keep an idle session alive | PIN / biometric lock, device binding, remote wipe (#264) |
 | Low bandwidth (§5) | Text-first screens, 48 px+ targets, plain links, small pages; Telugu and English | Photos on Wi-Fi only (no photos yet) |
-| Screens (§6) | Today · Update · Sent · Me, the status line (§6.2: *Synced 08:12* · *n waiting* · *No signal* · amber when older than the threshold · *n need attention*), *Not synced since …* card | *Groups* tab, report forms with steps, returned-report loop (§6.1) |
+| Screens (§6) | Today · Update · Sent · Me, the status line (§6.2: *Synced 08:12* · *n waiting* · *No signal* · amber when older than the threshold · *n need attention*), *Not synced since …* card. **Wiring:** *Record a visit* and *Send a report* (the shared `FormRenderer`, `layout="steps"`: Step n / N, Next checks the step, *Check and send*) as quick actions on Today, and the **My tasks** card (Mark done; *Send the report* for a form task, which carries the task id) | *Groups* tab and the centre *Report* button, returned-report loop (§6.1) |
 | Sync monitor (§6.3) | `/d/{district}/field-sync`: one row per phone in the viewer's geography (APM mandal; PD, DPM, District Admin district; State and Super Admin any), never-synced field users, the phone's counts at its last sync, refusals in 7 days, last five syncs, status filter | Remind, photos and returns columns, update tag (#270) |
 | Threshold (§6.4) | `core.settings field.sync.stale_hours` (seeded 24, database check 12/24/48/72/168, district override wins), shown read-only | The editor and `field.sync.configure` (#266) |
 
 The service worker (`apps/portal/public/sw.js`) is verified only under `next dev`; production behaviour is a release check
 (#271). Background Sync only wakes an open app (#265).
+
+**What the phone can do after the Wave 3 wiring (30-Nov-2026, local only).** Four outbox kinds, each a security-invoker
+`portal.*` function idempotent on the phone's `client_uuid` (`apps/portal/src/lib/fieldapp/registry.ts`, OPEN_DECISIONS #273):
+
+| On the phone | Sent to | Permission | Notes |
+|---|---|---|---|
+| Record an update | `portal.proj_record_event` | `proj.event.create` | As slice 1 |
+| Record a visit (`/f/{d}/visit`) | `portal.field_save_visit` | `field.visit.create` | A subject (IFC cluster, CHC centre, project unit) or a place from the user's assignments; purpose; a short note; the day. **Location only after the consent tick** (owner decision #244: `Permissions-Policy: geolocation=(self)` on `/f` and `/f/*` only); the reading is taken on the phone and queued with the visit (works without signal); *Approximate* is rounded to 0.01° on the phone and in the database, *Exact* makes the row restricted |
+| Send a report (`/f/{d}/report`) | `portal.field_save_report` (`p_submit`) | `field.report.create` | Forms of purpose `field_report` the user may send; the month and the place, then the questions one step at a time. `?task=<id>` (from *Send the report*) fixes the form and the month and carries the task id: on send the database closes the task (`work.complete_from_report`, #246); its refusal keeps the report on the phone as *needs attention* (#343) |
+| Mark done (Today → My tasks) | `portal.work_mark_done` | `work.task.mine` | Only tasks without a form and not from a milestone; the replay returns *already received* (`work.tasks.done_client_uuid`, #340) |
+
+The pages read nothing from the query string on the server (the service worker keeps one copy per path), so `?task=` is read
+on the phone. Everything is checked again by the database (RLS, the field and task guards). e2e: `apps/portal/e2e/field-app.spec.ts`
+(visit with location, report in steps and Mark done saved offline, sent once when signal returns, forced replay of all three =
+*already received*, the office sees each once).

@@ -956,9 +956,15 @@ latitude / longitude in the audit diff), `COMMENT ON` everything. pgTAP: `261_fi
 **Workflow and tasks.** States as MOBILE_ARCHITECTURE §6.1 (`submitted` = *With APM*, `returned` = *Sent back*, `accepted` =
 *Accepted*; the diagram's `under_review` / `verified` are shown as *waiting* / *accepted*, OPEN_DECISIONS #245). When a
 report with `task_id` is sent (first time or again), `field.tg_report_task` calls
-**`work.complete_from_report(p_task_id uuid, p_report_id uuid)`** if the tasks slice installed it (`to_regprocedure` guard,
-parameterised EXECUTE, security invoker so the tasks slice decides; its refusal stops the send). A return reopens nothing.
-The lead adds the `work.tasks` foreign keys on `field.reports.task_id` and `field.visits.task_id` after the merge (#246).
+**`work.complete_from_report(p_task_id uuid, p_report_id uuid, p_form_key text)`** with the report's form key
+(`to_regprocedure('work.complete_from_report(uuid,uuid,text)')` guard, parameterised EXECUTE, security invoker so the tasks
+slice decides; its refusal stops the send). A return reopens nothing; a corrected version sent again returns
+`already_closed`. **Task links (wiring, migration `20261130800000_field_work_links.sql`, #246):** foreign keys
+`reports_task_fk` / `visits_task_fk` on `field.reports.task_id` / `field.visits.task_id` → `work.tasks (id)` (added NOT VALID,
+then validated), partial indexes `reports_task_idx` / `visits_task_idx` (`where task_id is not null`), and triggers
+`reports_12_task_link` / `visits_12_task_link` (`field.tg_task_link`: the task must be a current task of the row's district,
+23503; checked through the security-definer yes / no helper `field.task_in_district(task, district)`). A visit's task is only
+linked, never closed by the visit. pgTAP `310_field_work_links` (structure, district, the report → task contract end to end).
 
 **IFC consolidation (CORE_FOUNDATION §14.6).** An IFC report (form purpose `ifc_consolidated`) is about a cluster or a place.
 `portal.field_link_candidates` offers the accepted CRP reports of the period located in that place, or (for a cluster) about
@@ -1025,10 +1031,21 @@ project has a current owner assignment; follows a change of owner or plan; close
 level's `after_days`; held for `ack_hold_days` after an acknowledgement; targets from `work.ladder_targets`: `project_owner` =
 the project's current owner assignment, `nearest` = holders of a permission whose scope covers the place, narrowest first,
 `district` = district-wide holders; nobody twice, never the owner, logged with no target when nobody resolves). Callable by the
-service role (and the Super Admin); scheduled later through pg_cron or `POST /api/jobs/work` (OPEN_DECISIONS #225).
+service role (and the Super Admin). **Scheduled** (owner decision, #225) by `20261130800100_work_schedule.sql`: pg_cron job
+`work-run-due`, `30 0 * * *` (06:00 IST), `select work.run_due(now())`, created only where pg_cron is available (a no-op on
+PGlite, pgTAP `312`); `POST /api/jobs/work` stays the documented alternative and is not enabled.
 `work.tg_milestone_reached` (AFTER UPDATE OF `actual_on` on `proj.milestones`) closes a milestone's task at once.
 `work.escalate_now(task, note)` is Escalate now. **Field link:** `work.complete_from_report(p_task_id, p_report_id, p_form_key)`
 is the contract for the field-reports slice (`modules/work/README.md` "Contract").
+
+**Mark done from the field app (wiring, `20261130800000_field_work_links.sql`, #273, #340).** Column
+`work.tasks.done_client_uuid uuid` (nullable; unique partial index `tasks_done_client_uuid_idx`): the phone's idempotency key
+of the *Mark done* that closed the task. Written only by `work.record_done_receipt(task, client_uuid)` (security definer; only
+for a task the caller closed in the same transaction, else 42501); the task guard keeps the column from users.
+`portal.work_mark_done(p_district_code, p_id, p_note, p_client_uuid)` (security invoker) returns `(task_id, status, duplicate)`:
+a known key by the same user = `duplicate`; otherwise the same path as the record's Done (`portal.work_set_status`: owner or
+`work.task.update` holder; a form task and a milestone task are refused), then the receipt. Already done or cancelled: 22023;
+another user's key: 23505. pgTAP `311_work_mark_done`.
 
 Not built: circular, visit, due-diligence, fund-rule, document and assignment sources (allowed values only), checklist editing,
 comments and attachments, a district holiday calendar, email / SMS delivery and the digest, the state roll-up view (counts

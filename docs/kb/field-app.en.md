@@ -5,7 +5,7 @@ related: [projects.register, auth.sign-in]
 audience: CRPs, IFC Anchors, APMs, District Coordinators (field app); APM, PD, DPM, District Admin (Sync monitor)
 language: en
 translation: docs/kb/field-app.te.md
-status: draft (field app slice 1, 30-Nov-2026; to be loaded into kb.articles with the Help Centre)
+status: draft (field app slice 1 and the Wave 3 wiring, 30-Nov-2026; to be loaded into kb.articles with the Help Centre)
 ---
 
 # The field app: install it on your phone and work without signal
@@ -73,7 +73,40 @@ Phones not synced within the district's threshold (24 hours by default) and fiel
 the top. The page shows only what each phone reported at its last sync: work on a phone without signal is not visible
 until it syncs. If something is urgent, phone the person.
 
-## Limits of this first version
+## 7. Record a visit
 
-No PIN lock on the phone yet, no photos, visits or field reports yet (they come next), and the threshold is changed by
-the Super Admin only for now.
+1. **Today → Record a visit**. Choose what you visited (an IFC cluster, a CHC centre or a project unit of your area), or
+   **No particular group or centre** and then the village, mandal or district.
+2. Choose why you went (monitoring, verification, joint inspection, handholding or training, fund verification).
+3. Write what you found and what happens next (at most 300 characters; no names, phone or bank numbers of members) and the
+   day of the visit.
+4. **Location (optional):** only if you tick **Keep my location with this visit** does the phone ask for your location.
+   *Approximate (about 1 km)* is the default; *Exact* is seen only by the reviewers of your area. Without the tick nothing is
+   kept. The location works without signal; it is saved with the visit.
+5. **Save and send**: sent now, or saved on the phone and sent when there is signal.
+
+## 8. Send a report
+
+1. **Today → Send a report** (or **Send the report** on a task, see section 9).
+2. Choose the report form, the month and the place, then **Start the questions**.
+3. Answer one step at a time: **Next** checks only the questions of that step. Questions that do not apply are skipped.
+4. On **Check and send** you see every answer with **Change**. Tap **Send the report**.
+5. It is sent now, or saved on the phone and sent when there is signal. In the portal it waits for review (*With the
+   reviewer* under **Sent**). Keep the page open until you tap Send: answers are not kept if you close it before.
+
+## 9. My tasks
+
+**Today** lists your open tasks, soonest first, as of the last time the page loaded (sync to see new ones):
+
+- A task **without a form**: tap **Mark done**. Without signal it shows *Marked done · waiting for signal* and goes later.
+- A task **done by a report**: tap **Send the report**. The form and month are filled in for you; when the report is sent, the
+  task closes by itself. If the task was cancelled meanwhile, the report stays under **Sent → Needs attention** with the
+  reason.
+- A task from a project milestone closes when the project reaches the milestone.
+
+**All my tasks in the portal** opens the full task list (needs signal).
+
+## Limits of this version
+
+No PIN lock on the phone yet, no photos from the phone, no drafts kept after closing a report, and groups (SHGs, VOs) are
+not offered as visit subjects yet. The threshold is changed by the Super Admin only for now.

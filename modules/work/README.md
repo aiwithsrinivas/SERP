@@ -15,11 +15,11 @@ in-app reminders and an escalation ladder configured in `work.reminder_rules` (p
 | Part | Where |
 |---|---|
 | Manifest | `modules/work/manifest.ts` (nav *My tasks*, permission `work.task.mine`) |
-| Migrations | `supabase/migrations/20261130100000_work_tasks.sql`, `20261130100100_work_jobs.sql`, `20261130100200_portal_work_rpc.sql` |
+| Migrations | `supabase/migrations/20261130100000_work_tasks.sql`, `20261130100100_work_jobs.sql`, `20261130100200_portal_work_rpc.sql`; wiring `20261130800000_field_work_links.sql` (task links, `portal.work_mark_done`), `20261130800100_work_schedule.sql` (pg_cron) |
 | Client-safe types | `@serp/db/work` (`packages/db/src/work.ts`: RPC catalogue, Zod schemas, vocabulary) |
 | Portal | `apps/portal/src/app/(app)/d/[district]/tasks/**`, `components/work/*`, `server/work.ts`, `lib/work-forms.ts`, `lib/work-view.ts`, `app/actions/work.ts` |
 | Job route | `apps/portal/src/app/api/jobs/work/route.ts` + `server/jobs.ts` |
-| Tests | pgTAP `supabase/tests/database/250_work_tasks.test.sql`, `251_work_jobs.test.sql`; Vitest `apps/portal/test/work-forms.test.ts`; Playwright `apps/portal/e2e/tasks.spec.ts` |
+| Tests | pgTAP `supabase/tests/database/250_work_tasks.test.sql`, `251_work_jobs.test.sql`, `311_work_mark_done.test.sql`, `312_work_schedule.test.sql`, `310_field_work_links.test.sql` (with the field module); Vitest `apps/portal/test/work-forms.test.ts`; Playwright `apps/portal/e2e/tasks.spec.ts` |
 
 ## Screens (`/d/{district}/tasks`)
 
@@ -36,11 +36,14 @@ off) · Reminder rules (`/rules`). Every button comes from the database's can fl
 idempotent per day (unique indexes on tasks per template / period / owner and per milestone, reminders per task / offset / day /
 channel, escalations per task / level / day), so it can run hourly. Tests call it with a fixed `p_now`.
 
-**Not scheduled** (OPEN_DECISIONS #225). At release, choose one:
+**Scheduled with pg_cron** (owner decision 28-Nov-2026, OPEN_DECISIONS #225): migration `20261130800100_work_schedule.sql`
+creates job `work-run-due` at `30 0 * * *` (06:00 IST) running `select work.run_due(now())` where pg_cron is available, and does
+nothing elsewhere (PGlite; pgTAP `312_work_schedule`). The job runs as the role that applied the migration. The two ways that
+were offered:
 
-1. **pg_cron** (hosted database):
+1. **pg_cron** (hosted database, **chosen**):
    `select cron.schedule('work-run-due', '30 0 * * *', $$select work.run_due(now())$$);` (06:00 IST).
-2. **Vercel cron** → `/api/jobs/work` (GET, as Vercel cron calls it; POST works too for other schedulers) with header
+2. **Vercel cron** (documented alternative, **not enabled**; never run both) → `/api/jobs/work` (GET, as Vercel cron calls it; POST works too for other schedulers) with header
    `Authorization: Bearer <secret>`. Set `CRON_SECRET` (Vercel cron sends it as the bearer token) or `SERP_JOBS_SECRET`, 32+
    characters, server-only, in the portal's Vercel project, and add `"crons": [{ "path": "/api/jobs/work", "schedule": "30 0 * * *" }]`
    to `apps/portal/vercel.json`. The route calls `portal.work_run_due` with the secret key (Supabase) or as `service_role` in the
@@ -61,8 +64,26 @@ work.complete_from_report(p_task_id uuid, p_report_id uuid, p_form_key text defa
   the history gets a status event. Returns `closed`, or `already_closed` when the same report closed it before (idempotent).
 - A returned report reopens nothing (the correction is tracked on the report, DATABASE_DESIGN §7 `field_report`). A task with a
   `form_key` cannot be marked done by hand (the guard refuses it); a supervisor can still cancel it with a note.
-- `field.reports.task_id` should reference `work.tasks(id)`; the form keys in `work.task_templates.form_key` / `work.tasks.form_key`
-  are text until the forms registry exists (then a foreign key, OPEN_DECISIONS #233).
+- `field.reports.task_id` and `field.visits.task_id` reference `work.tasks(id)` (wired 30-Nov-2026, OPEN_DECISIONS #246; same
+  district enforced by `field.tg_task_link`). The field hook calls this function with the report's form key. The form keys in
+  `work.task_templates.form_key` / `work.tasks.form_key` are still text (a foreign key to `config.forms` is OPEN_DECISIONS #233).
+- Tested across both modules in pgTAP `310_field_work_links` (draft closes nothing, send closes, return reopens nothing, the
+  corrected version leaves the task closed by the same report, offline replay changes nothing, refusals).
+
+## Mark done from the field app (wired 30-Nov-2026)
+
+```sql
+portal.work_mark_done(p_district_code text, p_id uuid, p_note text, p_client_uuid uuid)
+  returns table (task_id uuid, status text, duplicate boolean)
+```
+
+Security invoker; the same path as the task record's Done (`portal.work_set_status`: owner or group member, or a
+`work.task.update` holder; a form task and a milestone task are refused), plus the phone's idempotency key in
+`work.tasks.done_client_uuid` (written by the security-definer `work.record_done_receipt`, only for a task the caller closed in
+the same transaction). A replay with the same key by the same user returns `duplicate = true`; the same key from someone else
+is refused (23505); already done or cancelled: 22023. The field app's outbox kind `task_done` calls it (OPEN_DECISIONS #273,
+#340). pgTAP `311_work_mark_done`. The field app's Today screen lists the user's open tasks from `portal.work_tasks` (scope
+mine).
 
 ## Milestone tasks
 

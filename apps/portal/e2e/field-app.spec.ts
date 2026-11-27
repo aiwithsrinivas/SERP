@@ -250,3 +250,137 @@ test('roles without the field app or the monitor are refused', async ({ browser 
   const other = (await apm.page.request.get(`/f/${district === apm.d ? 'no-such-district' : district}`)).status();
   expect(other).toBe(403);
 });
+
+// ---------------------------------------------------------------------------------------------
+// Wave 3 wiring (OPEN_DECISIONS #244, #246, #273): visits, reports and Mark done from the phone, offline, replayed once
+// ---------------------------------------------------------------------------------------------
+const TASK = `E2E phone task ${stamp}`;
+const VISIT_NOTE = `E2E phone visit ${stamp}`;
+const dayIST = (n: number) => new Date(Date.now() + 5.5 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);
+
+test('location is allowed on the field app only (Permissions-Policy)', async ({ request }) => {
+  const portal = await request.get('/login');
+  expect(portal.headers()['permissions-policy']).toContain('geolocation=()');
+  const fieldApp = await request.get('/f/offline');
+  expect(fieldApp.headers()['permissions-policy']).toContain('geolocation=(self)');
+  expect(fieldApp.headers()['permissions-policy']).toContain('camera=()');
+});
+
+test('DPM gives the CRP a task; the CRP records a visit, sends a report and marks the task done offline; all go once', async ({ browser }) => {
+  const crpUser = users().crp1!;
+  // A task for the CRP (manual: closed by Mark done).
+  const dpm = await desktop(browser, 'dpm1');
+  await go(dpm.page, `/d/${dpm.d}/tasks/new`);
+  await dpm.page.waitForLoadState('networkidle');
+  await bi(dpm.page, en.tasks.fields.title, 'English').fill(TASK);
+  await byLabel(dpm.page, en.tasks.fields.due).fill(dayIST(2));
+  await byLabel(dpm.page, en.tasks.fields.mandal).selectOption({ label: crpUser.scopeName! });
+  await byLabel(dpm.page, en.tasks.fields.owner).selectOption({ label: `${crpUser.name} · ${crpUser.roleName}` });
+  await dpm.page.getByRole('button', { exact: true, name: en.tasks.form.save }).click();
+  await expect(dpm.page.getByRole('heading', { level: 1, name: TASK })).toBeVisible();
+  const taskPath = new URL(dpm.page.url()).pathname;
+
+  // The CRP's phone, with location permission granted by the "user" (the app still asks only after the consent tick).
+  const ctx = await browser.newContext({ ...devices['Pixel 5'], locale: 'en-IN', timezoneId: 'Asia/Kolkata', permissions: ['geolocation'],
+    geolocation: { latitude: 18.106712, longitude: 83.395541, accuracy: 25 } });
+  const page = await ctx.newPage();
+  const u = await signIn(page, 'crp1');
+  const base = `/f/${u.districtCode}`;
+  await go(page, base);
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration('/f/'))?.active?.state ?? null)).toBe('activated');
+  const card = page.getByTestId('fa-task').filter({ hasText: TASK });
+  await expect(card).toBeVisible();
+  await expect(card.getByTestId('fa-task-done')).toBeVisible();
+  await expect(page.getByTestId('fa-quick-visit')).toBeVisible();
+  await expect(page.getByTestId('fa-quick-report')).toBeVisible();
+  await audit(page, 'field today with tasks');
+  mkdirSync(SHOTS, { recursive: true });
+  await page.screenshot({ path: resolve(SHOTS, 'phone-en-06-today-tasks.png'), fullPage: true });
+
+  // Open the visit and report screens while there is signal (in `next dev` a page opened offline does not hydrate).
+  const visitPage = await ctx.newPage();
+  await go(visitPage, `${base}/visit`);
+  await expect(visitPage.getByTestId('fa-visit-form')).toBeVisible();
+  await audit(visitPage, 'field visit');
+  const reportPage = await ctx.newPage();
+  await go(reportPage, `${base}/report`);
+  await expect(reportPage.getByTestId('fa-report-form')).toBeVisible();
+  await audit(reportPage, 'field report');
+  await visitPage.waitForLoadState('networkidle');
+  await reportPage.waitForLoadState('networkidle');
+  await ctx.setOffline(true);
+
+  // 1. Record a visit: a place (no particular group), why, a note, the location after the consent tick.
+  const v = visitPage;
+  if (await v.getByTestId('fa-visit-no-subject').count()) await v.getByTestId('fa-visit-no-subject').click();
+  await v.getByTestId('fa-visit-save').click();
+  await expect(v.getByText(F.visit.pickSubject)).toBeVisible(); // clear errors, nothing saved
+  await v.getByTestId('fa-visit-place').first().click();
+  await v.getByTestId('fa-purpose-monitoring').click();
+  await v.getByLabel(F.visit.notes, { exact: true }).fill(VISIT_NOTE);
+  await v.getByTestId('fa-visit-consent').check();
+  await expect(v.getByTestId('fa-visit-geo')).toHaveAttribute('data-state', 'ok');
+  await v.screenshot({ path: resolve(SHOTS, 'phone-en-07-visit.png'), fullPage: true });
+  await v.getByTestId('fa-visit-save').click();
+  await expect(v.getByTestId('fa-saved')).toHaveAttribute('data-result', 'queued');
+
+  // 2. Send a report: the sample form, this month, a place; the questions one step at a time.
+  const r = reportPage;
+  await r.getByTestId('fa-report-pick-form').filter({ hasText: 'Field visit note (sample)' }).click();
+  await r.getByTestId('fa-report-place').first().click();
+  await r.getByTestId('fa-report-start').click();
+  await expect(r.getByTestId('fa-report-questions')).toBeVisible();
+  await r.getByTestId('q-meeting_held').getByLabel(en.forms.no, { exact: true }).check();
+  await r.getByRole('button', { name: en.forms.next }).click();
+  await r.getByTestId('q-topics').getByLabel('Savings and credit', { exact: true }).check();
+  await r.getByTestId('q-overall').getByLabel('Going well', { exact: true }).check();
+  await r.getByTestId('q-follow_up_needed').getByLabel(en.forms.no, { exact: true }).check();
+  await r.getByRole('button', { name: en.forms.next }).click();
+  await expect(r.getByRole('heading', { name: en.forms.check })).toBeVisible();
+  await r.screenshot({ path: resolve(SHOTS, 'phone-en-08-report-check.png'), fullPage: true });
+  await r.getByTestId('fa-report-send').click();
+  await expect(r.getByTestId('fa-saved')).toHaveAttribute('data-result', 'queued');
+
+  // 3. Mark the task done on Today.
+  await card.getByTestId('fa-task-done').click();
+  await expect(card.getByTestId('fa-task-state')).toHaveText(F.home.markedWaiting);
+  await expect(page.getByTestId('fa-status')).toContainText(fill(F.status.offlineWaiting, { n: 3 }));
+  await visitPage.close();
+  await reportPage.close();
+
+  // Signal returns: the three go, in order, once.
+  await ctx.setOffline(false);
+  await go(page, `${base}/sync`);
+  await page.getByTestId('fa-sync-now').click();
+  await expect(page.getByTestId('fa-group-sent')).toContainText(fill(F.sent.sentGroup, { n: 3 }));
+  await expect(page.getByTestId('fa-group-attention')).toHaveCount(0);
+  await audit(page, 'field sent wave3');
+
+  // Forced replay of all three (as if every answer had been lost): the server returns what it already has.
+  const uuids = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((ok, ko) => { const q = indexedDB.open('serp-fieldapp'); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); });
+    const all = await new Promise<Record<string, unknown>[]>((ok) => { const q = db.transaction('outbox').objectStore('outbox').getAll(); q.onsuccess = () => ok(q.result as Record<string, unknown>[]); });
+    const mine = all.filter((i) => ['field_visit', 'field_report', 'task_done'].includes(i.kind as string));
+    await new Promise<void>((ok) => { const t = db.transaction('outbox', 'readwrite'); for (const i of mine) t.objectStore('outbox').put({ ...i, status: 'queued' }); t.oncomplete = () => ok(); });
+    db.close();
+    return mine.map((i) => i.clientUuid as string);
+  });
+  expect(uuids).toHaveLength(3);
+  await page.reload();
+  await page.getByTestId('fa-sync-now').click();
+  for (const id of uuids) {
+    const item = page.locator(`[data-client-uuid="${id}"]`);
+    await expect(item).toHaveAttribute('data-status', 'sent');
+    await expect(item).toContainText(F.sent.duplicate);
+  }
+  await go(page, base);
+  await expect(page.getByTestId('fa-task').filter({ hasText: TASK })).toHaveCount(0); // done: no longer an open task
+  await ctx.close();
+
+  // The office sees each once: the visit, the report in the review queue, the task done.
+  const apm = await desktop(browser, 'apm1');
+  await go(apm.page, `/d/${apm.d}/field/visits`);
+  await expect(apm.page.getByText(VISIT_NOTE)).toHaveCount(1);
+  await go(dpm.page, taskPath);
+  await expect(dpm.page.getByTestId('task-status')).toHaveText(en.tasks.vocab.status.done);
+});

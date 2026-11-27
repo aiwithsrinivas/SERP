@@ -39,27 +39,43 @@ idle session alive), and for `/f/api/*` it answers 401 JSON instead of a redirec
 sign in. Sign-out clears the account's outbox and every `fa-*` cache **only after** the user confirmed that unsent items will
 be lost.
 
-## Registering the visit, report and task handlers after the merge (for the lead)
+## Kinds of offline action (wired 30-Nov-2026, OPEN_DECISIONS #273)
 
-The kinds `field_visit`, `field_report` and `task_done` are typed stubs, **disabled**, in `lib/fieldapp/registry.ts`. Nothing
-else in the outbox, sync route, log or monitor needs to change. For each:
+| Kind | Phone screen | Function (security invoker, idempotent on `p_client_uuid`) | Permission |
+|---|---|---|---|
+| `proj_event` | Update (`/f/{d}/update`) | `portal.proj_record_event` | `proj.event.create` |
+| `field_visit` | Record a visit (`/f/{d}/visit`, `components/fieldapp/fa-visit-form.tsx`) | `portal.field_save_visit` | `field.visit.create` |
+| `field_report` | Send a report (`/f/{d}/report`, `fa-report-form.tsx`: the field slice's `FormRenderer`, `layout="steps"`) | `portal.field_save_report` with `p_submit` | `field.report.create` |
+| `task_done` | My tasks card on Today (`fa-tasks.tsx`) | `portal.work_mark_done` | `work.task.mine` |
 
-1. Make sure the slice's function is **security invoker** and **idempotent on a `p_client_uuid` argument** (a known
-   `client_uuid` by the same author returns the existing row, as `portal.proj_record_event` does), and add it to the portal
-   RPC catalogue in `@serp/db` (`portalRpc`).
-2. In the registry entry set `rpc` (the real function name; the current names `field_save_visit`, `field_submit_report`,
-   `work_complete_task` are placeholders), `permission` (the real permission code the phone needs), `payload` (a Zod schema
-   of what the phone saves; reuse the slice's form schema), `toArgs` (payload → RPC arguments, all strings or null,
-   including `p_client_uuid: clientUuid`) and `interpret` (result → `{ duplicate, ref, state }`), then `enabled: true`.
-3. The capability check (`GET /f/api/capabilities`, `fieldCapabilities()`) then offers the kind only when the function exists
-   in the database **and** the user holds the permission in the district: nothing is guessed on the phone.
-4. Add the phone screen that saves the kind (e.g. the shared form renderer in `components/field/*`) with
-   `useFieldApp().save('<kind>', payload)`; the *Sent* tab, status bar, log and monitor pick it up by themselves. Add the
-   kind's label under `fieldApp.kinds` (te + en) if it changes.
-5. *My tasks* on Today appears automatically once `portal.work_my_tasks` exists (`OPTIONAL_FUNCTIONS.tasks`); point the card
-   at the tasks screen's route if it is not `/d/{d}/tasks`.
+- **Capabilities** stay server-side: a kind is offered only when its entry is enabled, its function is in the portal RPC
+  catalogue (`@serp/db`) and installed, and the user holds the permission in the district. *My tasks* appears when
+  `portal.work_tasks` exists (`OPTIONAL_FUNCTIONS.tasks`); the card lists the user's own open tasks (owner or group), soonest
+  first: *Mark done* for a task without a form, *Send the report* (→ `/f/{d}/report?task=<id>`) for a form task, a note for a
+  milestone task, and what the phone already queued for the task (from the outbox). *All my tasks in the portal* →
+  `/d/{d}/tasks`.
+- **Data on the page** (kept by the service worker, no names of people): places from the user's own active assignments,
+  visit subjects (IFC clusters, CHC centres, project units, `portal.field_subject_options`), forms of purpose
+  `field_report` (`portal.field_forms`), the user's open tasks (`portal.work_tasks`, scope mine). Server helpers
+  `phonePlaces`, `phoneSubjects`, `phoneForms`, `phoneTasks` in `server/fieldapp.ts`; client-safe types in
+  `lib/fieldapp/field-options.ts`.
+- **The query string** (`?task=`, `?form=`) is read on the phone, never on the server: the service worker keeps one copy per
+  path.
+- **Location** (owner decision #244): `Permissions-Policy: geolocation=(self)` for `/f` and `/f/*` only (`next.config.ts`);
+  the visit asks for the position only after the consent tick; *Approximate* is rounded to 0.01° on the phone
+  (`roundLocation`) and again in the database; the reading is queued with the visit, so it works without signal.
+- **Messages**: section `fieldApp` in `lib/client-messages.ts` sends `fieldApp`, `forms` and `field` (purposes) to the
+  browser.
+- **Adding a kind**: a security-invoker `portal.*` function idempotent on `p_client_uuid` (a known key by the same user
+  returns the existing row, `duplicate = true`), its catalogue entry, a registry entry (`payload` Zod schema, `toArgs` with
+  every catalogue argument as a string or null, `interpret`), the screen calling `useFieldApp().save('<kind>', payload)`, the
+  label under `fieldApp.kinds` (te + en). The outbox, sync route, log and monitor need no change.
+- **Tests**: Vitest `fieldapp-outbox.test.ts` (every kind maps to a user function with `p_client_uuid`, argument sets equal
+  the catalogue's); Playwright `field-app.spec.ts` (Permissions-Policy on `/f` vs the portal; visit with location, report in
+  steps and Mark done saved offline, sent once, forced replay of all three = *already received*, the office sees each once).
 
-## Not in this slice
+## Not built yet
 
-PIN lock, device binding and remote wipe (§4), encryption of the browser store (#263), photos and evidence upload, pulling
-returned reports, the Remind button and the threshold editor (#266, #270). See OPEN_DECISIONS #260–#273.
+PIN lock, device binding and remote wipe (§4), encryption of the browser store (#263), photos and evidence upload from the
+phone, pulling returned reports (*Fix and send again*), report drafts kept across closing the app (#342), institutions as
+visit subjects (#341), the Remind button and the threshold editor (#266, #270). See OPEN_DECISIONS #260–#274, #340–#343.
