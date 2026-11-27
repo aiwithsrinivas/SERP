@@ -336,5 +336,26 @@ select is((select count(*) from proj.unit_achievement_values(tests.id('A'))), 0:
 select tests.authenticate_as('dpm_b');
 select is((select count(*) from proj.unit_achievement_values(tests.id('A'))), 0::bigint, 'DPM B: no figure of A');
 
+-- ===== scheme achievement from units (proj.programme_unit_counts, Wave 2 links) ===================
+select tests.authenticate_as('dpm_a');
+select is((select achieved_value from proj.programme_unit_counts(tests.id('A'), null, null) where geo_unit_id is null), 1::numeric,
+  'unit counts: the district total is the one grounded unit');
+select is((select trust_level from proj.programme_unit_counts(tests.id('A'), null, null) where geo_unit_id is null), 'reported',
+  'unit counts: a move accepted automatically (author may review) stays reported');
+select is((select sum(achieved_value) from proj.programme_unit_counts(tests.id('A'), null, null) where geo_unit_id is not null), 1::numeric,
+  'unit counts: the mandal rows add up to the district total');
+select is((select count(*) from proj.programme_unit_counts(tests.id('A'), tests.ev_today() + 1, null)), 0::bigint,
+  'unit counts: nothing reached after today');
+select is((select achieved_value from proj.programme_unit_counts(tests.id('A'), tests.ev_today(), tests.ev_today() + 1) where geo_unit_id is null),
+  1::numeric, 'unit counts: grounded today is inside [today, tomorrow)');
+select is((select count(*) from proj.programme_unit_counts(tests.id('A'), null, tests.ev_today())), 0::bigint,
+  'unit counts: nothing before today');
+select ok((select bool_and(as_of <= tests.ev_today()) from proj.programme_unit_counts(tests.id('A'), null, null)), 'unit counts: as_of never in the future');
+select tests.authenticate_as('apm_a');
+select is((select count(*) from proj.programme_unit_counts(tests.id('A'), null, null)), 0::bigint,
+  'unit counts: APM A gets no district figure from a mandal scope');
+select tests.authenticate_as('dpm_b');
+select is((select count(*) from proj.programme_unit_counts(tests.id('A'), null, null)), 0::bigint, 'unit counts: DPM B gets nothing of A');
+
 select * from finish();
 rollback;

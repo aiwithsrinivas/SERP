@@ -1051,7 +1051,7 @@ only through the security-invoker `portal.proj_*` functions (ADR-22). `proj.prog
 **Built:** `proj.canonical_statuses`, `proj.delay_reasons`, `proj.project_types`, `proj.projects`, `proj.legs`,
 `proj.units`, `proj.events`, `proj.milestones`, `proj.assignments`, `proj.links`. **Not yet** (next slice):
 `proj.documents` (the template lists required documents and the stage each gates, but nothing is uploaded or gated yet),
-`proj.funding_sources`, `proj.due_diligence_runs`, `proj.programme_districts`, `proj.targets`, fund events and visits
+`proj.funding_sources`, `proj.due_diligence_runs`, fund events and visits (`proj.programme_districts` and `proj.targets` came with the scheme catalogue slice, §14.1.3; `proj.programme_unit_counts` counts scheme achievement from these units since `20261128400000_proj_wave2_links.sql`)
 (the event `kind` check already allows `fund_event`, `visit` and `document`; the portal refuses them for now).
 
 **Women entrepreneurs are data, not a module** (ADR-17, CLAUDE.md principle 5): a state project-type template whose
