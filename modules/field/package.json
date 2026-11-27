@@ -1,0 +1,19 @@
+{
+  "name": "@serp/module-field",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Module manifest (ARCHITECTURE §5.2) for the field module: field visits, field reports from versioned forms, IFC consolidation, evidence and review.",
+  "exports": {
+    ".": "./manifest.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@serp/module-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@serp/config": "workspace:*"
+  }
+}

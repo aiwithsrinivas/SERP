@@ -13,6 +13,7 @@ import { createLocalUserAdminService } from './user-admin';
 import { seedLocalBuyerLots } from './buyer-lots';
 import { loadLocalDemoPack } from './demo-pack';
 import { callPublicSiteRpc, seedLocalPublicSite } from './public-site';
+import { createLocalFileStore, type StoredObject } from './file-store';
 
 /**
  * LOCAL DEVELOPMENT ONLY (ADR-22). One in-process stack per Node process (kept on globalThis so Next.js dev
@@ -27,9 +28,10 @@ export { LOCAL_SESSION_COOKIE } from './auth-provider';
 export { assertLocalStandInAllowed, LOCAL_STAND_IN_MARKER, LocalStandInRefused, localStandInRefusals } from './guard';
 export { readOutbox } from './mail';
 export { LOCAL_DRAFT_SLUG, LOCAL_DRAFT_TITLE, LOCAL_HOST_SUFFIX } from './public-site';
+export { LocalStorageRefused, type StoredObject } from './file-store';
 
 /** Bump when demo-user or local-auth seeding changes (forces a local rebuild). */
-const STACK_VERSION = 'local-stack-2';
+const STACK_VERSION = 'local-stack-3';
 
 export interface LocalStack {
   readonly root: string;
@@ -44,6 +46,10 @@ export interface LocalStack {
   rpc<N extends PortalUserRpcName>(auth: LocalAuthProvider, name: N, args: PortalRpcArgs<N>): Promise<unknown>;
   /** Calls a public_site function as role anon with no session, exactly like the publishable key (ADR-24). */
   publicRpc<N extends PublicSiteRpcName>(name: N, args: PublicSiteRpcArgs<N>): Promise<unknown>;
+  /** Stand-in for Supabase Storage: upload (insert only) as the signed-in user; the same SQL storage rule decides. */
+  uploadFile(auth: LocalAuthProvider, bucket: string, path: string, bytes: Uint8Array): Promise<void>;
+  /** Download as the signed-in user; null when the storage rule refuses or the object is missing. */
+  downloadFile(auth: LocalAuthProvider, bucket: string, path: string): Promise<StoredObject | null>;
 }
 
 interface Holder {
@@ -78,6 +84,12 @@ async function start(): Promise<LocalStack> {
   console.warn(banner(dataDir));
 
   const invitations = createLocalInvitationService(db, dataDir);
+  const files = createLocalFileStore(db, dataDir);
+  const claimsOf = async (auth: LocalAuthProvider) => {
+    const claims = await auth.claims();
+    if (!claims) throw new Error('not signed in');
+    return claims;
+  };
   return {
     root,
     dataDir,
@@ -92,6 +104,8 @@ async function start(): Promise<LocalStack> {
       return withClaims(db, claims, (tx) => callRpc(tx, name, args));
     },
     publicRpc: (name, args) => withClaims(db, { role: 'anon' }, (tx) => callPublicSiteRpc(tx, name, args)),
+    uploadFile: async (auth, bucket, path, bytes) => files.upload(await claimsOf(auth), bucket, path, bytes),
+    downloadFile: async (auth, bucket, path) => files.download(await claimsOf(auth), bucket, path),
   };
 }
 

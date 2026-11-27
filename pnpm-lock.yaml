@@ -62,6 +62,9 @@ importers:
       '@serp/module-exchange':
         specifier: workspace:^
         version: link:../../modules/exchange
+      '@serp/module-field':
+        specifier: workspace:*
+        version: link:../../modules/field
       '@serp/module-geography':
         specifier: workspace:*
         version: link:../../modules/geography
@@ -247,6 +250,16 @@ importers:
         version: link:../../packages/config
 
   modules/exchange:
+    dependencies:
+      '@serp/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@serp/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+
+  modules/field:
     dependencies:
       '@serp/module-sdk':
         specifier: workspace:*

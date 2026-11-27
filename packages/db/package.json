@@ -16,6 +16,8 @@
     "./schemes": "./src/schemes.ts",
     "./market": "./src/market.ts",
     "./users": "./src/users.ts",
+    "./forms": "./src/forms.ts",
+    "./field": "./src/field.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

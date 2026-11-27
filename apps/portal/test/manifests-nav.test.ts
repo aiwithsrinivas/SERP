@@ -21,7 +21,7 @@ describe('installed module manifests', () => {
     expect(declaredPermissions(manifests).filter((c) => !known.has(c))).toEqual([]);
   });
   it('use module keys registered in core.modules', () => {
-    expect(manifests.map((m) => m.key).sort()).toEqual(['chc', 'content', 'core', 'dashboard', 'exchange', 'geography', 'identity', 'ifc', 'institutions', 'market', 'programmes', 'projects', 'schemes']);
+    expect(manifests.map((m) => m.key).sort()).toEqual(['chc', 'content', 'core', 'dashboard', 'exchange', 'geography', 'identity', 'ifc', 'institutions', 'market', 'programmes', 'projects', 'schemes', 'field'].sort());
   });
   it('have a te and en label for every nav item and group', () => {
     const all = buildNav(manifests, new Set(declaredPermissions(manifests)));
@@ -38,14 +38,14 @@ describe('installed module manifests', () => {
 
 describe('navigation per permission set (role templates as data)', () => {
   it('District Admin: dashboard, institutions, strategic targets, IFCs and CHCs (read), public website, aggregate figures, data exchange, geography, staff and Add user', () => {
-    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'identity.add_user']);
+    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'field.overview', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'identity.add_user']);
   });
   it('PD and DPM: no Add user item', () => {
-    expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'projects.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff']);
-    expect(ids(bundle('dpm'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'projects.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff']);
+    expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'field.overview', 'projects.review', 'field.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff']);
+    expect(ids(bundle('dpm'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'field.overview', 'projects.review', 'field.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff']);
   });
   it('CRP: dashboard, institutions, schemes, IFCs and CHCs, public website (own area) and geography; no data exchange', () => {
-    expect(ids(bundle('crp'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'content.website', 'geography.units']);
+    expect(ids(bundle('crp'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'field.mine', 'content.website', 'geography.units']);
   });
   it('the Produce and buyers entry needs mkt.lot.read: the APM gets it, the CRP, partner and website editor do not', () => {
     expect(permissionOf('market.hub')).toBe('mkt.lot.read');
@@ -111,7 +111,7 @@ describe('navigation per permission set (role templates as data)', () => {
     expect(da.home?.id).toBe('core.dashboard');
     expect(da.tabs.map((t) => t.id)).toEqual(['identity.add_user', 'geography.units', 'identity.staff']);
     const crp = buildTabBar(buildNav(manifests, bundle('crp')));
-    expect(crp.tabs.map((t) => t.id)).toEqual(['geography.units', 'institutions.registry']);
+    expect(crp.tabs.map((t) => t.id)).toEqual(['geography.units', 'field.mine', 'institutions.registry']);
   });
 });
 

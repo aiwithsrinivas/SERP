@@ -23,6 +23,7 @@
     "@serp/module-core": "workspace:*",
     "@serp/module-dashboard": "workspace:*",
     "@serp/module-exchange": "workspace:^",
+    "@serp/module-field": "workspace:*",
     "@serp/module-geography": "workspace:*",
     "@serp/module-identity": "workspace:*",
     "@serp/module-ifc": "workspace:*",
