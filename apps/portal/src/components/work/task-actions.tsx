@@ -47,7 +47,7 @@ export function StatusActions({ district, id, rowVersion, status, canDone, canCa
     <div className="grid gap-3" data-testid="task-status-actions">
       <div className="row-actions">
         {status === 'open' || status === 'blocked' ? (
-          <form action={run}>{hidden('in_progress')}<Pending className="btn btn-primary btn-sm" label={t('startOf', { title })}>{status === 'blocked' ? t('resume') : t('start')}</Pending></form>
+          <form action={run}>{hidden('in_progress')}<Pending className="btn btn-primary btn-sm" label={status === 'blocked' ? t('resumeOf', { title }) : t('startOf', { title })}>{status === 'blocked' ? t('resume') : t('start')}</Pending></form>
         ) : null}
         {status !== 'blocked' ? (
           <details className="inline-form" open={Boolean(state.fields?.blockedReason)}>

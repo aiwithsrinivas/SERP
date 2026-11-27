@@ -61,6 +61,7 @@ test('DPM creates a task for the APM, reminds and escalates it; the APM works it
   await expect(dpm.page.getByTestId('task-tabs').getByRole('link', { name: T.tabs.rules })).toHaveCount(0); // not delegated to a DPM
 
   await go(dpm.page, `${dpm.d}/tasks/new`);
+  await dpm.page.waitForLoadState('networkidle'); // the form submits through React: wait for hydration (slow `next dev`)
   await bi(dpm.page, T.fields.title, 'English').fill(TASK);
   await bi(dpm.page, T.fields.title, 'Telugu').fill('పరీక్ష పని');
   await byLabel(dpm.page, T.fields.due).fill(dayIST(-1));
@@ -136,6 +137,7 @@ test('PD copies an example into a district template, switches it on and sets the
   const pd = await as(browser, 'pd1');
   // The PD creates tasks (matrix R C): a district-wide one for themselves (kept open for the screenshots).
   await go(pd.page, `${pd.d}/tasks/new`);
+  await pd.page.waitForLoadState('networkidle');
   await bi(pd.page, T.fields.title, 'English').fill(OPEN_TASK);
   await byLabel(pd.page, T.fields.due).fill(dayIST(10));
   await byLabel(pd.page, T.fields.priority).selectOption('high');
@@ -149,6 +151,7 @@ test('PD copies an example into a district template, switches it on and sets the
   const examples = pd.page.getByTestId('template-card').and(pd.page.locator('[data-example="true"]'));
   await expect(examples).toHaveCount(2);
   await examples.filter({ hasText: 'IFC monthly report' }).getByTestId('template-copy').click();
+  await pd.page.waitForLoadState('networkidle');
   await expect(byLabel(pd.page, T.fields.code)).toHaveValue('district.ifc_monthly_report');
   await expect(byLabel(pd.page, T.fields.formKey)).toHaveValue('field.ifc_monthly_report');
   await byLabel(pd.page, T.fields.code).fill(`district.ifc_monthly_${stamp}`);

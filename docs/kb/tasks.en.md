@@ -57,7 +57,7 @@ task each, or one shared task for the group), how many days before the due date 
 optionally the **form** whose report closes the task.
 
 - Two **configuration examples** are listed ("CRP monthly SHG visit", "IFC monthly report, due 5th"). They never create tasks.
-  Press **Copy to this district**, check every field, save.
+  Press **Copy**, check every field, save.
 - A new template starts **switched off**. Check the **next occurrences** on the template page, then press **Switch on**. Its
   tasks appear when the task job next runs.
 - The PD and the District Admin manage templates when the Super Admin has delegated it to them; others can read them.
