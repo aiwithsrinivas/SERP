@@ -297,6 +297,32 @@ A district-specific `deny` row in `core.delegation_policies` (Super Admin) takes
 only, e.g. "the State sets this district's targets" (tested in pgTAP `190`). The Super Admin holds everything; partner
 users, viewers and the public website editor hold none of these codes. Targets never appear on the public site.
 
+**Tasks, reminders and escalation** (tasks slice 1, DATABASE_DESIGN §8.1.1, CORE_FOUNDATION §14.7; seeded in
+`supabase/seed/data/permissions.json`, the role bundles in `roles.json` and `delegation_policies.json`, module `work`). These
+codes implement the *Field tasks* row of the matrix above for every kind of task (one task model, ADR-18). Checked in the
+database (`authz.can` over the task's district and place, `authz.work_task_party` for owners and watchers, `authz.delegated`
+for the two delegable powers, and the guards of `work.*`), never by role name:
+
+| Code | What it allows | Default holders (scope) |
+|---|---|---|
+| `work.task.mine` | *My tasks* (the menu entry): see the tasks you own (yourself or as one of an owner group), watch or that were escalated to you; change the status, note and checklist of your own; acknowledge escalations to you | State Admin (S); District Admin, PD, DPM, Module Admin (D); APM, District Coordinator, IFC Anchor, CRP (O) |
+| `work.task.read` | The team / district board: every task within your scope, with reminders and escalations; read the district's task templates | State Admin (S); District Admin, PD, DPM, Module Admin (D); APM, District Coordinator, IFC Anchor (G) |
+| `work.task.create` | Create a manual task for yourself or a person of the district, within your scope | District Admin, PD, DPM, Module Admin (D); APM, District Coordinator, IFC Anchor (G) |
+| `work.task.update` | Change title, due date, priority and place; cancel (with a note); watchers; *Remind owner* and *Escalate now* | District Admin, DPM (D); APM, District Coordinator, IFC Anchor (G) |
+| `work.task.assign` | Give a task to another person (one owner per task) | District Admin, DPM (D); APM, District Coordinator, IFC Anchor (G) |
+| `work.template.manage` | Create, change and switch on / off the district's task templates. **Delegable** `task_templates.manage` (seeded allow: PD and District Admin, own district; OPEN_DECISIONS #223) | District Admin, PD (D) |
+| `work.reminder_rule.manage` | The district's reminder-rule override, **only the fields of the delegation** `reminder_rules.override` (seeded allow: PD and District Admin, `limits.fields` = reminder days, overdue reminders, Sunday shift, channels; `limits.channels` = in-app, email). Ladder, blocked threshold, acknowledge hold and SMS / WhatsApp stay with the Super Admin | District Admin, PD (D) |
+| `work.escalation.receive` | Receive escalations of overdue or blocked tasks within your scope: the nearest supervisor on the default ladder | DPM (D); APM (G) |
+| `work.escalation.top` | Receive the district's top-level escalations (last step of the default ladder) | PD (D) |
+
+The ladder targets are configuration (permission codes in `work.reminder_rules.ladder`), so the APM → DPM → PD line of CORE_FOUNDATION
+§14.7.1 needs no role name: level 1 = the project's owner or the nearest holder of `work.escalation.receive` above the owner,
+level 2 = the next one up, level 3 = district-wide holders of `work.escalation.top` (OPEN_DECISIONS #224, #227). The PD reads and
+creates but does not edit, reassign or cancel others' tasks (matrix R C); the Module Admin likewise. Partner users, viewers and the
+public website editor hold none of these codes (partners: OPEN_DECISIONS #231). Menu entry: *My tasks* (`work.task.mine`, group
+*Field ops*); the tabs Team board (`work.task.read`), Templates (`work.task.read` or `work.template.manage`) and Reminder
+rules (`work.reminder_rule.manage`) follow the same codes. The job `work.run_due` runs as the service role (or the Super Admin).
+
 ## 4. Separation of duties
 
 | Rule | Enforcement |

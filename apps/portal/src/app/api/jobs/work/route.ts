@@ -3,15 +3,15 @@ import { RpcError } from '@serp/db';
 import { bearerMatches, jobsSecret, runWorkJob } from '@/server/jobs';
 
 /**
- * POST /api/jobs/work: runs the task job (work.run_due: template tasks, milestone tasks, reminders, escalations) for today
- * (IST). For a scheduler only (Vercel cron or another trusted caller) with `Authorization: Bearer <SERP_JOBS_SECRET>`; no
+ * POST (or GET, the method Vercel cron uses) /api/jobs/work: runs the task job (work.run_due: template tasks, milestone tasks, reminders, escalations) for today
+ * (IST). For a scheduler only (Vercel cron or another trusted caller) with `Authorization: Bearer <SERP_JOBS_SECRET or CRON_SECRET>`; no
  * user session is involved and nothing is read from the body. Without a configured secret the route answers 503 (switched
  * off), a wrong secret 401. The job is idempotent per day, so a retried or doubled call writes nothing new. No hosted
  * schedule is set up (OPEN_DECISIONS #225).
  */
 export const dynamic = 'force-dynamic';
 
-export async function POST(request: NextRequest) {
+async function run(request: NextRequest) {
   const headers = { 'Cache-Control': 'no-store' };
   const secret = jobsSecret();
   if (!secret) return NextResponse.json({ error: 'disabled' }, { status: 503, headers });
@@ -26,6 +26,5 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export function GET() {
-  return NextResponse.json({ error: 'method' }, { status: 405, headers: { Allow: 'POST', 'Cache-Control': 'no-store' } });
-}
+export const POST = run;
+export const GET = run;

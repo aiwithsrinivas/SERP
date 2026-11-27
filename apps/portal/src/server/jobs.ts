@@ -11,9 +11,12 @@ import { adminClient } from './supabase';
  * in the local stand-in as service_role in PGlite (ADR-22). Not scheduled anywhere yet (OPEN_DECISIONS #225).
  */
 
-/** The shared secret of the job route (SERP_JOBS_SECRET, 32+ characters); null = the route is switched off. */
+/**
+ * The shared secret of the job route (SERP_JOBS_SECRET, or CRON_SECRET, the name Vercel cron sends as a bearer token; 32+
+ * characters); null = the route is switched off.
+ */
 export function jobsSecret(): string | null {
-  const value = process.env.SERP_JOBS_SECRET;
+  const value = process.env.SERP_JOBS_SECRET || process.env.CRON_SECRET;
   return value && value.length >= 32 ? value : null;
 }
 
