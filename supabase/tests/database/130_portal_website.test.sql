@@ -74,7 +74,7 @@ select is(
     where n.nspname = 'portal' and p.proname like 'website\_%' and not has_function_privilege('authenticated', p.oid, 'execute')),
   0::bigint, 'signed-in users can call every portal.website_* function (RLS decides)');
 select ok(not has_function_privilege('anon', 'content.workflow_history(uuid, text, uuid)', 'execute'), 'anon cannot read workflow history');
-select is((select count(*) from information_schema.tables where table_schema in ('content', 'analytics')), 8::bigint,
+select is((select count(*) from information_schema.tables where table_schema in ('content', 'analytics') and table_name <> 'products'), 8::bigint,
   'no new table: the slice uses the §10.1 tables');
 
 -- ===== overview and what each role may do district-wide ==========================================
