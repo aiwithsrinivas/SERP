@@ -13,6 +13,7 @@ import {
 import { boardParams } from '@/lib/figure-forms';
 import { districtHref, manifests, permissionOf } from '@/lib/nav';
 import { localName } from '@/lib/names';
+import { boardTargets, loadBoardTargets } from '@/server/board';
 import { dashboardHome, dashboardValues, indicators, programmes } from '@/server/dashboard';
 import { requireDistrict, type DistrictSession } from '@/server/session';
 
@@ -31,7 +32,13 @@ export default async function DistrictDashboard({ params, searchParams }: {
 }) {
   const { district } = await params;
   const s = await requireDistrict(district);
-  const home = await dashboardHome(s.be, district);
+  // Readers of figures get the overview's data in the same round as the home (per-request cache() dedupes the calls
+  // the overview makes below), instead of one round for the home and a second for the figures.
+  const readsFigures = s.permissions.has(permissionOf('programmes.figures'));
+  const [home] = await Promise.all([
+    dashboardHome(s.be, district),
+    ...(readsFigures ? [dashboardValues(s.be, district), indicators(s.be), programmes(s.be), loadBoardTargets(s.be, district)] : []),
+  ]);
   if (home?.dashboard?.template === 'district_overview') {
     return (
       <Suspense fallback={<LoadingBlock />}>
@@ -82,11 +89,14 @@ async function DistrictOverview({ s, home, district, search }: {
     getTranslations(), getLocale(), dashboardValues(s.be, district), indicators(s.be), programmes(s.be),
   ]);
   const dashboard = home.dashboard!;
+  const hasBoard = dashboard.widgets.some((w) => w.kind === 'targets_board');
+  const targets = hasBoard ? await boardTargets(s.be, district, locale, (k, v) => t(k, v)) : undefined;
   const districtName = localName(locale, home.district.name_en, home.district.name_te);
   const c: Ctx = {
     t: (key, v) => t(key, v), has: (key) => t.has(key), locale, district, districtName,
     index: indexValues(values), indicators: new Map(registry.map((i) => [i.code, i])), programmes: progs,
     registryHref: s.permissions.has(permissionOf('institutions.registry')) ? `/d/${district}/institutions` : null,
+    canUpdate: home.can.figures_create, from: `/d/${district}`,
   };
   const kpis = dashboard.widgets.filter((w) => w.kind === 'kpi');
   const others = dashboard.widgets.filter((w) => w.kind !== 'kpi');
@@ -123,7 +133,7 @@ async function DistrictOverview({ s, home, district, search }: {
       {others.map((w) => {
         switch (w.kind) {
           case 'targets_board':
-            return <TargetsBoard key={w.seq} c={c} w={w} tab={board.tab} sort={board.sort} base={`/d/${district}`} full={false} />;
+            return <TargetsBoard key={w.seq} c={c} w={w} tab={board.tab} sort={board.sort} full={false} {...(targets ? { targets } : {})} />;
           case 'livelihood_sectors':
             return <SectorTable key={w.seq} c={c} w={w} />;
           case 'entrepreneur_split':

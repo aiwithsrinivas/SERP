@@ -232,6 +232,7 @@ select r.id, v.permission_code
     ('district_admin', 'exchange.import.read'),
     ('district_admin', 'exchange.import.run'),
     ('district_admin', 'exchange.import.commit'),
+    ('district_admin', 'dashboard.district.view'),
     ('district_admin', 'proj.aggregate.read'),
     ('district_admin', 'proj.aggregate.create'),
     ('district_admin', 'chc.centre.read'),

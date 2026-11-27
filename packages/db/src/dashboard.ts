@@ -22,6 +22,15 @@ export const dashboardRpc = {
     service: false,
   },
   aggregate_verify: { returns: 'scalar', args: ['p_district_code', 'p_id', 'p_row_version'], service: false },
+  // Editable figures (migration 20261129100000): history of a key, correct a reported row in place, withdraw with a reason.
+  aggregate_history: { returns: 'rows', args: ['p_district_code', 'p_id'], service: false },
+  aggregate_correct: {
+    returns: 'scalar',
+    args: ['p_district_code', 'p_id', 'p_row_version', 'p_value', 'p_target_value', 'p_achieved_value', 'p_as_of',
+      'p_period_label', 'p_source_note_en', 'p_source_note_te'],
+    service: false,
+  },
+  aggregate_withdraw: { returns: 'scalar', args: ['p_district_code', 'p_id', 'p_row_version', 'p_reason'], service: false },
 } as const;
 
 // ---------------------------------------------------------------------------------------------
@@ -174,6 +183,41 @@ export const aggregateRowSchema = z.object({
   verified_by_name: text,
 });
 export type AggregateRow = z.infer<typeof aggregateRowSchema>;
+
+/** One row of portal.aggregate_history: every row of a figure's key, withdrawn ones included, newest first. */
+export const historyRowSchema = z.object({
+  id: uuid,
+  scope: z.enum(FIGURE_SCOPES),
+  indicator_code: z.string(),
+  programme_code: text,
+  sector_code: text,
+  value: num,
+  target_value: num,
+  achieved_value: num,
+  unit: z.enum(INDICATOR_UNITS),
+  as_of: isoDate,
+  captured_on: isoDate,
+  period_label: text,
+  source_system: z.string(),
+  source_note_en: text,
+  source_note_te: text,
+  quality_flag: flag,
+  trust_level: trust,
+  record_status: z.string(),
+  row_version: z.coerce.number().int(),
+  created_at: isoDateTime,
+  created_by_name: text,
+  created_by_me: z.boolean(),
+  corrected_at: opt(isoDateTime),
+  corrected_by_name: text,
+  corrected_by_me: z.boolean(),
+  verified_at: opt(isoDateTime),
+  verified_by_name: text,
+  withdrawn_at: opt(isoDateTime),
+  withdrawn_by_name: text,
+  withdrawn_reason: text,
+});
+export type HistoryRow = z.infer<typeof historyRowSchema>;
 
 // ---------------------------------------------------------------------------------------------
 // View logic (pure; Vitest in apps/portal/test/dashboard-view.test.ts)

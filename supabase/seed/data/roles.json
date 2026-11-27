@@ -44,7 +44,7 @@
         "audit.event.read",
         "content.page.read", "content.page.create", "content.page.update", "content.publish", "analytics.figure.read", "analytics.figure.publish",
         "inst.institution.read", "inst.institution.create", "inst.institution.update", "exchange.import.read", "exchange.import.run", "exchange.import.commit",
-        "proj.aggregate.read", "proj.aggregate.create",
+        "dashboard.district.view", "proj.aggregate.read", "proj.aggregate.create",
         "chc.centre.read", "ifc.cluster.read",
         "proj.project.read", "proj.unit.read",
         "proj.programme.read", "proj.programme_district.manage", "proj.target.read", "proj.target.set",

@@ -46,4 +46,28 @@ async function localBackend(): Promise<Backend> {
   };
 }
 
-export const getBackend = cache(async (): Promise<Backend> => (authMode() === 'local' ? localBackend() : supabaseBackend()));
+/**
+ * Optional RPC timing (SERP_RPC_TIMING=1, server log only; never on by default): one line per call with its start
+ * offset from the request's first call and its duration, so sequential rounds ("waterfalls") are visible. No argument
+ * values are logged (they can carry personal data).
+ */
+function timed(be: Backend): Backend {
+  if (process.env.SERP_RPC_TIMING !== '1') return be;
+  const id = Math.random().toString(36).slice(2, 8);
+  let first: number | null = null;
+  return {
+    ...be,
+    async rpc(name, args) {
+      const start = performance.now();
+      first ??= start;
+      try {
+        return await be.rpc(name, args);
+      } finally {
+        const end = performance.now();
+        console.log(`[rpc] ${id} +${(start - first).toFixed(1)}ms ${name} ${(end - start).toFixed(1)}ms`);
+      }
+    },
+  };
+}
+
+export const getBackend = cache(async (): Promise<Backend> => timed(authMode() === 'local' ? await localBackend() : await supabaseBackend()));

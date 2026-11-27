@@ -245,7 +245,8 @@
       "state": "State",
       "recovery": "Recovery",
       "kind": "Kind",
-      "none": "No figure yet"
+      "none": "No figure yet",
+      "actions": "Actions"
     },
     "board": {
       "tabs": "Target group",
@@ -266,7 +267,18 @@
       "summary": "{n} programmes · {withFigure} with a figure",
       "notStarted": "{n} identified, nothing achieved",
       "notActive": "{n} with none identified",
-      "noFigures": "No figures for these programmes yet."
+      "noFigures": "No figures for these programmes yet.",
+      "targetOf": "{label} of {name}",
+      "setTarget": "Set target",
+      "setTargetOf": "Set the district target of {name}",
+      "changeTarget": "Change target",
+      "changeTargetOf": "Change the district target of {name}",
+      "distribution": "{group}: programmes by progress",
+      "stateFacet": "Progress",
+      "stats": {
+        "programmes": "Programmes",
+        "withFigure": "With a figure"
+      }
     },
     "entrepreneurs": {
       "farm": "Farm",
@@ -275,6 +287,10 @@
       "existing": "Existing entrepreneurs",
       "bySector": "By sector",
       "enterprises": "Enterprises"
+    },
+    "update": {
+      "label": "Update",
+      "of": "Update {name}"
     }
   },
   "geography": {
@@ -1518,14 +1534,23 @@
         "districtScope": "{district}, district level",
         "system": "Loaded from the source (no person)",
         "others": "Other figures for the same indicator",
-        "referenceReadOnly": "Reference figures are read-only. They are shown as SERP published them on the capture date, until the district's own verified figure takes their place on the dashboard.",
+        "referenceReadOnly": "Reference figures are read-only. They are shown as SERP published them on the capture date, and stay in the history when the district records a newer figure.",
         "ownFigure": "You recorded this figure, so another person with the verify right must check it.",
         "verifyTitle": "Verify this figure",
         "verifyBody": "Check the value against its source first. Verifying records your name and the time, and cannot be undone here.",
         "verify": "Verify",
         "isVerified": "This figure is verified.",
         "noVerify": "A person with the verify right checks this figure.",
-        "notFound": "This figure does not exist or is not in your scope."
+        "notFound": "This figure does not exist or is not in your scope.",
+        "ownCorrection": "You corrected this figure, so another person with the verify right must check it.",
+        "correctTitle": "Correct this figure",
+        "correctIntro": "Fix a mistake in place while the figure is still Reported. The person who corrects it cannot verify it.",
+        "correctSave": "Save correction",
+        "withdrawTitle": "Withdraw this figure",
+        "withdrawIntro": "Take a wrong figure off the dashboard. It stays in the history with your reason.",
+        "withdraw": "Withdraw",
+        "withdrawReason": "Reason",
+        "withdrawHint": "Why is this figure withdrawn? 3 to 500 characters."
       },
       "new": {
         "title": "Record a figure",
@@ -1547,12 +1572,44 @@
         "source": "Source",
         "sourceHint": "Where the figure comes from: system or document and its date (required).",
         "save": "Save as reported",
-        "note": "Saved figures cannot be edited. A wrong figure is corrected by recording a new one.",
-        "noRight": "You cannot record figures in this district."
+        "note": "A reported figure can be corrected or withdrawn on its page until it is verified. A newer figure is recorded as a new row, and every earlier row stays in the history.",
+        "noRight": "You cannot record figures in this district.",
+        "updateTitle": "Update a figure",
+        "updateIntro": "The form is already set to this figure and starts with the value shown now. Correct what changed, say where the new value comes from, and save: it is added as a Reported row and the dashboard shows it at once.",
+        "back": "Back to where you were",
+        "nowShown": "Shown on the dashboard now",
+        "openCurrent": "Open its source row",
+        "prefilled": "The value fields below start with this value. The source is not copied: type where the new value comes from.",
+        "noneYet": "No figure yet for this district. Enter the first one below.",
+        "fromRegister": "This figure is counted live from the register. Update the register instead; a typed figure would not be shown."
       },
       "done": {
         "created": "Figure recorded as Reported.",
-        "verified": "Figure verified."
+        "verified": "Figure verified.",
+        "corrected": "Figure corrected. It stays Reported until someone else verifies it.",
+        "withdrawn": "Figure withdrawn. The dashboard now shows the next figure of this indicator, if there is one."
+      },
+      "update": "Update this figure",
+      "openOf": "Open {name}",
+      "otherGroup": "Other indicators",
+      "shownFacet": "Dashboard",
+      "stats": {
+        "figures": "Figures"
+      },
+      "history": {
+        "title": "History of this figure",
+        "intro": "Every row recorded for this indicator and breakdown, newest first ({n}).",
+        "empty": "No history yet.",
+        "you": "you",
+        "shown": "On the dashboard",
+        "withdrawn": "Withdrawn",
+        "withdrawnShort": "This figure was withdrawn. It is kept as history only.",
+        "withdrawnNote": "Withdrawn by {who} on {date}: {reason}",
+        "asOf": "As of {date}",
+        "recorded": "Recorded by {who} on {date}",
+        "corrected": "corrected by {who} on {date}",
+        "verified": "verified by {who} on {date}",
+        "correctedBy": "Corrected"
       }
     },
     "validation": {
@@ -1563,7 +1620,8 @@
       "date": "Enter a valid date",
       "future": "The date cannot be in the future",
       "tooLong": "Too long",
-      "invalid": "Not valid"
+      "invalid": "Not valid",
+      "reason": "Give a reason (3 to 500 characters)"
     },
     "errors": {
       "forbidden": "You do not have permission to do this.",
@@ -1571,7 +1629,9 @@
       "stale": "This figure changed in the meantime. The page now shows the latest version.",
       "invalid": "The figure does not match its indicator (value, programme or sector). Check it and try again.",
       "wrongState": "Only a reported figure can be verified.",
-      "unavailable": "The figures service is not available. Please try again."
+      "unavailable": "The figures service is not available. Please try again.",
+      "ownCorrection": "You corrected this figure, so someone else must verify it.",
+      "reason": "Give a reason (3 to 500 characters)."
     }
   },
   "chc": {
@@ -3325,5 +3385,29 @@
       "introduced": "Buyer and producers introduced.",
       "stage": "Step saved."
     }
+  },
+  "collection": {
+    "toolbar": "{name}: search and filters",
+    "search": "Search",
+    "searchPlaceholder": "Search by name or code",
+    "filters": "Filters",
+    "filtersN": "Filters ({n})",
+    "view": "View",
+    "cards": "Cards",
+    "table": "Table",
+    "chipCount": "{n} items",
+    "sort": "Sort",
+    "sortName": "A–Z",
+    "sortNewest": "Newest first",
+    "sortLargest": "Largest first",
+    "showing": "Showing {n} of {total}",
+    "clear": "Clear filters",
+    "openAll": "Open all",
+    "closeAll": "Close all",
+    "noMatches": "Nothing matches",
+    "noMatchesBody": "Change the search or clear the filters.",
+    "showAll": "Show all {n}",
+    "showFewer": "Show fewer",
+    "inGroup": "{n} of {total}"
   }
 }
