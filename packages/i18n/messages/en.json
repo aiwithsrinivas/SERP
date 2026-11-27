@@ -473,7 +473,11 @@
       "openLabel": "Open {title}",
       "preview": "Preview",
       "previewLabel": "Preview {title}",
-      "untitled": "(no title)"
+      "untitled": "(no title)",
+      "edit": "Edit",
+      "editLabel": "Edit {title}",
+      "items": "Items",
+      "byStatus": "Items by status"
     },
     "offices": {
       "title": "Offices",
@@ -2827,7 +2831,16 @@
         "note": "This is the state master: every district sees the change. Enter only what SERP has supplied; leave the rest empty.",
         "save": "Save changes",
         "add": "Add scheme"
-      }
+      },
+      "groupSummary": "{n} schemes · {enabled} run in this district",
+      "sortRegistry": "Registry order",
+      "sortTargets": "Most targets first",
+      "stats": {
+        "schemes": "Schemes",
+        "enabled": "Run here"
+      },
+      "open": "Open",
+      "openOf": "Open {name}"
     },
     "record": {
       "title": "Scheme",

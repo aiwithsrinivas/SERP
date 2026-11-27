@@ -527,13 +527,19 @@ export function CreditTable({ c, w }: { c: Ctx; w: Widget }) {
                     <td className="num">{fmt(c, v?.target_value ?? null, ind.unit)}</td>
                     <td className="num">{fmt(c, v?.achieved_value ?? null, ind.unit)}</td>
                     <td className="min-w-[120px]"><span className="tabular text-sm">{formatPct(pct, c.locale)}</span><Bar pct={pct} /></td>
-                    {sub ? <td className="num">{fmt(c, r?.value ?? null, sub.unit)}</td> : null}
+                    {sub ? (
+                      <td className="num">
+                        <span className="grid justify-items-end gap-1">
+                          <span>{fmt(c, r?.value ?? null, sub.unit)}</span>
+                          {sub.dimension === 'programme' ? <UpdateLink c={c} indicator={sub.code} programme={p.code} value={r} name={`${name} · ${indicatorName(c.locale, sub)}`} /> : null}
+                        </span>
+                      </td>
+                    ) : null}
                     <td>{v ? <span className="grid gap-1"><TrustBadge c={c} v={v} /><SourceLink c={c} v={v} name={name} /></span> : null}</td>
                     {c.canUpdate ? (
                       <td>
                         <span className="flex flex-wrap gap-1.5">
                           <UpdateLink c={c} indicator={ind.code} programme={p.code} value={v} name={name} />
-                          {sub && sub.dimension === 'programme' ? <UpdateLink c={c} indicator={sub.code} programme={p.code} value={r} name={`${name} · ${indicatorName(c.locale, sub)}`} /> : null}
                         </span>
                       </td>
                     ) : null}

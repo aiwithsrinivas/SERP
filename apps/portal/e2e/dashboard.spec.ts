@@ -88,17 +88,19 @@ test('PD with SERP reference figures: District overview, trust badges, board, dr
   await expect(ent.locator('.kpi-value')).toHaveText(num(refValue('ent.grounded')));
   await expect(ent).toContainText(num(refValue('ent.identified')));
 
-  // Strategic-targets board: 8 rows on the dashboard, "View all", tabs and sort as links (no script needed).
+  // Strategic-targets board (collection pattern): farm group open with 8 cards, non-farm collapsed, "View all", sort.
   const board = pd.page.getByTestId('targets-board');
-  await expect(board.getByTestId('targets-table').locator('tbody tr')).toHaveCount(8);
-  await expect(board.getByRole('link', { name: D.board.viewAll.replace('{n}', '34') })).toBeVisible();
-  await board.getByRole('link', { exact: true, name: D.board.sort.name }).click();
-  await expect(pd.page).toHaveURL(/sort=name/);
-  const names = await board.getByTestId('targets-table').locator('tbody th').evaluateAll((ths) => ths.map((t) => (t.firstChild?.textContent ?? '').trim()));
-  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en')));
-  await board.getByRole('link', { name: /^Non-farm \(17\)$/ }).click();
-  await expect(pd.page).toHaveURL(/tab=strategic_target\.nonfarm/);
-  await expect(board.getByTestId('targets-table').locator('tbody tr')).toHaveCount(8);
+  const groups = board.getByTestId('targets-group');
+  await expect(groups.nth(0).getByTestId('target-card')).toHaveCount(8);
+  await expect(groups.nth(1).getByTestId('target-card')).toHaveCount(0);
+  await expect(board.getByRole('link', { name: D.board.viewAll.replace('{n}', '51') })).toBeVisible();
+  // The PD does not record figures: no Update action.
+  await expect(board.getByTestId('update-figure')).toHaveCount(0);
+  await board.getByTestId('targets-sort').selectOption('name');
+  const names = await groups.nth(0).locator('.col-card-title').evaluateAll((els) => els.map((e) => (e.firstChild?.textContent ?? '').trim()));
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })));
+  await groups.nth(1).getByTestId('targets-group-toggle').click();
+  await expect(groups.nth(1).getByTestId('target-card')).toHaveCount(8);
   await expect(pd.page.getByTestId('credit-table')).toContainText('Bank Linkage');
   await expect(pd.page.getByTestId('fnhw')).toContainText(num(refValue('fnhw.total_registered')));
   await expect(pd.page.getByTestId('sector-table').locator('tbody tr')).toHaveCount(8);
@@ -113,12 +115,14 @@ test('PD with SERP reference figures: District overview, trust badges, board, dr
 
   // Full board and the figures list (district and state); the PD may not record figures.
   await go(pd.page, `${pd.d}/targets`);
-  await expect(pd.page.getByTestId('targets-table').locator('tbody tr')).toHaveCount(34);
+  await expect(pd.page.getByTestId('targets-group').nth(0).getByTestId('target-card')).toHaveCount(12);
+  await pd.page.getByTestId('targets-group').nth(0).getByRole('button', { name: en.collection.showAll.replace('{n}', '34') }).click();
+  await expect(pd.page.getByTestId('targets-group').nth(0).getByTestId('target-card')).toHaveCount(34);
   await go(pd.page, `${pd.d}/figures`);
-  await expect(pd.page.getByTestId('figure-table').locator('tbody tr').first()).toBeVisible();
+  await expect(pd.page.getByTestId('figure-card').first()).toBeVisible();
   await expect(pd.page.getByRole('link', { name: P.figures.record })).toHaveCount(0);
   await go(pd.page, `${pd.d}/figures?scope=state`);
-  await expect(pd.page.getByTestId('figure-table')).toContainText(P.figures.quality.sources_disagree);
+  await expect(pd.page.getByTestId('figure')).toContainText(P.figures.quality.sources_disagree);
   expect((await go(pd.page, `${pd.d}/figures/new`))?.status()).toBe(403);
 });
 
@@ -159,13 +163,14 @@ test('DPM records a reported figure (never pre-filled) and cannot verify it; the
   await dpm.page.getByRole('button', { name: P.figures.new.continue }).click();
   await expect(dpm.page.getByTestId('chosen-indicator')).toHaveText('Strategic target');
   const form = dpm.page.getByTestId('figure-form');
-  // Nothing is pre-filled.
-  for (const name of ['targetValue', 'achievedValue', 'asOf', 'sourceNoteEn']) await expect(form.locator(`[name="${name}"]`)).toHaveValue('');
+  // No figure chosen yet, so no value is pre-filled; the as-of date starts today (IST) so a new figure is the one shown.
+  for (const name of ['targetValue', 'achievedValue', 'sourceNoteEn']) await expect(form.locator(`[name="${name}"]`)).toHaveValue('');
+  const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+  await expect(form.locator('[name="asOf"]')).toHaveValue(today);
   // Submitting empty shows field errors and saves nothing.
   await form.getByRole('button', { name: P.figures.new.save }).click();
   await expect(form.getByRole('alert')).toContainText(P.errors.invalid);
   await expect(form.locator('#f-sourceNoteEn-error')).toHaveText(P.validation.required);
-  const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
   await form.getByLabel(P.figures.new.programme).selectOption({ label: 'Mini Dairy Units' });
   await form.getByLabel('Identified', { exact: true }).fill('40');
   await form.getByLabel('Achieved', { exact: true }).fill('12');
@@ -188,7 +193,7 @@ test('DPM records a reported figure (never pre-filled) and cannot verify it; the
   // The dashboard now shows the district's own verified figure in the board, with its badge.
   await go(pd.page, pd.d);
   await expect(pd.page.getByTestId('awaiting')).toHaveCount(0);
-  const row = pd.page.getByTestId('targets-board').locator('tbody tr').filter({ hasText: 'Mini Dairy Units' });
+  const row = pd.page.getByTestId('targets-board').getByTestId('target-card').filter({ hasText: 'Mini Dairy Units' });
   await expect(row.locator('.trust')).toHaveText(`${D.trust.verified} · ${D.sources.portal} · ${day(today)}`);
 });
 
@@ -202,7 +207,9 @@ test('access: other district, record and verify rights, roles without a template
   expect((await go(apm.page, `${apm.d}/figures/new`))?.status()).toBe(403);
   const da = await as(browser, 'da1');
   await go(da.page, da.d);
-  await expect(da.page.getByRole('heading', { level: 2, name: en.dashboard.emptyTitle })).toBeVisible();
+  // The District Admin gets the District overview to update its figures (dashboard.district.view, OPEN_DECISIONS #161).
+  await expect(da.page.getByRole('heading', { level: 1, name: 'District overview' })).toBeVisible();
+  await expect(da.page.getByTestId('update-figure').first()).toBeVisible();
   expect((await go(da.page, `${da.d}/figures/new`))?.status()).toBe(200);
   // A refused step shows a plain message, never the SQL text.
   await expect(da.page.getByText(/figures:|42501|22023/)).toHaveCount(0);

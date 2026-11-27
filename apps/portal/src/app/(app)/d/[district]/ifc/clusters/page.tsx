@@ -120,7 +120,7 @@ async function Clusters({ s, district, f }: { s: IfcSession; district: string; f
           ? <Link href={`${root}/clusters/new`} className="btn btn-primary"><Icon name="plus" />{t('clusters.new')}</Link> : null}
       </div>
       <Collection id="ifc-clusters" testId="cluster-table" label={t('clusters.title')} level={2}
-        groups={groups} items={items} pageSize={12} open={openGroups} initialSelection={initialSelection}
+        groups={groups} items={items} pageSize={12} open={openGroups} initialSelection={initialSelection} initialQuery={typeof f.q === 'string' ? f.q.slice(0, 100) : ''}
         columns={[
           { label: t('cluster.fields.name') }, { label: t('cluster.fields.phase') }, { label: t('cluster.fields.mandal') },
           { label: t('clusters.householdsCol') }, { label: t('lsc.fields.status') }, { label: t('clusters.quarterCol') },

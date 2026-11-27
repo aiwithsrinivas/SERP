@@ -53,7 +53,7 @@ export interface CollectionSortOption extends SortSpec {
 
 export function Collection({
   id, label, groups, items, facets = [], sorts = [], initialSort, search = true, pageSize = 12, open = 'first',
-  columns, stats, actions, empty, testId = 'collection', initialSelection, flat = false, defaultView = 'cards', level = 3,
+  columns, stats, actions, empty, testId = 'collection', initialSelection, flat = false, defaultView = 'cards', level = 3, initialQuery = '',
 }: {
   id: string;
   label: string;
@@ -79,6 +79,8 @@ export function Collection({
   defaultView?: CollectionView;
   /** Heading level of the group headers (2 on a page whose sections are the groups, 3 inside a widget). */
   level?: 2 | 3;
+  /** Search text to start with (e.g. from a `?q=` link). */
+  initialQuery?: string;
 }) {
   const t = useTranslations('collection');
   const locale = useLocale();
@@ -86,7 +88,7 @@ export function Collection({
   const storageKey = `serp.collection.${id}.view`;
   const tableable = Boolean(columns && columns.length > 0 && items.length > 0 && items.every((i) => i.row !== undefined));
 
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [selection, setSelection] = useState<Selection>(initialSelection ?? {});
   const [sortId, setSortId] = useState<string | null>(initialSort ?? sorts[0]?.id ?? null);
   const [view, setView] = useState<CollectionView>(defaultView);

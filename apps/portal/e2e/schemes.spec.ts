@@ -77,10 +77,10 @@ test('catalogue: every scheme as data, filters, "Not supplied by SERP yet"; Dist
   await go(da.page, `${da.d}/schemes?sector=livestock`);
   await expect(da.page.getByRole('status').filter({ hasText: S.catalogue.empty })).toBeVisible();
   await go(da.page, `${da.d}/schemes?q=${encodeURIComponent(NAME)}`);
-  const row = da.page.getByTestId('scheme-table').locator(`tr[data-scheme="${CODE}"]`);
+  const row = da.page.locator(`[data-testid="scheme-card"][data-scheme="${CODE}"]`);
   await expect(row).toContainText(S.run.none);
   await expect(row).toContainText(S.notSupplied);
-  await row.getByRole('link', { name: NAME }).click();
+  await row.getByRole('link', { exact: true, name: NAME }).click();
   await expect(da.page.getByRole('heading', { level: 1, name: NAME })).toBeVisible();
   await expect(da.page.getByTestId('scheme-stages').locator('li')).toHaveCount(2);
   await expect(da.page.getByTestId('scheme-facts')).toContainText(S.notSupplied);

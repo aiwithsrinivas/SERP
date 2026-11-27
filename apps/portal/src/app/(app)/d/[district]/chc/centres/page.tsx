@@ -120,7 +120,7 @@ async function Centres({ s, district, f }: { s: ChcSession; district: string; f:
       </div>
       <Collection id="chc-centres" testId="centre-table" label={t('centres.title')} level={2}
         groups={groups} items={items} pageSize={12} open={groups.length <= 3 || Object.keys(initialSelection).length > 0 ? 'all' : 'first'}
-        initialSelection={initialSelection}
+        initialSelection={initialSelection} initialQuery={typeof f.q === 'string' ? f.q.slice(0, 100) : ''}
         columns={[
           { label: t('centre.fields.name') }, { label: t('fields.mandal') }, { label: t('centre.fields.status') },
           { label: t('centres.equipmentCol') }, { label: t('centres.hiresMonth') }, { label: t('centres.revenueYear') },

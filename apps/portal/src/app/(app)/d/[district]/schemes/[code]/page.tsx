@@ -10,12 +10,14 @@ import { Bar } from '@/components/dashboard/widgets';
 import '@/components/dashboard/dashboard.css';
 import { DistrictSchemeForm } from '@/components/schemes/scheme-forms';
 import '@/components/schemes/schemes.css';
+import '@/components/collection/collection.css';
 import { formatFigure, formatPct, indicatorName, trustTone } from '@/lib/dashboard-view';
 import { formatDay, localName } from '@/lib/names';
+import { updateHref } from '@/lib/figure-forms';
 import { isSchemeCode, recordPeriod, schemeDoneParam, schemeErrorParam } from '@/lib/scheme-forms';
 import { beneficiaryLabel, categoryLabel, periodHref, periodLabel, placeName, runTone, schemeHref, sectorLabel, stageName } from '@/lib/schemes-view';
 import { pickText } from '@/lib/website-view';
-import { indicators } from '@/server/dashboard';
+import { dashboardHome, indicators } from '@/server/dashboard';
 import { requireSchemes, schemeAchievement, schemeCatalogue, schemeTargets, type SchemesSession } from '@/server/schemes';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -48,13 +50,17 @@ export default async function SchemePage({ params, searchParams }: { params: Pro
 async function Scheme({ s, district, code, search }: { s: SchemesSession; district: string; code: string; search: Search }) {
   const years = targetYears(s.overview.financial_year);
   const period = recordPeriod(search, s.overview.financial_year, years);
-  const [t, locale, rows, registry] = await Promise.all([getTranslations(), getLocale(), schemeCatalogue(s.be, district, code), indicators(s.be)]);
-  const r = rows[0];
-  if (!r) notFound();
-  const [targets, achievements] = await Promise.all([
+  // One round: the record, the registry, its targets and achievement, and whether the viewer may record figures.
+  const [t, locale, rows, registry, targets, achievements, home] = await Promise.all([
+    getTranslations(), getLocale(), schemeCatalogue(s.be, district, code), indicators(s.be),
     s.overview.can.targets_read ? schemeTargets(s.be, district, { code, fy: period.fy }) : Promise.resolve([]),
     schemeAchievement(s.be, district, { code, fy: period.fy, quarter: period.quarter }),
+    dashboardHome(s.be, district),
   ]);
+  const r = rows[0];
+  if (!r) notFound();
+  // *Update* of the district achievement figure (a new reported row of the measure indicator; OPEN_DECISIONS #162).
+  const canUpdate = Boolean(home?.can.figures_create) && r.achievement_source !== 'units';
   const tt = (k: string, v?: Record<string, string | number>) => t(k, v);
   const has = (k: string) => t.has(k);
   const districtName = localName(locale, s.overview.district.name_en, s.overview.district.name_te);
@@ -174,6 +180,7 @@ async function Scheme({ s, district, code, search }: { s: SchemesSession; distri
                 <th scope="col" className="num">{t('schemes.targets.columns.achieved')}</th>
                 <th scope="col">{t('schemes.targets.columns.progress')}</th>
                 <th scope="col">{t('schemes.targets.columns.source')}</th>
+                {canUpdate && measure ? <th scope="col">{t('dashboard.table.actions')}</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -209,6 +216,16 @@ async function Scheme({ s, district, code, search }: { s: SchemesSession; distri
                         </span>
                       ) : <span className="text-xs text-muted">{t('schemes.targets.noAchievement')}</span>}
                     </td>
+                    {canUpdate && measure ? (
+                      <td>
+                        {p.geoUnitId === null && a?.method !== 'units' ? (
+                          <Link href={updateHref(district, { indicator: measure.code, programme: code }, base)} className="col-act col-act-primary"
+                            data-testid="update-figure" aria-label={t('dashboard.update.of', { name: `${label} · ${name}` })}>
+                            {t('dashboard.update.label')}
+                          </Link>
+                        ) : null}
+                      </td>
+                    ) : null}
                   </tr>
                 );
               })}

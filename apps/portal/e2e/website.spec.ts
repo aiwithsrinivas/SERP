@@ -108,7 +108,7 @@ test('DPM drafts and sends for review; PD approves and sends back; District Admi
   await expect(da.page.getByRole('status').filter({ hasText: W.workflow.done.publish })).toBeVisible();
   await da.page.goto(`${da.d}/offices`);
   const officeLink = da.page.getByTestId('office-table').getByRole('link', { exact: true, name: OFFICE });
-  await expect(da.page.getByTestId('office-table').getByRole('row').filter({ hasText: OFFICE })).toContainText(W.status.published);
+  await expect(da.page.getByTestId('office-table').getByTestId('item-card').filter({ hasText: OFFICE })).toContainText(W.status.published);
   await officeLink.click();
   await expect(da.page.getByTestId('history')).toContainText(users().pd1!.name);
   await da.page.getByRole('link', { exact: true, name: W.preview.title }).click();
