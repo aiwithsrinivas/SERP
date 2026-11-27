@@ -61,11 +61,13 @@
 - `proj.unit_achievement_values(district)` is ready for the dashboard but **not wired** into the tiles (OPEN_DECISIONS
   #104; another Wave 2 slice changes programmes and targets).
 
-## Tests (actual results, this worktree)
+## Tests (actual results, this worktree, 28-Nov-2026)
 
-See the report of this slice for the exact commands and counts (pgTAP `180_projects` and `181_project_events`, Vitest
-`projects-forms` and the updated `manifests-nav`, Playwright `e2e/projects.spec.ts` with axe on 22 screens × desktop / phone
-× en / te, and the existing portal suite).
+- `pnpm db:test` (PGlite): **22 files, 1809 tests, all pass** (new: `180_projects` 138, `181_project_events` 122).
+- `pnpm rls-lint`: PASS (0 violations; `proj.project_types` registered as district configuration). `pnpm db:seed:check`, `pnpm db:types:check`: up to date.
+- Typecheck of every workspace package, ESLint + literal scan, Vitest (portal 147 incl. `projects-forms` 25 and `manifests-nav` 17; public-web 26; packages and tools all pass), `next build` of both apps, `pnpm bundle-scan` and the public JS budget: PASS. `turbo` itself could not start on this machine (Windows Application Control blocks `turbo.exe`), so `pnpm verify` was run step by step with `pnpm -r`.
+- Playwright `e2e/projects.spec.ts` alone: **6 passed** (2 flows + axe and screenshots on 22 screens × desktop / phone × en / te; 88 screenshots). The first run of the file failed once in the Telugu desktop loop with a transient `Unexpected end of JSON input` before any screen loaded; the rerun passed.
+- Existing portal suite: see the slice report (the full run on a loaded machine had timeouts; failing files were rerun alone).
 
 ## Known gaps (next slices)
 
