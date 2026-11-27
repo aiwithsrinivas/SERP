@@ -25,6 +25,7 @@ export const SECTION_NAMESPACES = {
   settings: ['settings'],
   // Field visits and reports: the form renderer (forms), pickers (chc.shared) and the review / upload forms (field).
   field: ['field', 'forms', 'chc.shared', 'website.form'],
+  tasks: ['tasks', 'chc.shared', 'website.form'],
   // Outside /d/[district]: the forced password change after Add user / Reset password ((auth)/password).
   password: ['users.change'],
   // The installable field app (/f/[district], route group (field-app)): outbox, sync status, update form, sign-out guard.

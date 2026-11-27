@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import type { CookieJar, InvitationService, UserAdminService } from '@serp/auth';
-import type { PortalRpcArgs, PortalUserRpcName, PublicSiteRpcArgs, PublicSiteRpcName } from '@serp/db';
+import type { PortalRpcArgs, PortalServiceRpcName, PortalUserRpcName, PublicSiteRpcArgs, PublicSiteRpcName } from '@serp/db';
 import { LocalAuthProvider } from './auth-provider';
 import { callRpc, findRepoRoot, openDatabase, resolveDataDir, withClaims } from './database';
 import { seedDemoUsers } from './demo-users';
@@ -51,6 +51,8 @@ export interface LocalStack {
   uploadFile(auth: LocalAuthProvider, bucket: string, path: string, bytes: Uint8Array): Promise<void>;
   /** Download as the signed-in user; null when the storage rule refuses or the object is missing. */
   downloadFile(auth: LocalAuthProvider, bucket: string, path: string): Promise<StoredObject | null>;
+  /** Calls a service-only portal function as service_role, like a server job with the secret key (e.g. the task job). */
+  serviceRpc<N extends PortalServiceRpcName>(name: N, args: PortalRpcArgs<N>): Promise<unknown>;
 }
 
 interface Holder {
@@ -109,6 +111,7 @@ async function start(): Promise<LocalStack> {
     publicRpc: (name, args) => withClaims(db, { role: 'anon' }, (tx) => callPublicSiteRpc(tx, name, args)),
     uploadFile: async (auth, bucket, path, bytes) => files.upload(await claimsOf(auth), bucket, path, bytes),
     downloadFile: async (auth, bucket, path) => files.download(await claimsOf(auth), bucket, path),
+    serviceRpc: (name, args) => withClaims(db, { role: 'service_role' }, (tx) => callRpc(tx, name, args)),
   };
 }
 

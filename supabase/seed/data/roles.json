@@ -22,7 +22,8 @@
         "mkt.lot.read", "mkt.commodity.manage",
         "core.setting.read", "core.setting.update", "config.designation.manage",
         "fieldapp.use", "fieldapp.sync.monitor",
-        "field.visit.read", "field.report.read", "field.evidence.read"
+        "field.visit.read", "field.report.read", "field.evidence.read",
+        "work.task.mine", "work.task.read"
       ]
     },
     {
@@ -38,7 +39,8 @@
         "mkt.lot.read", "mkt.lot.create", "mkt.lot.update", "mkt.lot.check", "mkt.lot.publish", "mkt.enquiry.read", "mkt.enquiry.create", "mkt.enquiry.update", "mkt.enquiry.match", "mkt.enquiry.reveal", "mkt.buyer.read", "mkt.buyer.manage",
         "core.setting.read", "core.setting.update",
         "fieldapp.use", "fieldapp.sync.monitor",
-        "field.visit.read", "field.visit.create", "field.report.read", "field.report.verify", "field.evidence.read"
+        "field.visit.read", "field.visit.create", "field.report.read", "field.report.verify", "field.evidence.read",
+        "work.task.mine", "work.task.read", "work.task.create", "work.template.manage", "work.reminder_rule.manage", "work.escalation.top"
       ]
     },
     {
@@ -57,7 +59,8 @@
         "mkt.lot.read",
         "core.setting.read", "core.setting.update",
         "fieldapp.use", "fieldapp.sync.monitor",
-        "field.visit.read", "field.report.read", "field.evidence.read"
+        "field.visit.read", "field.report.read", "field.evidence.read",
+        "work.task.mine", "work.task.read", "work.task.create", "work.task.update", "work.task.assign", "work.template.manage", "work.reminder_rule.manage"
       ]
     },
     {
@@ -72,7 +75,8 @@
         "proj.programme.read", "proj.target.read", "proj.target.set", "proj.target.verify",
         "mkt.lot.read", "mkt.lot.create", "mkt.lot.update", "mkt.enquiry.read", "mkt.enquiry.create", "mkt.enquiry.update", "mkt.enquiry.match", "mkt.enquiry.reveal", "mkt.buyer.read", "mkt.buyer.manage",
         "fieldapp.use", "fieldapp.sync.monitor",
-        "field.visit.read", "field.visit.create", "field.report.read", "field.report.verify", "field.evidence.read"
+        "field.visit.read", "field.visit.create", "field.report.read", "field.report.verify", "field.evidence.read",
+        "work.task.mine", "work.task.read", "work.task.create", "work.task.update", "work.task.assign", "work.escalation.receive"
       ]
     },
     {
@@ -86,7 +90,8 @@
         "proj.project.read", "proj.project.create", "proj.project.update", "proj.unit.read", "proj.unit.create", "proj.unit.update", "proj.event.create", "proj.event.review",
         "proj.programme.read", "proj.target.read", "proj.target.set", "proj.target.verify",
         "mkt.lot.read", "mkt.enquiry.read", "mkt.enquiry.match", "mkt.buyer.read",
-        "field.visit.read", "field.report.read", "field.report.verify", "field.evidence.read"
+        "field.visit.read", "field.report.read", "field.report.verify", "field.evidence.read",
+        "work.task.mine", "work.task.read", "work.task.create"
       ]
     },
     {
@@ -101,7 +106,8 @@
         "proj.programme.read", "proj.target.read",
         "mkt.lot.read", "mkt.lot.check",
         "fieldapp.use", "fieldapp.sync.monitor",
-        "field.visit.read", "field.visit.create", "field.report.read", "field.report.verify", "field.evidence.read"
+        "field.visit.read", "field.visit.create", "field.report.read", "field.report.verify", "field.evidence.read",
+        "work.task.mine", "work.task.read", "work.task.create", "work.task.update", "work.task.assign", "work.escalation.receive"
       ]
     },
     {
@@ -116,7 +122,8 @@
         "proj.programme.read", "proj.target.read",
         "mkt.lot.read",
         "fieldapp.use",
-        "field.visit.read", "field.visit.create", "field.report.read", "field.report.verify", "field.evidence.read"
+        "field.visit.read", "field.visit.create", "field.report.read", "field.report.verify", "field.evidence.read",
+        "work.task.mine", "work.task.read", "work.task.create", "work.task.update", "work.task.assign"
       ]
     },
     {
@@ -137,7 +144,8 @@
         "proj.programme.read", "proj.target.read",
         "mkt.lot.read",
         "fieldapp.use",
-        "field.visit.read", "field.visit.create", "field.report.read", "field.report.create", "field.evidence.read", "field.evidence.create"
+        "field.visit.read", "field.visit.create", "field.report.read", "field.report.create", "field.evidence.read", "field.evidence.create",
+        "work.task.mine", "work.task.read", "work.task.create", "work.task.update", "work.task.assign"
       ]
     },
     {
@@ -150,7 +158,8 @@
         "proj.project.read", "proj.unit.read", "proj.unit.create", "proj.unit.update", "proj.event.create",
         "proj.programme.read", "proj.target.read",
         "fieldapp.use",
-        "field.visit.create", "field.report.create", "field.evidence.create"
+        "field.visit.create", "field.report.create", "field.evidence.create",
+        "work.task.mine"
       ]
     },
     {

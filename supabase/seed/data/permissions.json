@@ -86,6 +86,15 @@
     { "code": "field.report.verify", "module_key": "field", "action": "verify", "description": "Accept a sent field report or return it with a reason, within your scope. Never your own report (separation of duties)." },
     { "code": "field.evidence.read", "module_key": "field", "action": "read", "description": "Open evidence files (photos, PDFs) of visits and reports within your scope through short-lived links." },
     { "code": "field.evidence.create", "module_key": "field", "action": "create", "description": "Add evidence files to your own visits and reports within your scope." },
-    { "code": "config.form.manage", "module_key": "field", "action": "admin", "description": "Add forms and form versions to the form registry and publish or retire versions (configuration; Super Admin until the form builder, Wave 4)." }
+    { "code": "config.form.manage", "module_key": "field", "action": "admin", "description": "Add forms and form versions to the form registry and publish or retire versions (configuration; Super Admin until the form builder, Wave 4)." },
+    { "code": "work.task.mine", "module_key": "work", "action": "read", "description": "Use My tasks: see the tasks you own (yourself or as one of an owner group), watch or that were escalated to you, change the status, note and checklist of your own, and acknowledge escalations to you (DATABASE_DESIGN §8.1)." },
+    { "code": "work.task.read", "module_key": "work", "action": "read", "description": "See the tasks of the district within your scope (team and district board), with their reminders and escalations." },
+    { "code": "work.task.create", "module_key": "work", "action": "create", "description": "Create a manual task for yourself or for a person of the district, within your scope." },
+    { "code": "work.task.update", "module_key": "work", "action": "update", "description": "Change a task's title, due date, priority and place, cancel it with a note, add and remove watchers, Remind owner and Escalate now, within your scope." },
+    { "code": "work.task.assign", "module_key": "work", "action": "update", "description": "Give a task to another person (one owner per task), within your scope." },
+    { "code": "work.template.manage", "module_key": "work", "action": "admin", "description": "Create, change and switch on or off the district's task templates (the reporting calendar). Delegable (task_templates.manage): needs a delegation allow; the Super Admin always may." },
+    { "code": "work.reminder_rule.manage", "module_key": "work", "action": "admin", "description": "Set the district's override of the reminder rules: only the fields the delegation reminder_rules.override allows (limits.fields, limits.channels)." },
+    { "code": "work.escalation.receive", "module_key": "work", "action": "read", "description": "Receive escalations of overdue or blocked tasks within your scope: the nearest supervisor on the default ladder (CORE_FOUNDATION §14.7.1)." },
+    { "code": "work.escalation.top", "module_key": "work", "action": "read", "description": "Receive the district's top-level escalations (the last step of the default ladder)." }
   ]
 }

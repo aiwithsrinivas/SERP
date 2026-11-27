@@ -32,7 +32,7 @@ Domain schemas keep ownership clear and make RLS review manageable.
 | `support` | Support desk (§14.7) | yes |
 | `credit` | fund sources, MCPs, loans/linkages, recovery | yes |
 | `field` | visits, field reports, evidence, device sync | **no** in slice 1 (staff: `portal.field_*`, §8.2; phone sync: `portal.fieldapp_*`, §8.3) |
-| `work` | tasks from every source (field, projects, circulars, visits), task templates and reporting calendar, reminder rules, reminders, escalations | yes |
+| `work` | tasks from every source (field, projects, circulars, visits), task templates and reporting calendar, reminder rules, reminders, escalations, task history | **no** (staff: `portal.work_*` functions; jobs: `work.run_due`, §8.1.1) |
 | `config` | forms, workflows, dashboards, menus, indicators metadata | yes (admin) |
 | `data` | form submissions (metadata-driven payloads) | yes |
 | `wf` | workflow instances and events | yes |
@@ -984,6 +984,56 @@ decides the type from the file's signature and removes image metadata (EXIF / XM
 **Settings (§7.1):** `field.evidence.max_bytes` (4194304) and `field.report.review_due_days` (7, the overdue mark of the review
 queue). **Configuration:** link role `field_subject` on every institution type (who may be a subject is data).
 
+### 8.1.1 Tasks slice 1 (as migrated, 30-Nov-2026)
+
+Migrations `supabase/migrations/20261130100000_work_tasks.sql` (schema, tables, guards, RLS, configuration),
+`20261130100100_work_jobs.sql` (the jobs as idempotent SQL functions) and `20261130100200_portal_work_rpc.sql` (21
+security-invoker `portal.work_*` functions). Schema `work` is **not exposed** through the API (staff use `portal.work_*`; the
+jobs are security-definer `work.*` functions). Module `work`, nine permission codes (ROLE_PERMISSION_MATRIX §3 "Tasks"). pgTAP:
+`supabase/tests/database/250_work_tasks.test.sql` (structure, configuration, RLS matrix role × district × action, guards) and
+`251_work_jobs.test.sql` (generator, reminders, ladder, milestone tasks, the report contract, with a fixed `p_now`).
+
+Every district table has the standard columns (§2), `district_id` + `geo_path`, RLS through `authz.*` with no delete policy or
+grant, geo_path + housekeeping + audit triggers and `COMMENT ON` for every table and column. Children of a task (watchers,
+reminders, escalations, events) take district and place from the task (`work.tg_inherit`). The guards are **security invoker**
+and tell a signed-in user (`current_user = authenticated`) from the platform's own functions (jobs, triggers,
+`work.complete_from_report`), which run as the function owner.
+
+| Table | As migrated |
+|---|---|
+| `work.reminder_rules` | One platform default (`district_id` null, every field set, Super Admin only) + at most one override per district whose **null fields inherit** (nothing is copied). Fields: `before_days int[]`, `overdue_daily`, `holiday_shift` (Sunday → Saturday; no overdue reminder on Sundays), `ladder` (jsonb, `work.valid_ladder`), `blocked_days`, `ack_hold_days`, `channels` (`inapp` · `email` · `sms` · `whatsapp`), `digest_time`, `quiet_start` / `quiet_end`, `note`. District writes need `work.reminder_rule.manage` + delegated `reminder_rules.override`; the guard allows only the fields in the delegation's `limits.fields` and the channels in `limits.channels` (`work.override_limits`). Seeded default: reminders 2, 1, 0 days before, daily while overdue, Sunday shift, ladder 1 / 3 / 7 days, blocked threshold 5, acknowledge hold 2, in-app (OPEN_DECISIONS #224). No geography: a district configuration table like `core.settings` |
+| `work.task_templates` | `district_id` (null = a platform **configuration example**, always disabled, `is_example`), place (`geo_unit_id`, required for a district template), `code` (unique per district, fixed), titles en / te, descriptions, `recurrence` (`{"freq":"monthly","day":N}` clamped to the month's end · `{"freq":"weekly","weekday":1-7}` · `{"freq":"once","on":date}`), `lead_days`, `owner_rule` (`{"kind":"each_holder"|"group","permission":code}`: a permission code over the template's geography, never a name or role name), `form_key`, `priority`, `reminder_before_days` (the task type's own offsets), `enabled` (new templates start off), `valid_from` / `valid_to`, `note_en`. Writes: `work.template.manage` + delegated `task_templates.manage`. Seeded: the two examples the documents name ("CRP monthly SHG visit", "IFC monthly report, due 5th"), disabled, no district (OPEN_DECISIONS #222) |
+| `work.tasks` | `source_type` (all eleven values of §8.1) + `source_id` (null only for manual tasks) + `period_key` (template tasks: `YYYY-MM`, `YYYY-Www`, `once`), `project_id`, titles, `description`, **one owner**: `owner_user_id` *or* `owner_permission` (a group = holders of the permission whose scope reaches the place; a district-level group task is on every holder's board), `due_on`, `letter_due`, `priority`, `status` (`open` · `in_progress` · `blocked` + `blocked_reason` / `blocked_since` · `done` · `cancelled`; done and cancelled are final), `status_note`, `checklist`, `form_key`, `waits_for_task_id` (waiting tasks neither remind nor escalate), `completed_at` / `completed_by` / `completed_by_ref` (`field.reports:<id>` or `proj.milestones:<id>`). Unique per template, period and owner, and per milestone. Users create **manual** tasks only (open, reported, due today or later, owner holds `work.task.mine` in the district); the owner changes status, note and checklist; `work.task.update` also title, due date, priority, place and cancel (with a note); `work.task.assign` the owner. A form task closes only from its report, a milestone task only when the milestone is reached |
+| `work.task_watchers` | Task, person (holds `work.task.mine` in the district), note; removing = `deleted_at`. Written with `work.task.update` |
+| `work.task_reminders` | Append-only log: `kind` (`before` · `due` · `overdue` · `manual`), `offset_days` (negative = days overdue; null for manual), `on_date`, `channel` (only `inapp` is written), `sent_by` (manual). Unique per task, offset, day and channel (the job is idempotent). Users insert only `manual` (Remind owner, `work.task.update`) |
+| `work.task_escalations` | Append-only levels: `level`, `on_date`, `reason` (`overdue` · `blocked` · `manual`), `target_user_ids`, `escalated_by`, `note`; the only later write is the acknowledgement (`acknowledged_by` / `_at` / `ack_note`, once, by a target). Unique per task, level and day; one level per task and day (job and Escalate now) |
+| `work.task_events` | **Added by this slice** (not in the §8.1 list): the task's append-only history (created, status with its note, assigned, due, edited, watcher, manual reminder, escalated, acknowledged), written only by trigger; the source of `task.*` events once `integ.event_outbox` exists (OPEN_DECISIONS #229) |
+
+**RLS.** Tasks: `work.task.read` over the place (supervisors by geography; PD and admins district-wide; State Admin all), or the
+caller's part in the task (`authz.work_task_party`: owner, group member, watcher, escalation target, with `work.task.mine` in the
+district). Insert `work.task.create` over the place; update `work.task.update` / `work.task.assign` over the place, or the owner.
+Children: visible when the task is (escalations also to their targets). Templates: examples to members; district templates to
+`work.task.read` / `work.template.manage` holders. Rules: the platform row to members; a district row to `work.task.mine` /
+`work.reminder_rule.manage` holders.
+
+**Jobs** (security definer; no scheduler is created): `work.run_due(p_now)` runs, for the IST day of `p_now`,
+`work.generate_from_templates` (enabled district templates whose Sunday-shifted due date falls within `lead_days`, catching up
+seven days back; one task per period and owner: each holder of the owner permission in the template's geography, on their own
+scope root, or one group task), `work.sync_milestone_tasks` (one task per open milestone with a planned date whose unit, leg or
+project has a current owner assignment; follows a change of owner or plan; closes reached ones), `work.send_reminders` and
+`work.escalate_due` (the ladder: the next level when the days overdue, or the days blocked beyond `blocked_days`, reach the
+level's `after_days`; held for `ack_hold_days` after an acknowledgement; targets from `work.ladder_targets`: `project_owner` =
+the project's current owner assignment, `nearest` = holders of a permission whose scope covers the place, narrowest first,
+`district` = district-wide holders; nobody twice, never the owner, logged with no target when nobody resolves). Callable by the
+service role (and the Super Admin); scheduled later through pg_cron or `POST /api/jobs/work` (OPEN_DECISIONS #225).
+`work.tg_milestone_reached` (AFTER UPDATE OF `actual_on` on `proj.milestones`) closes a milestone's task at once.
+`work.escalate_now(task, note)` is Escalate now. **Field link:** `work.complete_from_report(p_task_id, p_report_id, p_form_key)`
+is the contract for the field-reports slice (`modules/work/README.md` "Contract").
+
+Not built: circular, visit, due-diligence, fund-rule, document and assignment sources (allowed values only), checklist editing,
+comments and attachments, a district holiday calendar, email / SMS delivery and the digest, the state roll-up view (counts
+only), `integ.event_outbox` events, assignment-based ladder targets beyond the project owner.
+
 ---
 
 ## 9. Data exchange
@@ -1303,8 +1353,8 @@ Row changes are written by a generic trigger attached to every business table. A
 `mkt`: commodities · lots · lot_producers · buyers · enquiries · lot_matches (migrated, §14.6.1) · supply_estimates · stock_positions · leads · lead_events · export_readiness · price_observations
 `support`: tickets · messages
 `field`: visits · reports · report_links · evidence · sync_log
-`work`: task_templates · tasks · task_watchers · reminder_rules · task_reminders · task_escalations
-`config`: form_definitions · form_versions · workflow_definitions · dashboards · dashboard_widgets · menus · indicators · designations (migrated, §7.3) · setting_definitions (migrated, §7.1) · delegable_capabilities (migrated, §7.2) · categories · notification_templates
+`work`: task_templates · tasks · task_watchers · reminder_rules · task_reminders · task_escalations · task_events (migrated, §8.1.1)
+`config`: form_definitions · form_versions · workflow_definitions · dashboards · dashboard_widgets · menus · indicators · designations (migrated, §7.3) · setting_definitions (migrated, §7.1) · delegable_capabilities (migrated, §7.2) · categories · notification_templates · categories · notification_templates
 `data`: form_submissions
 `wf`: instances · events
 `exchange`: external_systems · templates · import_batches · import_rows (migrated, §9.1) · matches · reconciliations

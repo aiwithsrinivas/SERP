@@ -10,6 +10,7 @@ import { settingsRpc } from './settings';
 import { fieldappRpc } from './fieldapp';
 import { productsRpc } from './products';
 import { fieldRpc } from './field';
+import { workRpc } from './work';
 
 /**
  * The portal's data contract (ADR-22): the SQL functions in schema `portal` (migration
@@ -147,6 +148,8 @@ export const portalRpc = {
   ...productsRpc,
   // Field visits, reports and evidence (migration 20261130200100_portal_field_rpc.sql; DATABASE_DESIGN §8.2).
   ...fieldRpc,
+  // Tasks slice 1 (migration 20261130100200_portal_work_rpc.sql; DATABASE_DESIGN §8.1.1).
+  ...workRpc,
 } as const;
 
 export type PortalRpcName = keyof typeof portalRpc;
