@@ -250,14 +250,15 @@ end $$;
   out.push(`-- =============================================================================================
 -- 1. Aggregate figures (proj.aggregate_reports): ${figRows.length} rows. Ids are deterministic: the first hex digit is the
 --    precedence of a figure among documents of this batch that report the same indicator differently (0 = primary), so
---    the dashboard's last tie-breaker (id) shows the primary report and lists the others as alternatives.
+--    the dashboard's last tie-breaker (id) shows the primary report and lists the others as alternatives (version 4 and
+--    variant bits are set, so the ids are valid RFC 4122 UUIDs).
 -- =============================================================================================
 create temp table _drda_fig (srid text primary key, prec integer not null, indicator_code text not null, programme_code text,
   mandal_lgd text, value numeric, target_value numeric, achieved_value numeric, period_label text not null, note_en text not null,
   note_te text, quality_flag text, quality_note_en text) on commit drop;
 ${fill('_drda_fig', ['srid', 'prec', 'indicator_code', 'programme_code', 'mandal_lgd', 'value', 'target_value', 'achieved_value', 'period_label', 'note_en', 'note_te', 'quality_flag', 'quality_note_en'], figRows)}
 create temp table _drda_fig_r on commit drop as
-  select f.*, (f.prec::text || substr(md5(f.srid), 2))::uuid as row_id, p.id as programme_id, g.id as geo_unit_id, i.unit
+  select f.*, overlay(overlay(f.prec::text || substr(md5(f.srid), 2) placing '4' from 13 for 1) placing '8' from 17 for 1)::uuid as row_id, p.id as programme_id, g.id as geo_unit_id, i.unit
     from _drda_fig f
     join config.indicators i on i.code = f.indicator_code
     left join proj.programmes p on p.code = f.programme_code and p.deleted_at is null

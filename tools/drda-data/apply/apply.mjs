@@ -165,9 +165,10 @@ try {
             [district.id, s.title_en, s.title_te, s.body_en, s.body_te, batch.source_system, s.srid]);
           inserted++;
         } else if (existing.created_by === null && existing.updated_by === null && existing.status === 'draft') {
-          await client.query('update content.posts set title_en = $2, title_te = $3, body_en = $4, body_te = $5 where id = $1',
+          const u = await client.query(
+            'update content.posts set title_en = $2, title_te = $3, body_en = $4, body_te = $5 where id = $1 and (title_en, title_te, body_en, body_te) is distinct from ($2, $3, $4, $5)',
             [existing.id, s.title_en, s.title_te, s.body_en, s.body_te]);
-          updated++;
+          updated += u.rowCount ?? 0;
         } else {
           kept++;
         }

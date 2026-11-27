@@ -43,7 +43,8 @@ end $$;
 -- =============================================================================================
 -- 1. Aggregate figures (proj.aggregate_reports): 899 rows. Ids are deterministic: the first hex digit is the
 --    precedence of a figure among documents of this batch that report the same indicator differently (0 = primary), so
---    the dashboard's last tie-breaker (id) shows the primary report and lists the others as alternatives.
+--    the dashboard's last tie-breaker (id) shows the primary report and lists the others as alternatives (version 4 and
+--    variant bits are set, so the ids are valid RFC 4122 UUIDs).
 -- =============================================================================================
 create temp table _drda_fig (srid text primary key, prec integer not null, indicator_code text not null, programme_code text,
   mandal_lgd text, value numeric, target_value numeric, achieved_value numeric, period_label text not null, note_en text not null,
@@ -953,7 +954,7 @@ insert into _drda_fig (srid, prec, indicator_code, programme_code, mandal_lgd, v
   ('drda-vzm-2026-11-26:fig:farm_sheet:district:farm.paddy_hamali:-', 0, 'farm.paddy_hamali', null, null, 0.0775, null, null, 'Kharif 2025-26 (report of 26-11-2026)', 'DRDA-Velugu Vizianagaram, Farm details workbook (FPOs, IFCs, CHCs, CAS, PAVKs, bamboo, moringa, shade nets, egg carts, mother poultry, paddy procurement), submission of 26-11-2026 (sheet PPC). Converted from ₹7.75 lakh in the report (₹ lakh ÷ 100 = ₹ crore).', 'డీఆర్‌డీఏ-వెలుగు విజయనగరం, వ్యవసాయ వివరాల వర్క్‌బుక్, 26-11-2026 సమర్పణ', null, null);
 
 create temp table _drda_fig_r on commit drop as
-  select f.*, (f.prec::text || substr(md5(f.srid), 2))::uuid as row_id, p.id as programme_id, g.id as geo_unit_id, i.unit
+  select f.*, overlay(overlay(f.prec::text || substr(md5(f.srid), 2) placing '4' from 13 for 1) placing '8' from 17 for 1)::uuid as row_id, p.id as programme_id, g.id as geo_unit_id, i.unit
     from _drda_fig f
     join config.indicators i on i.code = f.indicator_code
     left join proj.programmes p on p.code = f.programme_code and p.deleted_at is null

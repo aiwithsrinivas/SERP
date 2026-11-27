@@ -110,6 +110,12 @@ describe('generated files', () => {
 });
 
 describe('load.sql', () => {
+  it('gives figures valid RFC 4122 ids (the portal parses them as UUIDs), primary documents first', async () => {
+    const ids = (await db.query<{ id: string; flag: string | null }>(`select id::text as id, quality_flag as flag from proj.aggregate_reports t where ${mine()}`)).rows;
+    for (const r of ids) expect(r.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(ids.filter((r) => r.flag === null).every((r) => r.id.startsWith('0'))).toBe(true);
+  });
+
   it('loads every figure of figures.json with its values, trust reported and the DRDA source', async () => {
     const rows = (await db.query<{ srid: string; value: string | null; target_value: string | null; achieved_value: string | null; trust_level: string;
       geo_lgd: string | null; level: string | null; source_note_en: string }>(

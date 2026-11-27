@@ -724,6 +724,32 @@ Unique on (`capability`, `grantee_role_id`, `district_id`).
 | ROLE_PERMISSION_MATRIX (dashboards) | `dashboard.role_default.manage` for PD and District Admin, own district |
 | MOBILE_ARCHITECTURE §6.4 | `settings.write:field.sync.stale_hours` for PD and District Admin, own district. The platform row stays with the Super Admin |
 
+
+### 7.3 Designations (`config.designations`, as migrated 29-Nov-2026)
+
+Migration `supabase/migrations/20261129400200_config_designations.sql`. Staff designations of the DRDA-Velugu offices are
+**configuration** (CLAUDE.md principle 4), not access: permissions come only from `iam.user_assignments` (principle 3). A
+designation carries the role template **suggested** as the default when a holder is invited; the suggestion is a
+proposal until the owner confirms it (OPEN_DECISIONS #209). Platform table (no district): RLS select
+`authz.is_member()`, insert / update `authz.has_full_control()` (Super Admin), no delete policy; housekeeping and audit
+triggers; `COMMENT ON` everything; schema `config` stays unexposed. Seeded insert-if-missing by the migration with the 31
+designations of the DRDA-Velugu Vizianagaram district staff organogram (26-11-2026; designations only, no names), Telugu as
+working translations. pgTAP: `supabase/tests/database/240_drda_config.test.sql`.
+
+| Column | Meaning |
+|---|---|
+| `code` (PK) | Stable designation code (e.g. `project_director`, `dpm_non_farm`, `voa`) |
+| `name_en`, `name_te`, `short_en` | Names as in the organogram (abbreviations expanded) and the short form used in DRDA documents (e.g. *DPM LH Farm*) |
+| `office` | `leadership` (Collector, PD, APD) · `velugu_hq` (Velugu district headquarters) · `drda_office` (DRDA establishment) · `field` |
+| `work_level` | `district` · `cluster` (a group of mandals) · `mandal` · `village` |
+| `description_en` | What the post covers where the organogram says it (e.g. a cluster of 5 to 9 villages / VOs) |
+| `suggested_role_key` | Key of a state role template (`iam.roles.key`, `district_id` null); null = no portal role suggested. No foreign key (roles are seed data loaded after the migrations); pgTAP checks every key against the seeded templates and that none carries a `platform.*` permission |
+| `suggestion_status` | `to_confirm` (seeded) · `confirmed` (by the platform owner) |
+| `source_note_en`, `sort_order`, housekeeping columns | Source document and date; organogram order |
+
+Not built: reporting lines between designations, district-specific designations and a designation field on staff
+profiles / invitations (next step with the invitation screen).
+
 ---
 
 ## 8. Field operations
@@ -956,7 +982,7 @@ Row changes are written by a generic trigger attached to every business table. A
 `support`: tickets · messages
 `field`: visits · reports · report_links · evidence · sync_log
 `work`: task_templates · tasks · task_watchers · reminder_rules · task_reminders · task_escalations
-`config`: form_definitions · form_versions · workflow_definitions · dashboards · dashboard_widgets · menus · indicators · categories · notification_templates
+`config`: form_definitions · form_versions · workflow_definitions · dashboards · dashboard_widgets · menus · indicators · designations (migrated, §7.3) · categories · notification_templates
 `data`: form_submissions
 `wf`: instances · events
 `exchange`: external_systems · templates · import_batches · import_rows (migrated, §9.1) · matches · reconciliations
@@ -1185,6 +1211,28 @@ units and no percentage.
 authz.delegated('programme.catalogue.manage', null)` (true for the Super Admin, as before; true for a State Admin only
 once delegated). Read stays `authz.is_member()`.
 
+### 14.1.4 DRDA data submissions: units, precision and batch loads (as migrated 29-Nov-2026)
+
+Migration `supabase/migrations/20261129400000_proj_figure_units_precision.sql` (widening only, no data change):
+
+- **Units** of `config.indicators.unit`, `proj.aggregate_reports.unit` and `proj.targets.unit`: `count` · `percent` ·
+  `inr_crore` · **`acres`** (land extent) · **`tonnes`** (metric tonnes) (OPEN_DECISIONS #207). The portal shows acres and
+  tonnes as plain numbers; the indicator name carries the unit.
+- **Precision:** `proj.aggregate_reports.value / target_value / achieved_value` and `proj.targets.target_value` are
+  `numeric(20,4)` (were `numeric(18,2)`; the same 16 integer digits). DRDA reports state amounts in ₹ lakh; ₹ lakh with
+  two decimals is ₹ crore with four, so a converted amount is stored exactly.
+
+**Batch loads of DRDA submissions** (no new table): reviewed JSON transcriptions of a DRDA's documents live in
+`supabase/data/drda/<district>/<date>/` (figures, targets, registers, commodities, website drafts, the reviewed mandal-name
+table); `tools/drda-data` generates `load.sql` and `remove.sql` from them and tests both on PGlite. Every loaded row has
+`source_system = 'drda_submission'`, `source_record_id = '<batch id>:<kind>:…'` and `trust_level = reported`; it is written
+as a system load with every trigger and guard on. A re-run updates only rows no user has created or changed since
+(`created_by` / `updated_by` null) and reports the rest; `remove.sql` hard-deletes the batch's rows only (an approved
+purge; the audit log keeps them) and refuses while other rows reference them or users have changed them. `proj.programme_districts`
+rows enabled by a batch carry the batch in `note_en` (the table has no source columns). Disagreeing documents of one
+batch are separate rows flagged `sources_disagree`; deterministic row ids put the primary document first in the
+dashboard ranking (its last tie-breaker is the id). The first batch: docs/data/DRDA_VIZIANAGARAM_2026-11-26.md.
+
 ### 14.2 Circulars (`docs`)
 
 | Table | Purpose |
@@ -1273,7 +1321,7 @@ Same migrations, rules, trust guard and portal pattern as §14.4.1. Built: `clus
 
 | Table | Key columns (besides the standard columns of §2, `verified_by` and `verified_at`) | Notes |
 |---|---|---|
-| `ifc.clusters` | `cluster_code` (required, unique per district among live rows), `name_en` (required), `name_te`, `phase` (`I` · `II`), `geo_unit_id` (**required**: primary LGD mandal), `linked_fpo_institution_id` (→ `inst.institutions`, §4.5.1), `target_households`, `covered_households` (a **count**), `covered_as_of` and `covered_source` (both required with the count; the date not in the future), `notes` | Insert `ifc.cluster.create`; update `ifc.cluster.update`; verify `ifc.cluster.verify` |
+| `ifc.clusters` | `cluster_code` (required, unique per district among live rows), `name_en` (required), `name_te`, `phase` (`I` · `II` · `III`; III since `20261129400100_ifc_phase_iii.sql`, OPEN_DECISIONS #208), `geo_unit_id` (**required**: primary LGD mandal), `linked_fpo_institution_id` (→ `inst.institutions`, §4.5.1), `target_households`, `covered_households` (a **count**), `covered_as_of` and `covered_source` (both required with the count; the date not in the future), `notes` | Insert `ifc.cluster.create`; update `ifc.cluster.update`; verify `ifc.cluster.verify` |
 | `ifc.cluster_areas` | `cluster_id`, `area_unit_id` (a current LGD mandal or village of the district; unique per cluster among live rows) | The coverage list shown on the cluster page |
 | `ifc.plan_lines` | `cluster_id`, `activity_en` (required), `activity_te`, `category` (vocabulary key: `agri` · `livestock` · `fishery` · `production` · `marketing` · `service` · `trading` · `other`; OPEN_DECISIONS #71), `funding_source` (text as written in the plan until `proj.programmes` exists, OPEN_DECISIONS #74), `period_month` (first day of the month), `target_value` (≥ 0), `target_unit` (`households` · `number` · `acres` · `tonnes`) | Quarterly action plan: one row per activity × month × funding source, unique per cluster among live rows. A plan line with live achievements cannot be removed |
 | `ifc.achievements` | `plan_line_id`, `cluster_id` (copied from the plan line), `achieved_on` (not in the future), `value` (> 0, in the plan line's unit), `source_note` (**required**: where the figure comes from), `notes` | Counts towards its plan line; screens show achieved (all) and achieved (verified only) |
