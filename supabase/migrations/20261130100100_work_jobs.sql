@@ -153,7 +153,7 @@ begin
         from authz.user_scopes s
        where s.permission_code = v_target ->> 'permission' and s.district_id = v_task.district_id
          and (s.valid_from is null or s.valid_from <= p_today) and (s.valid_to is null or s.valid_to > p_today)
-         and (s.scope_path is null or s.scope_path = v_dpath)
+         and (s.scope_path is null or s.scope_path operator(extensions.=) v_dpath)
          and s.user_id <> all (v_exclude);
     end if;
     if v_ids is not null and cardinality(v_ids) > 0 then
@@ -212,7 +212,7 @@ begin
           from (
             select distinct on (s.user_id) s.user_id, coalesce(g.id, v_tpl.geo_unit_id) as geo_unit_id
               from authz.user_scopes s
-              left join geo.geo_units g on s.scope_path is not null and g.path = s.scope_path and g.district_id = v_tpl.district_id
+              left join geo.geo_units g on s.scope_path is not null and g.path operator(extensions.=) s.scope_path and g.district_id = v_tpl.district_id
                                        and g.deleted_at is null and s.scope_path operator(extensions.<@) v_tpl.geo_path
              where s.permission_code = v_tpl.owner_rule ->> 'permission' and s.district_id = v_tpl.district_id
                and (s.valid_from is null or s.valid_from <= p_today) and (s.valid_to is null or s.valid_to > p_today)
@@ -477,6 +477,9 @@ begin
   if v_task.status in ('done', 'cancelled') then
     raise exception using errcode = '22023', message = 'tasks: the task is closed';
   end if;
+  if exists (select 1 from work.task_escalations e where e.task_id = p_task_id and e.on_date = v_today) then
+    raise exception using errcode = '22023', message = 'tasks: the task was already escalated today';
+  end if;
   select coalesce(max(e.level), 0) + 1 into v_level from work.task_escalations e where e.task_id = p_task_id;
   v_targets := work.ladder_targets(p_task_id, v_level, v_today);
   if v_targets is null then
@@ -489,7 +492,7 @@ begin
 end;
 $$;
 
-comment on function work.escalate_now(uuid, text) is 'Escalate now (CORE_FOUNDATION §14.7.1 "Manual actions"): jumps the task one level up its ladder today, logged with the actor and note. Needs work.task.update over the task''s place; refused for a closed task, at the top of the ladder, or when a level was already reached today (unique per task, level and day).';
+comment on function work.escalate_now(uuid, text) is 'Escalate now (CORE_FOUNDATION §14.7.1 "Manual actions"): jumps the task one level up its ladder today, logged with the actor and note. Needs work.task.update over the task''s place; refused for a closed task, at the top of the ladder, or when the task was already escalated today (one level a day, like the job).';
 
 create function work.complete_from_report(p_task_id uuid, p_report_id uuid, p_form_key text default null)
 returns text

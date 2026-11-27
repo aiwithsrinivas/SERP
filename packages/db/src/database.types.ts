@@ -1494,6 +1494,90 @@ export type Database = {
         Args: { "p_district_code": string; "p_id": string; "p_reason": string };
         Returns: boolean;
       };
+      "work_acknowledge": {
+        Args: { "p_district_code": string; "p_escalation_id": string; "p_note": string };
+        Returns: string;
+      };
+      "work_add_watcher": {
+        Args: { "p_district_code": string; "p_task_id": string; "p_user_id": string; "p_note": string };
+        Returns: string;
+      };
+      "work_assign": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_owner_user_id": string };
+        Returns: string;
+      };
+      "work_escalate": {
+        Args: { "p_district_code": string; "p_task_id": string; "p_note": string };
+        Returns: string;
+      };
+      "work_inbox": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "work_overview": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "work_permission_options": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "work_remind": {
+        Args: { "p_district_code": string; "p_task_id": string; "p_note": string };
+        Returns: string;
+      };
+      "work_reminder_rules": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "work_remove_watcher": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: string;
+      };
+      "work_run_due": {
+        Args: { "p_now": unknown };
+        Returns: Json;
+      };
+      "work_save_reminder_rule": {
+        Args: { "p_district_code": string; "p_row_version": number; "p_before_days": string; "p_overdue_daily": string; "p_holiday_shift": string; "p_channels": string; "p_note": string };
+        Returns: string;
+      };
+      "work_save_task": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_title_en": string; "p_title_te": string; "p_description": string; "p_due_on": string; "p_priority": string; "p_geo_unit_id": string; "p_project_id": string; "p_owner_user_id": string };
+        Returns: string[];
+      };
+      "work_save_template": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_code": string; "p_title_en": string; "p_title_te": string; "p_description_en": string; "p_description_te": string; "p_freq": string; "p_day": number; "p_weekday": number; "p_on": string; "p_lead_days": number; "p_owner_kind": string; "p_owner_permission": string; "p_form_key": string; "p_priority": string; "p_reminder_before_days": string; "p_geo_unit_id": string; "p_valid_from": string; "p_valid_to": string; "p_note_en": string };
+        Returns: string[];
+      };
+      "work_set_status": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_status": string; "p_note": string; "p_blocked_reason": string };
+        Returns: string;
+      };
+      "work_set_template_enabled": {
+        Args: { "p_district_code": string; "p_id": string; "p_enabled": boolean };
+        Returns: string;
+      };
+      "work_task_history": {
+        Args: { "p_district_code": string; "p_task_id": string };
+        Returns: unknown[];
+      };
+      "work_tasks": {
+        Args: { "p_district_code": string; "p_scope": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "work_template_preview": {
+        Args: { "p_district_code": string; "p_id": string; "p_count": number };
+        Returns: unknown[];
+      };
+      "work_templates": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "work_watchers": {
+        Args: { "p_district_code": string; "p_task_id": string };
+        Returns: unknown[];
+      };
     };
     Enums: {
       [_ in never]: never;

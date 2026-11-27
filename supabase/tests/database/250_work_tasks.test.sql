@@ -118,8 +118,8 @@ select ok(tests.id('T1') is not null, 'APM A creates a task in a village of thei
 select is((tests.wk_row(tests.id('T1'))).source_type, 'manual', 'it is a manual task');
 select is((tests.wk_row(tests.id('T1'))).status, 'open', 'it starts open');
 select is((tests.wk_row(tests.id('T1'))).trust_level::text, 'reported', 'and reported');
-select throws_ok($$select tests.wk_save(tests.id('A'), 'Other mandal', tests.id('V2'), tests.uid('crp2_a'))$$, '42501', null,
-  'APM A cannot create a task in another mandal');
+select throws_ok($$select tests.wk_save(tests.id('A'), 'Other mandal', tests.id('V2'), tests.uid('crp2_a'))$$, '22023', null,
+  'APM A cannot create a task in another mandal (the guard sees only places in their scope)');
 select throws_ok($$select tests.wk_save(tests.id('A'), 'Past', tests.id('V1'), tests.uid('crp_a'), tests.wk_today() - 1)$$, '22023', null,
   'a new task is not due in the past');
 select throws_ok($$select tests.wk_save(tests.id('A'), 'Editor', tests.id('V1'), tests.uid('ce_a'))$$, '23514', null,
@@ -281,7 +281,7 @@ select is((select level from work.task_escalations where id = tests.id('E1')), 1
 select is((select reason from work.task_escalations where id = tests.id('E1')), 'manual', 'reason manual');
 select is((select target_user_ids from work.task_escalations where id = tests.id('E1')), array[tests.uid('apm_a')],
   'level 1 goes to the nearest supervisor of the place (the APM of the mandal), never the owner');
-select throws_ok($$select portal.work_escalate(tests.wk_dcode(tests.id('A')), tests.id('T1'), null)$$, '23505', null,
+select throws_ok($$select portal.work_escalate(tests.wk_dcode(tests.id('A')), tests.id('T1'), null)$$, '22023', null,
   'one level a day: a second Escalate now the same day is refused');
 select tests.authenticate_as('crp_a');
 select throws_ok($$select portal.work_acknowledge(tests.wk_dcode(tests.id('A')), tests.id('E1'), 'ok')$$, 'P0002', null,
@@ -305,6 +305,11 @@ select is((select count(*) from work.task_escalations), 0::bigint, 'PD B sees no
 select is((select count(*) from work.task_events where task_id = tests.id('T1')), 0::bigint, 'nor its history');
 
 -- ===== templates: manage + delegation ===========================================================
+select tests.clear_authentication();
+create or replace function tests.wk_touch_examples()
+returns bigint language sql volatile set search_path = ''
+as $$ with u as (update work.task_templates set title_en = 'x' where is_example returning 1) select count(*) from u $$;
+grant execute on function tests.wk_touch_examples() to authenticated;
 create or replace function tests.wk_tpl(p_district uuid, p_code text, p_kind text default 'each_holder', p_perm text default 'work.task.mine')
 returns uuid language sql volatile set search_path = ''
 as $$ select saved_id from portal.work_save_template(tests.wk_dcode(p_district), null, null, p_code, 'Monthly report', null, null, null,
@@ -322,7 +327,7 @@ select lives_ok($$select portal.work_set_template_enabled(tests.wk_dcode(tests.i
 select is((select count(*) from portal.work_template_preview(tests.wk_dcode(tests.id('A')), tests.id('TPL'), 3)), 3::bigint, 'preview: next three occurrences');
 select ok((select bool_and(extract(isodow from due_on) <> 7) from portal.work_template_preview(tests.wk_dcode(tests.id('A')), tests.id('TPL'), 12)),
   'with the Sunday shift no due date falls on a Sunday');
-select throws_ok($$update work.task_templates set title_en = 'x' where is_example$$, '42501', null, 'the PD cannot change a platform example');
+select is(tests.wk_touch_examples(), 0::bigint, 'the PD cannot change a platform example (RLS: no row)');
 select tests.authenticate_as('dpm_a');
 select throws_ok($$select tests.wk_tpl(tests.id('A'), 'field.dpm_template')$$, '42501', null, 'a DPM cannot manage templates');
 select is((select count(*) from portal.work_templates(tests.wk_dcode(tests.id('A')), null)), 3::bigint, 'but reads them: one district template and two examples');
@@ -340,6 +345,7 @@ select tests.authenticate_as('pd_b');
 select ok(tests.wk_tpl(tests.id('B'), 'field.b_report') is not null, 'the deny does not leak to district B');
 
 -- ===== reminder rules: platform default, district override within the delegation ==================
+select tests.clear_authentication();
 create or replace function tests.wk_rule(p_district uuid, p_before text, p_overdue text, p_shift text, p_channels text)
 returns uuid language sql volatile set search_path = ''
 as $$ select portal.work_save_reminder_rule(tests.wk_dcode(p_district), null, p_before, p_overdue, p_shift, p_channels, 'test') $$;
