@@ -36,6 +36,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   const { pathname } = request.nextUrl;
   if (pathname.startsWith('/session/end')) return response;
+  // Field app pages without data (the offline page and the manifest are cached by the service worker; ADR-09).
+  if (pathname === '/f/offline' || pathname === '/f/manifest.webmanifest') return response;
   if (!hasSessionCookie(request.cookies.getAll().map((c) => c.name))) return response;
 
   const secret = process.env.SERP_SESSION_SECRET;
@@ -45,10 +47,15 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const now = Date.now();
   const decision = idleDecision(claims, now);
   if (decision !== 'ok' || !claims) {
+    // Field app API: answer JSON so the phone keeps its outbox and asks the user to sign in (no redirect to HTML).
+    if (pathname.startsWith('/f/api/')) return NextResponse.json({ error: 'signed_out' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
     const target = new URL('/session/end', request.url);
     target.searchParams.set('reason', decision === 'idle' ? 'idle' : 'expired');
     return NextResponse.redirect(target);
   }
+  // Automatic field app retries and page warm-ups (header x-fa-background: 1) do not count as user activity, so a phone
+  // left open never keeps an idle session alive (SECURITY_DESIGN §3).
+  if (request.headers.get('x-fa-background') === '1') return response;
   response.cookies.set(ACTIVITY_COOKIE, await signActivity({ ...claims, last: now }, secret), {
     httpOnly: true,
     sameSite: 'lax',
@@ -59,5 +66,5 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|ico|webp|woff2?)$).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|sw\\.js$|.*\\.(?:svg|png|jpg|jpeg|ico|webp|woff2?)$).*)'],
 };

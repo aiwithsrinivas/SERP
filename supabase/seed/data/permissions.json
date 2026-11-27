@@ -76,6 +76,8 @@
     { "code": "mkt.commodity.manage", "module_key": "market", "action": "admin", "description": "Add and change commodities of the platform commodity register (state level)." },
     { "code": "core.setting.read", "module_key": "core", "action": "read", "description": "Open Settings: the platform defaults and this district's own values, with who may change each (DATABASE_DESIGN §7.1)." },
     { "code": "core.setting.update", "module_key": "core", "action": "update", "description": "Change a district's own value of a setting whose definition names this permission, where the Super Admin has delegated settings.write:<key> (DATABASE_DESIGN §7.1)." },
-    { "code": "config.designation.manage", "module_key": "identity", "action": "admin", "description": "Confirm or change the role template suggested for a designation; needs the delegated designation.confirm (DATABASE_DESIGN §7.3, OPEN_DECISIONS #209)." }
+    { "code": "config.designation.manage", "module_key": "identity", "action": "admin", "description": "Confirm or change the role template suggested for a designation; needs the delegated designation.confirm (DATABASE_DESIGN §7.3, OPEN_DECISIONS #209)." },
+    { "code": "fieldapp.use", "module_key": "fieldapp", "action": "create", "description": "Use the installable field app (/f/{district}): record updates offline and send them when there is signal (MOBILE_ARCHITECTURE §6). Field staff daily; supervisors may preview." },
+    { "code": "fieldapp.sync.monitor", "module_key": "fieldapp", "action": "read", "description": "Open the Sync monitor: phones, last sync, items needing attention and phones not synced within the district threshold, inside the holder's geography (MOBILE_ARCHITECTURE §6.3)." }
   ]
 }

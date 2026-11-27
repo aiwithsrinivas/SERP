@@ -65,6 +65,11 @@
       "key": "demo.data.present",
       "value": false,
       "description": "Whether the removable demo data pack (tools/demo-data, supabase/demo/load.sql) is loaded for a district: the portal shows a \"Demo data\" banner on every page of the district while true. Platform default false; the pack writes the district override true on load and deletes it on removal (OPEN_DECISIONS #180-#189). Boolean."
+    },
+    {
+      "key": "field.sync.stale_hours",
+      "value": 24,
+      "description": "Hours a field phone may go without syncing before it counts as not synced (MOBILE_ARCHITECTURE §6.4, DATABASE_DESIGN §7.1): the Sync monitor's not-synced count, filter and row status, and the field app's amber status and Not synced since card. Allowed 12, 24, 48, 72, 168 (database check settings_field_sync_stale_hours). Platform default 24; a district override wins. Written by the Super Admin until the threshold editor with field.sync.configure exists (OPEN_DECISIONS #266)."
     }
   ]
 }

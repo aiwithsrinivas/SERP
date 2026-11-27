@@ -21,7 +21,7 @@ describe('installed module manifests', () => {
     expect(declaredPermissions(manifests).filter((c) => !known.has(c))).toEqual([]);
   });
   it('use module keys registered in core.modules', () => {
-    expect(manifests.map((m) => m.key).sort()).toEqual(['chc', 'content', 'core', 'dashboard', 'exchange', 'geography', 'identity', 'ifc', 'institutions', 'market', 'programmes', 'projects', 'schemes']);
+    expect(manifests.map((m) => m.key).sort()).toEqual(['chc', 'content', 'core', 'dashboard', 'exchange', 'fieldapp', 'geography', 'identity', 'ifc', 'institutions', 'market', 'programmes', 'projects', 'schemes']);
   });
   it('have a te and en label for every nav item and group', () => {
     const all = buildNav(manifests, new Set(declaredPermissions(manifests)));
@@ -38,14 +38,24 @@ describe('installed module manifests', () => {
 
 describe('navigation per permission set (role templates as data)', () => {
   it('District Admin: dashboard, institutions, strategic targets, IFCs and CHCs (read), public website, aggregate figures, data exchange, geography, staff and Add user', () => {
-    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'identity.add_user', 'core.settings', 'core.delegation']);
+    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'fieldapp.open', 'fieldapp.sync', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'identity.add_user', 'core.settings', 'core.delegation']);
   });
   it('PD and DPM: no Add user item', () => {
-    expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'projects.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'core.settings']);
-    expect(ids(bundle('dpm'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'projects.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff']);
+    expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'fieldapp.open', 'fieldapp.sync', 'projects.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'core.settings']);
+    expect(ids(bundle('dpm'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'fieldapp.open', 'fieldapp.sync', 'projects.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff']);
   });
   it('CRP: dashboard, institutions, schemes, IFCs and CHCs, public website (own area) and geography; no data exchange', () => {
-    expect(ids(bundle('crp'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'content.website', 'geography.units']);
+    expect(ids(bundle('crp'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'fieldapp.open', 'content.website', 'geography.units']);
+  });
+  it('the field app entry needs fieldapp.use and the Sync monitor fieldapp.sync.monitor (ROLE_PERMISSION_MATRIX §3)', () => {
+    expect(permissionOf('fieldapp.open')).toBe('fieldapp.use');
+    expect(permissionOf('fieldapp.sync')).toBe('fieldapp.sync.monitor');
+    for (const key of ['crp', 'ifc_anchor', 'district_coordinator']) {
+      expect(ids(bundle(key)), key).toContain('fieldapp.open');
+      expect(ids(bundle(key)), key).not.toContain('fieldapp.sync');
+    }
+    for (const key of ['apm', 'dpm', 'project_director', 'district_admin', 'state_admin']) expect(ids(bundle(key)), key).toContain('fieldapp.sync');
+    for (const key of ['module_admin', 'partner_user', 'content_editor', 'viewer']) expect(ids(bundle(key)), key).not.toContain('fieldapp.open');
   });
   it('the Produce and buyers entry needs mkt.lot.read: the APM gets it, the CRP, partner and website editor do not', () => {
     expect(permissionOf('market.hub')).toBe('mkt.lot.read');

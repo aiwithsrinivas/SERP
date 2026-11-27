@@ -17,6 +17,7 @@
     "./market": "./src/market.ts",
     "./users": "./src/users.ts",
     "./settings": "./src/settings.ts",
+    "./fieldapp": "./src/fieldapp.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

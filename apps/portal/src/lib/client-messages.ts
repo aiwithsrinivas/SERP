@@ -25,6 +25,8 @@ export const SECTION_NAMESPACES = {
   settings: ['settings'],
   // Outside /d/[district]: the forced password change after Add user / Reset password ((auth)/password).
   password: ['users.change'],
+  // The installable field app (/f/[district], route group (field-app)): outbox, sync status, update form, sign-out guard.
+  fieldApp: ['fieldApp'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type Section = keyof typeof SECTION_NAMESPACES;

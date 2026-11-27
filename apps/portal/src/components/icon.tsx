@@ -1,6 +1,6 @@
 import type { IconName } from '@serp/module-sdk';
 
-type Name = IconName | 'chevron' | 'collapse' | 'expand' | 'close' | 'logout' | 'swap' | 'arrow' | 'external' | 'eye' | 'plus';
+type Name = IconName | 'chevron' | 'collapse' | 'expand' | 'close' | 'logout' | 'swap' | 'arrow' | 'external' | 'eye' | 'plus' | 'check' | 'alert' | 'wifiOff' | 'clock' | 'download';
 
 // Inline line icons (no icon font, no network). Decorative: always aria-hidden; labels come from text.
 const PATHS: Record<Name, string> = {
@@ -32,6 +32,13 @@ const PATHS: Record<Name, string> = {
   folder: 'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
   briefcase: 'M4 8h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zm5 0V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3M3 13h18',
   store: 'M4 10v10h16V10M3 10l2-6h14l2 6M3 10h18M9 20v-6h6v6',
+  phone: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm3 15h2',
+  sync: 'M20 11a8 8 0 0 0-14.3-4.9L4 8m0-5v5h5M4 13a8 8 0 0 0 14.3 4.9L20 16m0 5v-5h-5',
+  check: 'M5 12.5 10 17 19 7',
+  alert: 'M12 4 2.5 20h19zm0 6v4m0 3h.01',
+  wifiOff: 'M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4.2-2.5M12 20h.01M16.7 10.9A10 10 0 0 1 19 13M2 9.5a15 15 0 0 1 4.5-2.8M10.7 5.1A15 15 0 0 1 22 9.5',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-13v4l3 2',
+  download: 'M12 4v12m0 0-4-4m4 4 4-4M4 20h16',
 };
 
 export function Icon({ name, className = 'ic' }: { name: Name; className?: string }) {

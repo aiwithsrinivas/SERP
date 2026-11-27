@@ -23,6 +23,7 @@
     "@serp/module-core": "workspace:*",
     "@serp/module-dashboard": "workspace:*",
     "@serp/module-exchange": "workspace:^",
+    "@serp/module-fieldapp": "workspace:*",
     "@serp/module-geography": "workspace:*",
     "@serp/module-identity": "workspace:*",
     "@serp/module-ifc": "workspace:*",
@@ -51,6 +52,7 @@
     "@tailwindcss/postcss": "4.3.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "fake-indexeddb": "6.2.2",
     "otpauth": "9.6.0",
     "tailwindcss": "4.3.5"
   }

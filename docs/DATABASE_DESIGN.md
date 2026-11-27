@@ -31,7 +31,7 @@ Domain schemas keep ownership clear and make RLS review manageable.
 | `mkt` | Produce, supply, buyers and trade leads (§14.6) | **no** (staff: `portal.mkt_*` functions; public site: `public_site.buyer_lots` / `buyer_lot`, §14.6.1) |
 | `support` | Support desk (§14.7) | yes |
 | `credit` | fund sources, MCPs, loans/linkages, recovery | yes |
-| `field` | visits, field reports, evidence, device sync | yes |
+| `field` | visits, field reports, evidence, device sync | **no** in slice 1 (phone and staff: `portal.fieldapp_*`, §8.2) |
 | `work` | tasks from every source (field, projects, circulars, visits), task templates and reporting calendar, reminder rules, reminders, escalations | yes |
 | `config` | forms, workflows, dashboards, menus, indicators metadata | yes (admin) |
 | `data` | form submissions (metadata-driven payloads) | yes |
@@ -722,6 +722,7 @@ Simple values that change behaviour without code, such as alert thresholds, reco
   `settings_reset(district, key, row_version)` (soft-deletes the district row, #308), `settings_history(district, key)`
   (audit trail via `core.setting_history`, security definer). pgTAP `290_settings_registry`, `291_settings_write`.
 - **As seeded (demo data pack, 29-Nov-2026):** `demo.data.present` (boolean, platform default `false`). The removable demo data pack (`tools/demo-data`, `supabase/demo/load.sql`) writes the district row `true` and `supabase/demo/remove.sql` deletes it; while it is true the portal shows a "Demo data" banner on every page of the district (`portal.demo_status`, OPEN_DECISIONS #180–#189). Written only by the pack as the database owner, never from a screen.
+- **As seeded (field app slice 1, 30-Nov-2026):** `field.sync.stale_hours` (number of hours, platform default 24, allowed 12 · 24 · 48 · 72 · 168, database check `settings_field_sync_stale_hours`). Read by `field.sync_stale_hours` (§8.2); written by the Super Admin until `field.sync.configure` and the editor exist (OPEN_DECISIONS #266).
 
 ### 7.2 Delegation policies (`core.delegation_policies`)
 
@@ -817,7 +818,7 @@ profiles / invitations (next step with the invitation screen, #312).
 | `field.reports` | Report header: reporter role (CRP/IFC), period, subject geography, workflow instance, `form_submission_id`, optional `task_id` (the `work.tasks` row it completes) |
 | `field.report_links` | IFC consolidation: the IFC report references the CRP reports it summarises, so nothing is entered twice |
 | `field.evidence` | Files: storage path, type, hash (sha256), captured_at, GPS (opt), linked report or participation |
-| `field.sync_log` | Device sync history: device id, client_uuid, status, conflict resolution |
+| `field.sync_log` | Device sync history: device id, client_uuid, status, conflict resolution. **As migrated (field app slice 1): §8.2** |
 
 Field tasks (e.g. "CRP monthly SHG visit", the IFC monthly report) are not kept here. They are `work.tasks` rows like every other task (§8.1), so a CRP has one to-do list, with the same reminders and escalation as project and circular tasks.
 
@@ -837,6 +838,51 @@ One task model for the whole platform (module `work`, ARCHITECTURE #30). It repl
 - **Field link:** a task with a `form_key` closes when the matching `field.reports` row is submitted with its `task_id`. A report that is returned reopens nothing; the correction is tracked on the report (§7 `field_report` workflow).
 - **Events:** `task.overdue`, `task.reminded`, `task.escalated`, `task.escalation_acknowledged` go to `integ.event_outbox` and `notify`. `notify` delivers messages; it does not hold the rules.
 - **RLS:** owners and watchers see their tasks; supervisors see tasks in their geography (`geo_path`); PD and admins see the district. The state roll-up reads counts only, through an aggregate view with no names.
+
+### 8.2 Device sync log (`field.sync_log`, as migrated 30-Nov-2026)
+
+Migrations `supabase/migrations/20261130300000_field_sync_log.sql` (schema `field` created if missing, the table, helpers,
+RLS, the threshold check) and `20261130300100_portal_fieldapp_rpc.sql` (staff and phone surface). Module `fieldapp`
+(MOBILE_ARCHITECTURE §3, §6.2-§6.4; OPEN_DECISIONS #260-#273). Standard columns (§2), geo_path + guard + housekeeping +
+audit triggers, `COMMENT ON` everything. Schema `field` is **not exposed**: the phone and the portal reach it only through
+`portal.fieldapp_*`. pgTAP: `supabase/tests/database/270_field_sync_log.test.sql`.
+
+| Column | Meaning |
+|---|---|
+| `district_id`, `geo_unit_id`, `geo_path` | District of the sync and the user's working place there (the scope of their `fieldapp.use` assignment, deepest first; the district unit for district-wide users), set by the logging function; drives RLS |
+| `user_id` | The session user (stamped by `field.tg_sync_log_guard`; a row naming another user is re-stamped) |
+| `device_id` | Random id of one installation (made on the phone; no hardware id or device data) |
+| `app_version` | Field app version the phone reported |
+| `kind` | Outbox kind (`proj_event`; later `field_visit`, `field_report`, `task_done`) or `sync_run` (one summary row per sync) |
+| `client_uuid` | The item's id from the phone (the idempotency key of the target function); null only on `sync_run`. Not unique here: every attempt is logged |
+| `status` | `received` (not processed, the phone retries) · `applied` · `duplicate` (already had it: the existing row returned) · `conflict` (changed meanwhile) · `rejected` (no permission / not found / invalid) |
+| `server_message`, `result_ref` | The server's message for a refusal; the id of the row created or matched (e.g. `proj.events.id`) |
+| `queued_at_device`, `attempts` | When the phone saved it (phone clock, informational) and its earlier tries |
+| `details` | `sync_run` only: the phone's counts as numbers (`pushed`, `failed`, `pending`, `attention`) |
+| `received_at` | Server time (stamped) |
+
+**Append-only:** select and insert policies only; no update or delete grant; a signed-in update is refused by the guard.
+**RLS:** select `authz.is_self(user_id) or authz.can('fieldapp.sync.monitor', district_id, geo_path)` (APM: own mandal; PD,
+DPM, District Admin: the district; State Admin, Super Admin: any); insert `authz.is_self(user_id) and
+authz.can('fieldapp.use', district_id, geo_path)`.
+
+**Helpers (schema `field`):** `sync_district_id(code)` (invoker) · `sync_scope_unit(district)` (definer; the caller's own
+assignments only) · `sync_stale_hours(district)` (effective `field.sync.stale_hours`, 24 when unset or not allowed) ·
+`sync_people(district)` (definer; holders of `fieldapp.use` whose place the **caller** may monitor; `field_staff` = through an
+assignment without `fieldapp.sync.monitor`, #267).
+
+**Functions (schema `portal`, security invoker, `authenticated`):**
+
+| Function | What it does |
+|---|---|
+| `fieldapp_capabilities(code, functions)` | jsonb: user id, `can_use`, `can_monitor`, stale hours, and for each requested name whether a function of that name exists in schema `portal` (feature detection for the phone) |
+| `fieldapp_log_sync(code, device_id, app_version, entries)` | Writes 1-60 entries (items + one `sync_run`) for the session user; needs `fieldapp.use` |
+| `fieldapp_settings(code)` | jsonb: stale hours, source (`platform` / `district`), when the district value changed |
+| `fieldapp_sync_monitor(code)` | One row per phone (user + device) in the caller's geography: last sync, the phone's counts at its last sync, refusals / applied in 7 days, `stale`, the last five log rows; plus field users who never synced. Needs `fieldapp.sync.monitor` |
+| `fieldapp_device_log(code, device_id, limit)` | Recent rows of one phone the caller may read |
+
+**Setting:** `core.settings` `field.sync.stale_hours` (§7.1) with the database check `settings_field_sync_stale_hours`
+(12, 24, 48, 72, 168). Retention of the log: #268.
 
 ---
 

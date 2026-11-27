@@ -154,3 +154,18 @@ Simplified (owner decision, 25-Nov-2026): the 15 screens first listed are merged
 | **Sent** | Last synced + *Sync now* · drafts · outbox / waiting for signal · sent history with status (With APM / Accepted, *Photo waits for Wi-Fi*) · returned reports |
 | **Me** | Profile · language · display · photos on Wi-Fi only · **Sync** (last synced, waiting, photos waiting, *Sync now*, recent syncs) · call my APM · lock · open staff portal |
 | *(no tab)* | Login / PIN lock · offline banner (shown on every tab when there is no signal) |
+
+### 4.1 Field app slice 1 as built (30-Nov-2026)
+
+Module `fieldapp` (modules/fieldapp/README.md). Four of the five tabs exist; *Groups* and the report forms come with the field visits / reports slice.
+
+| Route | Screen | Permission | States |
+|---|---|---|---|
+| `/f/{district}` | **Today**: greeting, phone cards (not synced since …, needs attention, waiting for signal, sign in again), *My tasks* only when the tasks module is installed, quick actions | `fieldapp.use` | loading (cards appear after the phone store is read), empty (no cards), error (`error.tsx`), access denied (403) |
+| `/f/{district}/update` | **Update**: pick a project or entrepreneur (search, big buttons), what happened (progress / problem / next stage), note and day, *Save and send* (offline-capable) | `fieldapp.use` + `proj.event.create` | empty working set, not available for the role, saved / queued / needs-attention result |
+| `/f/{district}/sync` | **Sent**: last successful sync, *Sync now*, needs attention (message, *Try again*, *Remove from phone*), waiting, sent (30 days), last five syncs | `fieldapp.use` | empty, offline, signed out |
+| `/f/{district}/settings` | **Me**: language, install hint / button, phone id and app version, sign out with the unsent-items warning | `fieldapp.use` | |
+| `/f`, `/f/offline` | Start page of the installed app (first permitted district); offline fallback page (no data) | session / none | |
+| `/d/{district}/field` | *Open the field app* (sidebar, Field ops): redirects to `/f/{district}` | `fieldapp.use` | |
+| `/d/{district}/field-sync` | **Sync monitor** (Field ops): read-only threshold, stats, phones grouped *Needs a sync or attention* / *Synced*, status filter, search, cards / table, last five syncs per phone | `fieldapp.sync.monitor` | empty (no phones), loading, access denied |
+

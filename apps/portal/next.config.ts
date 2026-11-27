@@ -30,6 +30,7 @@ const config: NextConfig = {
     '@serp/module-core', '@serp/module-geography', '@serp/module-identity', '@serp/module-content',
     '@serp/module-institutions', '@serp/module-exchange', '@serp/module-dashboard', '@serp/module-programmes',
     '@serp/module-ifc', '@serp/module-chc', '@serp/module-projects', '@serp/module-schemes', '@serp/module-market',
+    '@serp/module-fieldapp',
     ...(isProductionBuild ? [] : ['@serp/local-stack']),
   ],
   // PGlite loads its WASM and data files at runtime; it must not be bundled.
@@ -41,7 +42,18 @@ const config: NextConfig = {
   // form overhead); the action checks the configured limit again before parsing (DATABASE_DESIGN §9.1).
   experimental: { authInterrupts: true, serverActions: { bodySizeLimit: '6mb' } },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // Field app service worker (ADR-09): never served stale, scope /f/ only, a strict CSP for the worker itself.
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+          { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'" },
+        ],
+      },
+    ];
   },
 };
 
