@@ -1506,7 +1506,7 @@
       },
       "open": "Open",
       "quality": {
-        "sources_disagree": "SERP sources disagree",
+        "sources_disagree": "Sources disagree",
         "needs_reconciliation": "Needs reconciliation"
       },
       "detail": {
