@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/empty-state';
 import { LoadingBlock } from '@/components/loading-block';
 import { Notice } from '@/components/notice';
 import { CorrectFigureForm, VerifyFigureForm, WithdrawFigureForm, type FormIndicator } from '@/components/dashboard/figure-forms';
+import '@/components/collection/collection.css';
 import '@/components/dashboard/dashboard.css';
 import { breakdownOf, indicatorName, pairLabels, trustTone, valueText } from '@/lib/dashboard-view';
 import { errorParam, safeFrom, toFormValue, updateHref } from '@/lib/figure-forms';
