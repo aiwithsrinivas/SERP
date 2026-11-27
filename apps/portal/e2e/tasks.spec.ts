@@ -23,6 +23,7 @@ const T = en.tasks;
 const W = en.website;
 const stamp = Date.now();
 const TASK = `E2E task ${stamp}`;
+const OPEN_TASK = `E2E open task ${stamp}`;
 const SHOTS_ENV = process.env.E2E_SHOTS_DIR;
 const SHOTS = SHOTS_ENV ? (isAbsolute(SHOTS_ENV) ? SHOTS_ENV : resolve(SHOTS_ENV)) : resolve(__dirname, '..', '..', '..', '.local', 'portal-shots', 'tasks');
 const dayIST = (n: number) => new Date(Date.now() + 5.5 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);
@@ -114,7 +115,9 @@ test('DPM creates a task for the APM, reminds and escalates it; the APM works it
   await expect(status(dpm.page, T.done.acknowledged)).toBeVisible();
 
   await go(a.page, taskPath.replace(dpm.d, a.d));
-  await expect(a.page.getByTestId('task-history')).toContainText('Acknowledged by Demo DPM');
+  // The APM may not read the DPM's profile (OPEN_DECISIONS #230): the history says "a colleague", never "the system".
+  await expect(a.page.getByTestId('task-history')).toContainText(fill(T.history.acknowledged, { who: T.owner.someone, at: '' }).trim());
+  await expect(a.page.getByTestId('task-history')).toContainText(fill(T.history.created, { who: T.owner.someone }));
   await a.page.getByTestId('task-done-open').click();
   await byLabel(a.page, T.actions.note).fill('Met the group on Thursday');
   await a.page.getByRole('button', { exact: true, name: T.actions.confirmDone }).click();
@@ -131,6 +134,16 @@ test('DPM creates a task for the APM, reminds and escalates it; the APM works it
 
 test('PD copies an example into a district template, switches it on and sets the district reminder days; a DPM cannot', async ({ browser, request }) => {
   const pd = await as(browser, 'pd1');
+  // The PD creates tasks (matrix R C): a district-wide one for themselves (kept open for the screenshots).
+  await go(pd.page, `${pd.d}/tasks/new`);
+  await bi(pd.page, T.fields.title, 'English').fill(OPEN_TASK);
+  await byLabel(pd.page, T.fields.due).fill(dayIST(10));
+  await byLabel(pd.page, T.fields.priority).selectOption('high');
+  await pd.page.getByRole('button', { exact: true, name: T.form.save }).click();
+  await expect(pd.page.getByRole('heading', { level: 1, name: OPEN_TASK })).toBeVisible();
+  await expect(pd.page.getByTestId('task-owner')).toHaveText(T.owner.you);
+  await expect(pd.page.getByTestId('task-edit')).toHaveCount(0); // the PD does not edit (no work.task.update)
+
   await go(pd.page, `${pd.d}/tasks/templates`);
   await expect(pd.page.getByRole('heading', { level: 1, name: T.templates.title })).toBeVisible();
   const examples = pd.page.getByTestId('template-card').and(pd.page.locator('[data-example="true"]'));
@@ -180,8 +193,8 @@ for (const [viewport, size] of [['desktop', { width: 1366, height: 900 }], ['pho
       test.setTimeout(1_200_000); // first visits compile each route in `next dev`
       mkdirSync(SHOTS, { recursive: true });
       const da = await as(browser, 'da1');
-      await go(da.page, `${da.d}/tasks/board?by=bucket`);
-      const task = (await da.page.getByTestId('team-board').getByRole('link', { name: TASK }).first().getAttribute('href'))!.replace(da.d, '');
+      await go(da.page, `${da.d}/tasks/board?by=owner&q=${encodeURIComponent(OPEN_TASK)}`);
+      const task = (await da.page.getByTestId('team-board').getByRole('link', { name: OPEN_TASK }).first().getAttribute('href'))!.replace(da.d, '');
       await go(da.page, `${da.d}/tasks/templates`);
       const template = (await da.page.getByTestId('template-card').and(da.page.locator('[data-example="false"]')).first()
         .getByRole('link').first().getAttribute('href'))!.replace(da.d, '');

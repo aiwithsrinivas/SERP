@@ -25,7 +25,7 @@ const dateTime = (locale: string, iso: string) =>
 
 /** One line of the history in words. */
 function historyText(t: T, locale: string, h: TaskHistoryRow): string {
-  const who = h.actor_name ?? t('history.platform');
+  const who = h.actor_name ?? (h.by_platform ? t('history.platform') : t('owner.someone'));
   switch (h.kind) {
     case 'created': return t('history.created', { who });
     case 'status': return t('history.status', { who, to: t(`vocab.status.${h.to_value ?? 'open'}`) });
@@ -39,7 +39,7 @@ function historyText(t: T, locale: string, h: TaskHistoryRow): string {
     case 'reminder_overdue': return t('history.reminderOverdue', { n: Math.abs(Number(h.to_value ?? 0)) });
     case 'escalation': return t('history.escalation', {
       level: h.level ?? 1, reason: t(`vocab.reason.${h.reason ?? 'overdue'}`),
-      to: h.target_names.length > 0 ? h.target_names.join(', ') : t('history.nobody'),
+      to: h.target_names.length > 0 ? h.target_names.map((n) => n ?? t('owner.someone')).join(', ') : t('history.nobody'),
     });
     default: return h.kind;
   }

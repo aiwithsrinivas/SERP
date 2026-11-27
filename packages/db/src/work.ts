@@ -113,7 +113,8 @@ export type TaskRow = z.infer<typeof taskRowSchema>;
 
 export const historyRowSchema = z.object({
   at: isoDateTime, kind: z.enum(HISTORY_KINDS), level: opt(int), from_value: text, to_value: text, from_name: text, to_name: text, note: text,
-  actor_name: text, target_names: z.array(z.string()).nullable().optional().transform((v) => v ?? []), escalation_id: opt(uuid),
+  actor_name: text, by_platform: bool, target_names: z.array(z.string().nullable()).nullable().optional().transform((v) => v ?? []),
+  escalation_id: opt(uuid),
   reason: opt(z.enum(ESCALATION_REASONS)), acknowledged_at: opt(isoDateTime), acknowledged_by_name: text, can_acknowledge: bool,
 });
 export type TaskHistoryRow = z.infer<typeof historyRowSchema>;

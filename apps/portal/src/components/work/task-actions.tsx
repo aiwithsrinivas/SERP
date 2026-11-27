@@ -52,7 +52,7 @@ export function StatusActions({ district, id, rowVersion, status, canDone, canCa
         {status !== 'blocked' ? (
           <details className="inline-form" open={Boolean(state.fields?.blockedReason)}>
             <summary className="btn btn-ghost btn-sm">{t('block')}</summary>
-            <form action={run} className="mt-2 grid gap-2">
+            <form action={run} className="mt-2 grid gap-2" noValidate>
               {hidden('blocked')}
               <label htmlFor={ids.block} className="text-sm font-medium">{t('blockedReason')}</label>
               <textarea id={ids.block} name="blockedReason" className="input" rows={2} maxLength={1000} required
@@ -65,7 +65,7 @@ export function StatusActions({ district, id, rowVersion, status, canDone, canCa
         {canDone ? (
           <details className="inline-form">
             <summary className="btn btn-ghost btn-sm" data-testid="task-done-open">{t('done')}</summary>
-            <form action={run} className="mt-2 grid gap-2">
+            <form action={run} className="mt-2 grid gap-2" noValidate>
               {hidden('done')}
               <label htmlFor={ids.done} className="text-sm font-medium">{t('note')}</label>
               <textarea id={ids.done} name="note" className="input" rows={2} maxLength={1000} />
@@ -76,7 +76,7 @@ export function StatusActions({ district, id, rowVersion, status, canDone, canCa
         {canCancel ? (
           <details className="inline-form" open={Boolean(state.fields?.note)}>
             <summary className="btn btn-ghost btn-sm">{t('cancel')}</summary>
-            <form action={run} className="mt-2 grid gap-2">
+            <form action={run} className="mt-2 grid gap-2" noValidate>
               {hidden('cancelled')}
               <label htmlFor={ids.cancel} className="text-sm font-medium">{t('cancelNote')}</label>
               <textarea id={ids.cancel} name="note" className="input" rows={2} maxLength={1000} required aria-invalid={state.fields?.note ? true : undefined} />
@@ -124,7 +124,7 @@ export function WatcherForm({ district, taskId, people }: { district: string; ta
   return (
     <details className="inline-form" open={Boolean(state.error)}>
       <summary className="btn btn-ghost btn-sm">{t('add')}</summary>
-      <form action={run} className="mt-2 grid gap-2">
+      <form action={run} className="mt-2 grid gap-2" noValidate>
         <input type="hidden" name="district" value={district} />
         <input type="hidden" name="taskId" value={taskId} />
         <label htmlFor={sel} className="text-sm font-medium">{t('person')}</label>
@@ -164,7 +164,7 @@ export function NudgeForm({ district, taskId, kind }: { district: string; taskId
   return (
     <details className="inline-form" open={Boolean(state.error)}>
       <summary className="btn btn-ghost btn-sm" data-testid={`task-${kind}-open`}>{kind === 'remind' ? t('remind') : t('escalate')}</summary>
-      <form action={run} className="mt-2 grid gap-2">
+      <form action={run} className="mt-2 grid gap-2" noValidate>
         <input type="hidden" name="district" value={district} />
         <input type="hidden" name="taskId" value={taskId} />
         <input type="hidden" name="kind" value={kind} />
@@ -186,7 +186,7 @@ export function AcknowledgeForm({ district, escalationId, back, title }: { distr
   return (
     <details className="inline-form" open={Boolean(state.error)}>
       <summary className="btn btn-primary btn-sm" aria-label={t('acknowledgeOf', { title })}>{t('acknowledge')}</summary>
-      <form action={run} className="mt-2 grid gap-2">
+      <form action={run} className="mt-2 grid gap-2" noValidate>
         <input type="hidden" name="district" value={district} />
         <input type="hidden" name="escalationId" value={escalationId} />
         <input type="hidden" name="back" value={back} />

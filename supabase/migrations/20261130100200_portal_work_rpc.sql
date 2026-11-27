@@ -157,7 +157,7 @@ comment on function portal.work_tasks(text, text, uuid) is 'Tasks of a district 
 
 create function portal.work_task_history(p_district_code text, p_task_id uuid)
 returns table (at timestamptz, kind text, level integer, from_value text, to_value text, from_name text, to_name text, note text,
-               actor_name text, target_names text[], escalation_id uuid, reason text, acknowledged_at timestamptz,
+               actor_name text, by_platform boolean, target_names text[], escalation_id uuid, reason text, acknowledged_at timestamptz,
                acknowledged_by_name text, can_acknowledge boolean)
 language sql
 stable
@@ -172,26 +172,26 @@ as $$
     select ev.at, ev.kind, null::integer, ev.from_value, ev.to_value,
            case when ev.from_value like 'user:%' then work.person_name(substr(ev.from_value, 6)::uuid) end,
            case when ev.to_value like 'user:%' then work.person_name(substr(ev.to_value, 6)::uuid) end,
-           ev.note, work.person_name(ev.actor_user_id), null::text[], null::uuid, null::text, null::timestamptz, null::text, false
+           ev.note, work.person_name(ev.actor_user_id), ev.actor_user_id is null, null::text[], null::uuid, null::text, null::timestamptz, null::text, false
       from work.task_events ev join k on k.id = ev.task_id
      where ev.kind not in ('escalated', 'acknowledged')
     union all
     select r.created_at, 'reminder_' || r.kind, null::integer, null, r.offset_days::text, null, null, r.note, work.person_name(r.sent_by),
-           null::text[], null::uuid, null, null::timestamptz, null, false
+           r.sent_by is null, null::text[], null::uuid, null, null::timestamptz, null, false
       from work.task_reminders r join k on k.id = r.task_id
      where r.kind <> 'manual'
     union all
-    select x.created_at, 'escalation', x.level, null, null, null, null, x.note, work.person_name(x.escalated_by),
-           (select array_agg(coalesce(work.person_name(u), '—') order by u) from unnest(x.target_user_ids) u), x.id, x.reason,
+    select x.created_at, 'escalation', x.level, null, null, null, null, x.note, work.person_name(x.escalated_by), x.escalated_by is null,
+           (select array_agg(work.person_name(u) order by u) from unnest(x.target_user_ids) u), x.id, x.reason,
            x.acknowledged_at, work.person_name(x.acknowledged_by), x.acknowledged_at is null and auth.uid() = any (x.target_user_ids)
       from work.task_escalations x join k on k.id = x.task_id
-  ) h(at, kind, level, from_value, to_value, from_name, to_name, note, actor_name, target_names, escalation_id, reason, acknowledged_at,
+  ) h(at, kind, level, from_value, to_value, from_name, to_name, note, actor_name, by_platform, target_names, escalation_id, reason, acknowledged_at,
       acknowledged_by_name, can_acknowledge)
    order by h.at desc, h.kind
    limit 500;
 $$;
 
-comment on function portal.work_task_history(text, uuid) is 'History of one task, newest first: its events (created, status with note, reassigned, due date, edits, watchers, manual reminders), the reminders the job sent (reminder_before | reminder_due | reminder_overdue with the offset) and the escalation levels with their targets, reason and acknowledgement (can_acknowledge for a target who has not yet). Names only when readable. Security invoker.';
+comment on function portal.work_task_history(text, uuid) is 'History of one task, newest first: its events (created, status with note, reassigned, due date, edits, watchers, manual reminders), the reminders the job sent (reminder_before | reminder_due | reminder_overdue with the offset) and the escalation levels with their targets, reason and acknowledgement (can_acknowledge for a target who has not yet). Names only when readable (null otherwise; by_platform = written by the jobs, not a person). Security invoker.';
 
 create function portal.work_watchers(p_district_code text, p_task_id uuid)
 returns table (id uuid, user_id uuid, name text, note text, created_at timestamptz)
