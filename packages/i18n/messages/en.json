@@ -3325,5 +3325,9 @@
       "introduced": "Buyer and producers introduced.",
       "stage": "Step saved."
     }
+  },
+  "demo": {
+    "bannerLabel": "Demo data",
+    "banner": "Demo data: these records are samples for demonstration and will be removed."
   }
 }

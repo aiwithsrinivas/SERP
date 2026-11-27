@@ -8,3 +8,4 @@ packages:
   - tools/rls-lint
   - tools/seed-gen
   - tools/compliance-scan
+  - tools/demo-data

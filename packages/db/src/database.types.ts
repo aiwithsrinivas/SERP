@@ -973,6 +973,10 @@ export type Database = {
         Args: { "p_district_code": string };
         Returns: unknown[];
       };
+      "demo_status": {
+        Args: { "p_district_code": string };
+        Returns: boolean;
+      };
       "district_geo": {
         Args: { "p_district_code": string; "p_parent_id"?: string };
         Returns: unknown[];
