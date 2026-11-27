@@ -328,7 +328,13 @@ select is((select (m -> 'counts' ->> 'shg')::int from jsonb_array_elements(porta
 select is((portal.inst_overview(tests.dcode(tests.id('A'))) -> 'district_level' -> 'counts' ->> 'zs')::int, 1, 'overview: the ZS is at district level');
 select is((portal.inst_overview(tests.dcode(tests.id('A'))) ->> 'threshold')::int, 70, 'overview: completeness threshold from core.settings');
 select ok((portal.inst_overview(tests.dcode(tests.id('A'))) #>> '{flags,no_code}')::int > 0, 'overview: records without an official code are flagged');
-select is((select event from portal.inst_history(tests.dcode(tests.id('A')), tests.id('SHG1')) order by at limit 1), 'created', 'history: created first');
+-- Events of one transaction share a timestamp (audit uses now()), so "first" is the function's own order (newest first).
+select is((select h.event from portal.inst_history(tests.dcode(tests.id('A')), tests.id('SHG1'))
+             with ordinality as h(at, entity, entity_id, event, fields, actor_name, n)
+            where h.entity = 'institution' order by h.n desc limit 1), 'created', 'history: created first (listed last, newest first)');
+select ok(not exists (select 1 from portal.inst_history(tests.dcode(tests.id('A')), tests.id('SHG1')) h
+                       where h.at < (select min(c.at) from portal.inst_history(tests.dcode(tests.id('A')), tests.id('SHG1')) c where c.event = 'created')),
+  'history: nothing happened before the creation');
 select ok(exists (select 1 from portal.inst_history(tests.dcode(tests.id('A')), tests.id('SHG1')) where event = 'verified' and actor_name = 'pd_a'),
   'history: who verified');
 select ok(exists (select 1 from portal.inst_history(tests.dcode(tests.id('A')), tests.id('SHG1')) where event = 'edited' and 'name_te' = any (fields)),
