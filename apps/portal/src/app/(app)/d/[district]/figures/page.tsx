@@ -92,23 +92,16 @@ async function Figures({ s, district, search }: { s: FiguresSession; district: s
           </>}
           actions={<><ColAction href={`${base}/${r.id}`} label={t('programmes.figures.openOf', { name })}>{t('programmes.figures.open')}</ColAction>{update}</>} />
       ),
-      row: (
-        <tr data-trust={r.trust_level}>
-          <th scope="row" className="font-medium">
-            <Link href={`${base}/${r.id}`} className="link">{name}</Link>
-            {r.scope === 'state' && f.scope === 'all' ? <span className="block text-xs font-normal text-muted">{t('programmes.figures.scopes.state')}</span> : null}
-          </th>
-          <td className="text-sm">{breakdown}</td>
-          <td className="num text-sm">{value}</td>
-          <td className="whitespace-nowrap text-sm tabular">{formatDay(locale, r.as_of)}</td>
-          <td className="text-sm">
-            {sourceLabel(r.source_system)}
-            {r.quality_flag ? <span className="block"><span className="flag">{t(`programmes.figures.quality.${r.quality_flag}`)}</span></span> : null}
-          </td>
-          <td><span className="trust" data-tone={trustTone(r.trust_level)}>{t(`dashboard.trust.${r.trust_level}`)}</span></td>
-          {canUpdate ? <td>{update}</td> : null}
-        </tr>
-      ),
+      // Table form as plain cells (no second rendered copy of every figure in the page payload).
+      cells: [
+        { text: name, href: `${base}/${r.id}`, ...(r.scope === 'state' && f.scope === 'all' ? { sub: t('programmes.figures.scopes.state') } : {}) },
+        breakdown,
+        { text: value, num: true },
+        formatDay(locale, r.as_of),
+        { text: sourceLabel(r.source_system), ...(r.quality_flag ? { sub: t(`programmes.figures.quality.${r.quality_flag}`) } : {}) },
+        { text: t(`dashboard.trust.${r.trust_level}`), tone: trustTone(r.trust_level) === 'warn' ? 'info' : trustTone(r.trust_level) === 'ref' ? 'ref' : 'ok' },
+        ...(canUpdate ? [r.scope === 'district' ? { text: t('dashboard.update.label'), href: updateHref(district, { indicator: r.indicator_code, programme: r.programme_code, sector: r.sector_code }, from) } : ''] : []),
+      ],
     };
   });
   const groups = [...categories, 'other'].map((cat) => {

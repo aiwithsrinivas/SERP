@@ -270,9 +270,9 @@
       "noFigures": "No figures for these programmes yet.",
       "targetOf": "{label} of {name}",
       "setTarget": "Set target",
-      "setTargetOf": "Set the district target of {name}",
+      "setTargetOf": "Set target: {name}",
       "changeTarget": "Change target",
-      "changeTargetOf": "Change the district target of {name}",
+      "changeTargetOf": "Change target: {name}",
       "distribution": "{group}: programmes by progress",
       "stateFacet": "Progress",
       "stats": {
@@ -290,7 +290,7 @@
     },
     "update": {
       "label": "Update",
-      "of": "Update {name}"
+      "of": "Update: {name}"
     }
   },
   "geography": {

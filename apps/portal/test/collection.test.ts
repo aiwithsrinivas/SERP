@@ -125,3 +125,26 @@ describe('collection CSS stays namespaced', () => {
     for (const f of files) expect(readFileSync(join(dir, f), 'utf8')).not.toMatch(/className="(kpi|meter|grid-cards)"/);
   });
 });
+
+describe('client messages: only what the browser needs (OPEN_DECISIONS #166)', () => {
+  it('picks namespaces and dotted sub-trees, merging overlaps and skipping unknown paths', async () => {
+    const { pickMessages, BASE_NAMESPACES, SECTION_NAMESPACES } = await import('@/lib/client-messages');
+    const all = { common: { a: 'A' }, website: { form: { english: 'English' }, other: 'x' }, chc: { shared: { s: 'S' }, big: 'B' } };
+    expect(pickMessages(all, ['common', 'website.form', 'chc.shared', 'nope.path'])).toEqual({
+      common: { a: 'A' }, website: { form: { english: 'English' } }, chc: { shared: { s: 'S' } },
+    });
+    expect(pickMessages(all, ['chc.shared', 'chc'])).toEqual({ chc: { shared: { s: 'S' }, big: 'B' } });
+    expect(BASE_NAMESPACES).toContain('collection');
+    expect(Object.keys(SECTION_NAMESPACES)).toEqual(expect.arrayContaining(['figures', 'schemes', 'institutions', 'market', 'website']));
+  });
+  it('every namespace sent to the browser exists in both catalogues', async () => {
+    const { BASE_NAMESPACES, SECTION_NAMESPACES } = await import('@/lib/client-messages');
+    const en = (await import('../../../packages/i18n/messages/en.json')).default as Record<string, unknown>;
+    const te = (await import('../../../packages/i18n/messages/te.json')).default as Record<string, unknown>;
+    const has = (m: Record<string, unknown>, p: string) => p.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), m) !== undefined;
+    for (const p of [...BASE_NAMESPACES, ...Object.values(SECTION_NAMESPACES).flat()]) {
+      expect(has(en, p), `en ${p}`).toBe(true);
+      expect(has(te, p), `te ${p}`).toBe(true);
+    }
+  });
+});

@@ -234,8 +234,8 @@ export function TargetsBoard({ c, w, tab, sort, full, targets }: {
     const setHref = !target && targets?.setHref ? targets.setHref(r.programme.code) : null;
     const pctText = formatPct(r.pct, c.locale);
     const targetBit = target ? (
-      <Link href={target.href} className="link text-xs" data-testid="target-link" aria-label={c.t('dashboard.board.targetOf', { name, label: targets!.heading })}>
-        {targets!.heading}: <span className="tabular">{target.text}</span>
+      <Link href={target.href} className="link text-xs" data-testid="target-link">
+        {targets!.heading}: <span className="tabular">{target.text}</span><span className="sr-only"> ({name})</span>
       </Link>
     ) : null;
     const update = <UpdateLink c={c} indicator={ind.code} programme={r.programme.code} value={r.figure} name={name} />;
@@ -260,24 +260,18 @@ export function TargetsBoard({ c, w, tab, sort, full, targets }: {
           footer={<>{r.figure ? <TrustBadge c={c} v={r.figure} /> : null}{targetBit}</>}
           actions={update || setTarget ? <>{update}{setTarget}</> : null} />
       ),
-      row: (
-        <tr data-programme={r.programme.code}>
-          <th scope="row" className="font-medium">
-            {name}
-            <span className="block text-xs font-normal text-muted">{stateLabel(st)}</span>
-          </th>
-          <td className="num">{r.figure ? fmt(c, r.target, ind.unit) : '—'}</td>
-          <td className="num">{r.figure ? fmt(c, r.achieved, ind.unit) : '—'}</td>
-          <td className="min-w-[120px]"><span className="tabular text-sm">{pctText}</span><Bar pct={r.pct} /></td>
-          <td>
-            {r.figure ? (
-              <span className="grid gap-1"><TrustBadge c={c} v={r.figure} /><SourceLink c={c} v={r.figure} name={name} /></span>
-            ) : <span className="text-xs text-muted">{c.t('dashboard.table.none')}</span>}
-          </td>
-          {targets ? <td className="num">{target ? <Link href={target.href} className="link tabular">{target.text}</Link> : <span className="text-xs text-muted">—</span>}</td> : null}
-          {c.canUpdate || targets?.setHref ? <td><span className="flex flex-wrap gap-1.5">{update}{setTarget}</span></td> : null}
-        </tr>
-      ),
+      // The table form (full board only) as plain cells: no second rendered copy of every card in the page payload.
+      ...(full ? {
+        cells: [
+          { text: name, sub: stateLabel(st), ...(r.figure?.report_id ? { href: figureHref(c, r.figure.report_id) } : {}) },
+          { text: r.figure ? fmt(c, r.target, ind.unit) : '—', num: true },
+          { text: r.figure ? fmt(c, r.achieved, ind.unit) : '—', num: true },
+          { text: pctText, num: true },
+          r.figure ? { text: c.t('dashboard.badge', { trust: c.t(`dashboard.trust.${r.figure.trust_level}`), source: sourceLabel(c, r.figure.source_system), date: badgeDate(c.locale, r.figure) }), tone: STATE_TONE[st] === 'ok' ? 'ok' : 'info' as const } : c.t('dashboard.table.none'),
+          ...(targets ? [target ? { text: target.text, href: target.href, num: true } : setHref ? { text: c.t('dashboard.board.setTarget'), href: setHref } : '—'] : []),
+          ...(c.canUpdate ? [c.canUpdate && r.figure?.source_system !== 'register' ? { text: c.t('dashboard.update.label'), href: updateHref(c.district, { indicator: ind.code, programme: r.programme.code }, c.from ?? null) } : ''] : []),
+        ],
+      } : {}),
     };
   }));
 
@@ -299,7 +293,7 @@ export function TargetsBoard({ c, w, tab, sort, full, targets }: {
     { label: c.t('dashboard.table.programme') }, { label: labels.target, className: 'num' }, { label: labels.achieved, className: 'num' },
     { label: c.t('dashboard.table.progress') }, { label: c.t('dashboard.table.source') },
     ...(targets ? [{ label: targets.heading, className: 'num' }] : []),
-    ...(c.canUpdate || targets?.setHref ? [{ label: c.t('dashboard.table.actions') }] : []),
+    ...(c.canUpdate ? [{ label: c.t('dashboard.table.actions') }] : []),
   ];
 
   return (
@@ -313,7 +307,7 @@ export function TargetsBoard({ c, w, tab, sort, full, targets }: {
             {summary.notActive > 0 ? ` · ${c.t('dashboard.board.notActive', { n: summary.notActive })}` : ''}
           </p>
           <Collection id={full ? 'targets-full' : 'targets-widget'} testId="targets" label={c.t('dashboard.widgets.targets_board.title')}
-            groups={groups} items={items} columns={columns} pageSize={full ? 12 : limit} open={full ? 'all' : (active ? [active] : 'first')}
+            groups={groups} items={items} {...(full ? { columns } : {})} pageSize={full ? 12 : limit} open={full ? 'all' : (active ? [active] : 'first')}
             initialSort={sort}
             sorts={(['lowest', 'largest', 'name'] as const).map((s) => ({
               id: s, label: c.t(`dashboard.board.sort.${s}`), key: s === 'lowest' ? 'pct' : s === 'largest' ? 'target' : 'name', dir: s === 'largest' ? 'desc' as const : 'asc' as const,

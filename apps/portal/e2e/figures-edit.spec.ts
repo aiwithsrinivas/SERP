@@ -60,6 +60,7 @@ test('District Admin updates a figure from a KPI tile: pre-filled form, new row 
 
   // First update: nothing shown yet, so the form starts empty but already pointed at the indicator; as-of is today.
   await tile.getByTestId('update-figure').click();
+  await da.page.waitForURL((url) => url.pathname.endsWith('/figures/new'), { timeout: 120_000 });
   await expect(da.page.getByRole('heading', { level: 1, name: P.figures.new.updateTitle })).toBeVisible();
   await expect(da.page.getByTestId('chosen-indicator')).toHaveText('Self Help Groups');
   const form = da.page.getByTestId('figure-form');
@@ -84,6 +85,7 @@ test('District Admin updates a figure from a KPI tile: pre-filled form, new row 
 
   // Second update from the tile: the form shows the current value and starts with it.
   await tile.getByTestId('update-figure').click();
+  await da.page.waitForURL((url) => url.pathname.endsWith('/figures/new'), { timeout: 120_000 });
   await expect(da.page.getByTestId('current-value')).toHaveText(num(1234));
   await expect(form.locator('[name="value"]')).toHaveValue('1234');
   await form.getByLabel(P.figures.new.value, { exact: true }).fill('1250');
@@ -111,6 +113,7 @@ test('District Admin updates a strategic-target card (pair: target + achieved), 
   await board().getByTestId('targets-search').fill(NAME);
   await expect(card()).toHaveCount(1);
   await card().getByTestId('update-figure').click();
+  await da.page.waitForURL((url) => url.pathname.endsWith('/figures/new'), { timeout: 120_000 });
   await expect(da.page.getByTestId('chosen-breakdown')).toContainText(NAME);
   const form = da.page.getByTestId('figure-form');
   await expect(form.getByLabel(P.figures.new.programme)).toHaveValue(/farm\./);
@@ -126,6 +129,7 @@ test('District Admin updates a strategic-target card (pair: target + achieved), 
   await expect(card()).toContainText('25%');
   // Update again from the card: both fields start with the values shown now.
   await card().getByTestId('update-figure').click();
+  await da.page.waitForURL((url) => url.pathname.endsWith('/figures/new'), { timeout: 120_000 });
   await expect(form.locator('[name="targetValue"]')).toHaveValue('20');
   await expect(form.locator('[name="achievedValue"]')).toHaveValue('5');
   await form.getByLabel('Achieved', { exact: true }).fill('8');

@@ -270,9 +270,9 @@
       "noFigures": "ఈ పథకాలకు ఇంకా గణాంకాలు లేవు.",
       "targetOf": "{name} యొక్క {label}",
       "setTarget": "లక్ష్యం నిర్ణయించండి",
-      "setTargetOf": "{name} జిల్లా లక్ష్యాన్ని నిర్ణయించండి",
+      "setTargetOf": "లక్ష్యం నిర్ణయించండి: {name}",
       "changeTarget": "లక్ష్యం మార్చండి",
-      "changeTargetOf": "{name} జిల్లా లక్ష్యాన్ని మార్చండి",
+      "changeTargetOf": "లక్ష్యం మార్చండి: {name}",
       "distribution": "{group}: పురోగతి ప్రకారం పథకాలు",
       "stateFacet": "పురోగతి",
       "stats": {
@@ -290,7 +290,7 @@
     },
     "update": {
       "label": "నవీకరించండి",
-      "of": "{name} నవీకరించండి"
+      "of": "నవీకరించండి: {name}"
     }
   },
   "geography": {

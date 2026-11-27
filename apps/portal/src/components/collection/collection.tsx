@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
@@ -30,7 +31,15 @@ export interface CollectionItem {
   card: ReactNode;
   /** The table row (`<tr>`, server-rendered); the table view is offered only when every item has one. */
   row?: ReactNode;
+  /**
+   * The table row as plain cells instead (lighter: no second rendered copy of every item in the page payload). Used
+   * when `row` is absent.
+   */
+  cells?: Cell[];
 }
+
+/** One table cell as data: text, optionally a link, a muted second line, a status tone, right-aligned numbers. */
+export type Cell = string | { text: string; href?: string; sub?: string; tone?: 'ok' | 'warn' | 'bad' | 'info' | 'ref' | 'muted'; num?: boolean; testId?: string };
 
 export interface CollectionGroup {
   id: string;
@@ -86,7 +95,7 @@ export function Collection({
   const locale = useLocale();
   const uid = useId().replace(/:/g, '');
   const storageKey = `serp.collection.${id}.view`;
-  const tableable = Boolean(columns && columns.length > 0 && items.length > 0 && items.every((i) => i.row !== undefined));
+  const tableable = Boolean(columns && columns.length > 0 && items.length > 0 && items.every((i) => i.row !== undefined || i.cells !== undefined));
 
   const [query, setQuery] = useState(initialQuery);
   const [selection, setSelection] = useState<Selection>(initialSelection ?? {});
@@ -251,7 +260,7 @@ export function Collection({
                     <table className="data-table col-table" data-testid={`${testId}-table`}>
                       <caption className="sr-only">{g.title}</caption>
                       <thead><tr>{columns!.map((c, n) => <th key={n} scope="col" className={c.className}>{c.label}</th>)}</tr></thead>
-                      <tbody>{shown.map((i) => <RowSlot key={i.id}>{i.row}</RowSlot>)}</tbody>
+                      <tbody>{shown.map((i) => (i.row !== undefined ? <RowSlot key={i.id}>{i.row}</RowSlot> : <CellRow key={i.id} cells={i.cells ?? []} />))}</tbody>
                     </table>
                   </div>
                 )}
@@ -294,6 +303,28 @@ export function Collection({
 
 function Heading({ level, className, children }: { level: 2 | 3; className: string; children: ReactNode }) {
   return level === 2 ? <h2 className={className}>{children}</h2> : <h3 className={className}>{children}</h3>;
+}
+
+/** A table row drawn from plain cells (the first cell is the row header). */
+function CellRow({ cells }: { cells: Cell[] }) {
+  return (
+    <tr>
+      {cells.map((c, n) => {
+        const cell = typeof c === 'string' ? { text: c } : c;
+        const body = (
+          <>
+            {cell.href ? <Link href={cell.href} className="link">{cell.text}</Link>
+              : cell.tone ? <span className="col-tag" data-tone={cell.tone}>{cell.text}</span> : cell.text}
+            {cell.sub ? <span className="block text-xs text-muted">{cell.sub}</span> : null}
+          </>
+        );
+        const cls = cell.num ? 'num' : undefined;
+        return n === 0
+          ? <th key={n} scope="row" className="font-medium" data-testid={cell.testId}>{body}</th>
+          : <td key={n} className={cls} data-testid={cell.testId}>{body}</td>;
+      })}
+    </tr>
+  );
 }
 
 /** A server-rendered `<tr>` passed through as is. */
