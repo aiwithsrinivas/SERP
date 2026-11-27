@@ -183,7 +183,7 @@
       "viewSource": "Source row",
       "viewSourceOf": "Source row of {name}",
       "awaitingTile": "Awaiting DRDA data",
-      "sourcesDisagree": "SERP sources disagree",
+      "sourcesDisagree": "Sources disagree",
       "alsoShown": "{source} shows {value}",
       "needsReconciliation": "Needs reconciliation",
       "definition": "What this counts",

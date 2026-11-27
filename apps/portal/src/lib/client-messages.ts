@@ -21,7 +21,9 @@ export const SECTION_NAMESPACES = {
   website: ['website'],
   figures: ['programmes', 'website.form'],
   schemes: ['schemes', 'programmes', 'chc.shared', 'website.form'],
-  staff: ['invite', 'staff'],
+  staff: ['invite', 'staff', 'users'],
+  // Outside /d/[district]: the forced password change after Add user / Reset password ((auth)/password).
+  password: ['users.change'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type Section = keyof typeof SECTION_NAMESPACES;
