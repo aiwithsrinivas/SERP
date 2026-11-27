@@ -162,9 +162,10 @@ test('DPM sets a district and a mandal target in two steps; achievement comes fr
   await expect(dpm.page.getByTestId('place-table')).toContainText(mandal);
   // The strategic-targets board shows the district target next to the SERP / district figures.
   await go(dpm.page, `${dpm.d}/targets`);
-  const boardRow = dpm.page.getByTestId('targets-table').locator(`tr[data-programme="${CODE}"]`);
-  await expect(dpm.page.getByTestId('targets-table')).toContainText(S.board.target.replace('{fy}', FY));
-  await expect(boardRow).toContainText(num(120));
+  // Each programme is a card; its district target links to the target record (Change).
+  const card = dpm.page.locator(`[data-testid="target-card"][data-programme="${CODE}"]`);
+  await expect(card.getByTestId('target-link')).toContainText(S.board.target.replace('{fy}', FY));
+  await expect(card.getByTestId('target-link')).toContainText(num(120));
   await dpm.page.context().close();
 });
 
