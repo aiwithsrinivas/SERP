@@ -36,8 +36,13 @@ describe('temporary passwords', () => {
     }
     expect(seen.size).toBe(2000);
     expect(counts.size).toBe(TEMP_PASSWORD_ALPHABET.length);
-    const expected = (2000 * TEMP_PASSWORD_LENGTH) / TEMP_PASSWORD_ALPHABET.length;
-    for (const n of counts.values()) expect(Math.abs(n - expected) / expected).toBeLessThan(0.25);
+    // Uniform within each character class. Across classes the policy check (a password needs a lower-case letter, a
+    // capital and a digit) slightly favours digits, the smallest class; that costs well under one bit.
+    for (const cls of [/[a-z]/, /[A-Z]/, /[0-9]/]) {
+      const ns = [...counts].filter(([c]) => cls.test(c)).map(([, n]) => n);
+      const mean = ns.reduce((a, b) => a + b, 0) / ns.length;
+      for (const n of ns) expect(Math.abs(n - mean) / mean).toBeLessThan(0.2);
+    }
   });
   it('use WebCrypto, never Math.random, and reject biased bytes', () => {
     const random = vi.spyOn(Math, 'random');

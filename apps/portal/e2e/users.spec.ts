@@ -22,7 +22,8 @@ const fullName = 'Demo Added E2E';
 const ownPassword = 'Own-pass-2026-e2e';
 let temporaryPassword = '';
 
-test.describe.configure({ mode: 'serial' });
+// Heavy flows on a cold dev server: generous per-test time (each test signs in one or more users).
+test.describe.configure({ mode: 'serial', timeout: 300_000 });
 
 test('DA adds a user and copies the temporary password (shown once)', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
