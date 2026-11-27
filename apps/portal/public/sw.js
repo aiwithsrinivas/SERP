@@ -20,6 +20,9 @@ const PAGES = 'fa-pages';
 const OFFLINE = '/f/offline';
 const PRECACHE = [OFFLINE, '/f/manifest.webmanifest', '/fa-icons/icon-192.png', '/fa-icons/icon-512.png', '/fa-icons/icon.svg'];
 const DEV = new URL(self.location.href).searchParams.get('dev') === '1';
+// After a sign-out clear, nothing is cached again until a field app page is opened (the page that signed out keeps
+// loading the sign-in screen's files while still controlled by this worker).
+let paused = false;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -111,6 +114,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/f/api/')) return; // never cached
+  const fieldPage = request.mode === 'navigate' && (url.pathname === '/f' || url.pathname.startsWith('/f/'));
+  if (fieldPage) paused = false;
+  if (paused) return;
   if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(DEV ? networkFirstAsset(request) : cacheFirst(request));
     return;
@@ -119,7 +125,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(shellAsset(request));
     return;
   }
-  if (request.mode === 'navigate' && (url.pathname === '/f' || url.pathname.startsWith('/f/'))) {
+  if (fieldPage) {
     event.respondWith(page(request));
   }
   // Everything else (RSC data, the portal, development tooling) goes to the network untouched.
@@ -165,6 +171,7 @@ self.addEventListener('message', (event) => {
   const data = event.data || {};
   const reply = (msg) => event.ports && event.ports[0] && event.ports[0].postMessage(msg);
   if (data.type === 'fa-clear') {
+    paused = true;
     event.waitUntil(clearAll().then(() => reply({ type: 'fa-cleared' })));
   } else if (data.type === 'fa-warm' && Array.isArray(data.urls)) {
     event.waitUntil(warm(data.urls.slice(0, 10)).then(() => reply({ type: 'fa-warmed' })));
