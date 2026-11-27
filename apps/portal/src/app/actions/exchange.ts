@@ -84,6 +84,9 @@ async function step(formData: FormData, run: (district: string, batch: string) =
   }
   revalidatePath(`/d/${district}/exchange`, 'layout');
   revalidatePath(`/d/${district}/institutions`, 'layout');
+  // Registers the import templates write into (CHC, IFC, entrepreneurs, targets, figures and the home tiles).
+  for (const section of ['chc', 'ifc', 'entrepreneurs', 'projects', 'targets', 'figures', 'schemes']) revalidatePath(`/d/${district}/${section}`, 'layout');
+  revalidatePath(`/d/${district}`);
   redirect(refused && errorParam(refused) ? `${batchPath(district, batch)}?error=${refused}` : `${batchPath(district, batch)}?done=${done}`);
 }
 

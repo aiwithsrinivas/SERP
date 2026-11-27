@@ -35,7 +35,7 @@ declare
   v_mpath   extensions.ltree;
   v_village uuid;
   v_n       integer;
-  v_inst    record;
+  v_inst    inst.institutions%rowtype;
   v_ikind   text;
   v_centre  chc.centres%rowtype;
   v_cur     chc.centres%rowtype;
@@ -100,7 +100,7 @@ begin
          where i.district_id = v_batch.district_id and i.deleted_at is null and lower(i.official_code) = lower(m ->> 'managed_by_code')
            and 'chc_manager' = any (t.link_roles);
         if v_n = 1 then
-          select i.id, i.type_code, i.status, i.official_code into v_inst from inst.institutions i join inst.institution_types t on t.code = i.type_code
+          select i.* into v_inst from inst.institutions i join inst.institution_types t on t.code = i.type_code
            where i.district_id = v_batch.district_id and i.deleted_at is null and lower(i.official_code) = lower(m ->> 'managed_by_code')
              and 'chc_manager' = any (t.link_roles);
           v_ikind := case when v_inst.type_code in ('fpo', 'vo', 'ms') then v_inst.type_code else 'other' end;
@@ -508,7 +508,7 @@ declare
   v_area    uuid;
   v_n       integer;
   v_phase   text;
-  v_inst    record;
+  v_inst    inst.institutions%rowtype;
   v_cl      ifc.clusters%rowtype;
   v_cur     ifc.clusters%rowtype;
   v_kind    text;
@@ -578,7 +578,7 @@ begin
          where i.district_id = v_batch.district_id and i.deleted_at is null and lower(i.official_code) = lower(m ->> 'fpo_code')
            and 'ifc_fpo' = any (t.link_roles);
         if v_n = 1 then
-          select i.id, i.status, i.official_code into v_inst from inst.institutions i join inst.institution_types t on t.code = i.type_code
+          select i.* into v_inst from inst.institutions i join inst.institution_types t on t.code = i.type_code
            where i.district_id = v_batch.district_id and i.deleted_at is null and lower(i.official_code) = lower(m ->> 'fpo_code')
              and 'ifc_fpo' = any (t.link_roles);
           if v_inst.status not in ('active', 'dormant') then

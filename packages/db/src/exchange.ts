@@ -23,7 +23,18 @@ export const COLUMN_TYPES = ['text', 'code', 'date', 'integer', 'decimal', 'choi
  */
 export const UPLOAD_CEILING = { bytes: 5 * 1024 * 1024, rows: 5000, columns: 100, cell: 1000, unzipped: 50 * 1024 * 1024 } as const;
 
-/** Error codes a staged row can carry (i18n exchange.errors.*). */
+/** Error codes of the CHC, IFC, unit, target and figure templates (i18n exchange.importKit.rowErrors.*). */
+export const IMPORT_KIT_ERROR_CODES = [
+  'institution_not_found', 'institution_ambiguous', 'institution_closed', 'kind_mismatch', 'centre_not_found', 'centre_ambiguous',
+  'reason_required', 'reason_not_allowed', 'code_format', 'code_required', 'source_required', 'cluster_not_found', 'cluster_ambiguous',
+  'cluster_required', 'project_not_found', 'project_required', 'project_ambiguous', 'outside_project', 'shg_not_found', 'shg_ambiguous',
+  'shg_needs_village', 'shg_required', 'sector_not_found', 'programme_not_found', 'stage_not_found', 'stage_not_importable',
+  'stage_date_beyond', 'stage_date_required', 'stage_order', 'stage_behind', 'stage_exception', 'unit_not_found', 'no_measure',
+  'programme_not_enabled', 'financial_year', 'unit_mismatch', 'whole_number', 'percent_range', 'no_values', 'indicator_required',
+  'indicator_not_found', 'programme_required', 'sector_required', 'no_breakdown', 'value_shape', 'pair_shape',
+] as const;
+
+/** Error codes a staged row can carry (i18n exchange.rowErrors.*); the import kit adds IMPORT_KIT_ERROR_CODES. */
 export const ROW_ERROR_CODES = [
   'required', 'too_long', 'date', 'integer', 'decimal', 'choice', 'range', 'future', 'as_of_required', 'duplicate_in_file',
   'mandal_not_found', 'mandal_ambiguous', 'village_not_found', 'village_ambiguous', 'place_required', 'geo_level',
@@ -51,6 +62,8 @@ export const templateColumnSchema = z.object({
   aliases: z.array(z.string()).nullable().optional().transform((v) => v ?? []),
   help_en: text,
   help_te: text,
+  /** Value of the clearly marked example row of the sample file (never real data). */
+  example: text,
 });
 export type TemplateColumn = z.infer<typeof templateColumnSchema>;
 
@@ -82,6 +95,18 @@ export const exchangeOverviewSchema = z.object({
 });
 export type ExchangeOverview = z.infer<typeof exchangeOverviewSchema>;
 
+/** Choice in the Map step that gives a column one value for every row instead of a file header. */
+export const FIXED_CHOICE = '__fixed__';
+
+/** A template column is paired with a file header, or given one fixed value for every row ({value}). */
+export const mappingValueSchema = z.union([z.string(), z.object({ value: z.string() })]);
+export type MappingValue = z.infer<typeof mappingValueSchema>;
+
+/** The header a column is paired with (null for a fixed value or no pairing). */
+export function mappedHeader(value: MappingValue | undefined): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
 export const batchSchema = z.object({
   id: uuid,
   template_code: z.string(),
@@ -96,7 +121,7 @@ export const batchSchema = z.object({
   file_bytes: int,
   sheet_name: text,
   headers: z.array(z.string()),
-  mapping: z.record(z.string(), z.string()),
+  mapping: z.record(z.string(), mappingValueSchema),
   status: z.enum(BATCH_STATUSES),
   row_count: int,
   counts: z.record(z.string(), z.unknown()),

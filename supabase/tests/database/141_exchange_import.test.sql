@@ -79,8 +79,8 @@ select ok((select bool_and(p.prosecdef) from pg_proc p join pg_namespace n on n.
             where n.nspname = 'inst' and p.proname in ('exchange_stage', 'exchange_commit', 'exchange_rollback')),
   'the institution target functions are security definer (and check their own permission)');
 select is((select count(*) from exchange.templates where module_key = 'institutions'), 7::bigint, 'one institution template per type');
-select is((select count(*) from exchange.templates t where not exists (select 1 from inst.institution_types i where i.code = t.params ->> 'type_code')),
-  0::bigint, 'every template names a configured type');
+select is((select count(*) from exchange.templates t where t.module_key = 'institutions' and not exists (select 1 from inst.institution_types i where i.code = t.params ->> 'type_code')),
+  0::bigint, 'every institution template names a configured type');
 select ok(not exists (select 1 from exchange.templates t, jsonb_array_elements(t.columns) c where t.code = 'inst.zs' and c ->> 'key' = 'mandal'),
   'the ZS template has no mandal column (district level)');
 select ok(exists (select 1 from exchange.templates t, jsonb_array_elements(t.columns) c
@@ -166,7 +166,7 @@ select is(portal.exchange_overview(tests.dcode(tests.id('A'))), null, 'partner: 
 -- ===== map, validate and match ===================================================================
 select tests.authenticate_as('dpm_a');
 select is(portal.exchange_overview(tests.dcode(tests.id('A'))) #>> '{can,commit}', 'false', 'DPM A: may run, not commit');
-select is((select count(*) from portal.exchange_templates(tests.dcode(tests.id('A'))) where usable), 7::bigint, 'DPM A: every template usable');
+select is((select count(*) from portal.exchange_templates(tests.dcode(tests.id('A'))) where usable and module_key = 'institutions'), 7::bigint, 'DPM A: every institution template usable');
 select throws_ok($$select tests.xmap(tests.id('A'), tests.id('B1'), '{"name_en": "SHG Name"}')$$, '22023', null, 'the required mandal must be mapped');
 select throws_ok($$select tests.xmap(tests.id('A'), tests.id('B1'), '{"name_en": "Nope", "mandal": "Mandal"}')$$, '22023', null,
   'a header the file does not have is refused');

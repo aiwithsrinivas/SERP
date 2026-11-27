@@ -1450,6 +1450,71 @@
       "decision": "This decision is not possible for this row.",
       "invalid": "Check the values and try again.",
       "unavailable": "The service is not available right now. Try again."
+    },
+    "importKit": {
+      "map": {
+        "fixedChoice": "Same value for every row",
+        "fixedLabel": "Value of “{column}” for every row",
+        "fixedSample": "The value you type, on every row"
+      },
+      "validation": {
+        "fixedRequired": "Type the value for every row, or choose a column of your file."
+      },
+      "templateFile": {
+        "example": "Example (the example row is not real data: delete it)"
+      },
+      "template": {
+        "example": "Example"
+      },
+      "rowErrors": {
+        "institution_not_found": "No institution with this code that may be linked here",
+        "institution_ambiguous": "More than one institution has this code",
+        "institution_closed": "The institution is dissolved or merged",
+        "kind_mismatch": "Does not match the type of the institution",
+        "centre_not_found": "Centre not found in this mandal (import the centres first)",
+        "centre_ambiguous": "More than one centre has this name in the mandal",
+        "reason_required": "Not working needs a reason",
+        "reason_not_allowed": "A working implement has no reason",
+        "code_format": "Not a valid code",
+        "code_required": "A new record needs a code",
+        "source_required": "A count needs its source",
+        "cluster_not_found": "Cluster not found (import the clusters first)",
+        "cluster_ambiguous": "More than one cluster has this name in the mandal",
+        "cluster_required": "Give the cluster code, or its name and mandal",
+        "project_not_found": "No project of this type has this code",
+        "project_required": "Give the project code (the district has no single open project of this type)",
+        "project_ambiguous": "Several open projects: give the project code",
+        "outside_project": "The place lies outside the project",
+        "shg_not_found": "SHG not found in the registry",
+        "shg_ambiguous": "More than one SHG matches",
+        "shg_needs_village": "An SHG is found by name only with its village",
+        "shg_required": "Give the SHG code, or its name and village",
+        "sector_not_found": "Not a sector of this project type",
+        "programme_not_found": "Programme code not found",
+        "stage_not_found": "Not a stage of this project type",
+        "stage_not_importable": "This stage is not imported (on hold or dropped are recorded in the portal)",
+        "stage_date_beyond": "A date for a stage after the stage reached",
+        "stage_date_required": "The stage reached needs its date",
+        "stage_order": "Stage dates are not in order",
+        "stage_behind": "The enterprise is already further; an import never moves it back",
+        "stage_exception": "The enterprise is on hold or dropped; move it in the portal",
+        "unit_not_found": "Enterprise code not found in the project",
+        "no_measure": "This scheme has no measure yet, so no target can be set",
+        "programme_not_enabled": "The district does not run this scheme (enable it first)",
+        "financial_year": "Not a financial year (2026-27)",
+        "unit_mismatch": "Another unit than the scheme or indicator uses",
+        "whole_number": "A count is a whole number",
+        "percent_range": "A percentage is at most 100",
+        "no_values": "No figure in the row",
+        "indicator_required": "Give the indicator (once for the file)",
+        "indicator_not_found": "Indicator code not found",
+        "programme_required": "This indicator needs a programme",
+        "sector_required": "This indicator needs a sector",
+        "no_breakdown": "This indicator has no such breakdown",
+        "value_shape": "This indicator takes one value",
+        "pair_shape": "This indicator takes a target and an achievement",
+        "other": "Not accepted"
+      }
     }
   },
   "programmes": {

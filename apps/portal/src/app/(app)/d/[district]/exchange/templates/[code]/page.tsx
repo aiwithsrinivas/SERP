@@ -18,6 +18,7 @@ export default async function TemplatePage({ params }: { params: Promise<{ distr
   const x = templates.find((y) => y.code === code);
   if (!x) notFound();
   const root = `/d/${district}/exchange/templates`;
+  const withExample = x.columns.some((c) => (c.example ?? '') !== '');
   return (
     <div className="grid gap-5">
       <nav aria-label="breadcrumb" className="text-sm"><Link href={root} className="link">{t('template.back')}</Link></nav>
@@ -44,6 +45,7 @@ export default async function TemplatePage({ params }: { params: Promise<{ distr
               <th scope="col">{t('template.type')}</th>
               <th scope="col">{t('template.help')}</th>
               <th scope="col">{t('template.aliases')}</th>
+              {withExample ? <th scope="col">{t('importKit.template.example')}</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -54,6 +56,7 @@ export default async function TemplatePage({ params }: { params: Promise<{ distr
                 <td>{c.type === 'choice' ? t('template.types.choice', { choices: c.choices.join(', ') }) : t(`template.types.${c.type}`)}</td>
                 <td className="text-sm">{(locale === 'te' && c.help_te) || c.help_en || '—'}</td>
                 <td className="text-xs text-muted">{c.aliases.join(', ') || '—'}</td>
+                {withExample ? <td className="text-xs">{c.example || '—'}</td> : null}
               </tr>
             ))}
           </tbody>

@@ -3,7 +3,7 @@ import { forbidden } from 'next/navigation';
 import { cache } from 'react';
 import {
   batchSchema, exchangeOverviewSchema, importRowSchema, sourceSchema, templateSchema,
-  type ExchangeOverview, type ImportBatch, type ImportRow, type ImportSource, type ImportTemplate, type RowAction, type RowDecision,
+  type ExchangeOverview, type ImportBatch, type ImportRow, type ImportSource, type ImportTemplate, type MappingValue, type RowAction, type RowDecision,
 } from '@serp/db';
 import { permissionOf } from '@/lib/nav';
 import type { Backend } from './backend';
@@ -58,7 +58,7 @@ export async function uploadBatch(be: Backend, district: string, template: strin
   }));
 }
 
-export async function mapBatch(be: Backend, district: string, batchId: string, mapping: Record<string, string>): Promise<void> {
+export async function mapBatch(be: Backend, district: string, batchId: string, mapping: Record<string, MappingValue>): Promise<void> {
   await be.rpc('exchange_map', { p_district_code: district, p_batch_id: batchId, p_mapping: JSON.stringify(mapping) });
 }
 

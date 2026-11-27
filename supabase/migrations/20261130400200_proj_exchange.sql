@@ -331,16 +331,19 @@ declare
   m          jsonb;
   v_errors   jsonb;
   v_n        integer;
-  v_project  record;
+  v_project_id uuid;
+  v_project_path extensions.ltree;
+  v_template jsonb;
   v_mandal   uuid;
   v_mpath    extensions.ltree;
   v_village  uuid;
   v_place    uuid;
   v_ppath    extensions.ltree;
-  v_shg      record;
+  v_shg      inst.institutions%rowtype;
   v_sector   text;
   v_credit   uuid;
-  v_stage    record;
+  v_stage_seq integer;
+  v_stage_exc boolean;
   v_reach    integer;
   v_cur_seq  integer;
   v_steps    jsonb;
@@ -348,7 +351,8 @@ declare
   v_on       date;
   st         record;
   v_unit     proj.units%rowtype;
-  v_cur_shg  record;
+  v_cur_shg_id uuid;
+  v_cur_shg_label text;
   v_kind     text;
   v_cands    jsonb;
   v_changes  jsonb;
@@ -364,23 +368,23 @@ begin
   for r in select * from exchange.import_rows x where x.batch_id = p_batch_id order by x.row_no loop
     m := r.mapped;
     v_errors := r.errors;
-    v_project := null; v_mandal := null; v_mpath := null; v_village := null; v_place := null; v_ppath := null; v_shg := null;
-    v_sector := null; v_credit := null; v_stage := null; v_reach := 1; v_cur_seq := null; v_steps := '[]'::jsonb; v_unit := null;
-    v_cur_shg := null; v_kind := 'none'; v_cands := '[]'::jsonb; v_changes := '[]'::jsonb; v_action := null; v_exc := false;
+    v_project_id := null; v_project_path := null; v_template := null; v_mandal := null; v_mpath := null; v_village := null; v_place := null; v_ppath := null; v_shg := null;
+    v_sector := null; v_credit := null; v_stage_seq := null; v_stage_exc := null; v_reach := 1; v_cur_seq := null; v_steps := '[]'::jsonb; v_unit := null;
+    v_cur_shg_id := null; v_cur_shg_label := null; v_kind := 'none'; v_cands := '[]'::jsonb; v_changes := '[]'::jsonb; v_action := null; v_exc := false;
 
     -- The project (of the template's project type) by code, else the district's only open one.
     if m ? 'project_code' then
-      select p.id, p.code, p.geo_path, t.template into v_project
+      select p.id, p.geo_path, t.template into v_project_id, v_project_path, v_template
         from proj.projects p join proj.project_types t on t.id = p.project_type_id
        where p.district_id = v_batch.district_id and p.deleted_at is null and upper(p.code) = upper(m ->> 'project_code') and t.code = v_type;
-      if v_project.id is null then
+      if v_project_id is null then
         v_errors := v_errors || jsonb_build_array(jsonb_build_object('column', 'project_code', 'code', 'project_not_found'));
       end if;
     else
       select count(*) into v_n from proj.projects p join proj.project_types t on t.id = p.project_type_id
        where p.district_id = v_batch.district_id and p.deleted_at is null and t.code = v_type and p.canonical_status not in ('closed', 'cancelled');
       if v_n = 1 then
-        select p.id, p.code, p.geo_path, t.template into v_project
+        select p.id, p.geo_path, t.template into v_project_id, v_project_path, v_template
           from proj.projects p join proj.project_types t on t.id = p.project_type_id
          where p.district_id = v_batch.district_id and p.deleted_at is null and t.code = v_type and p.canonical_status not in ('closed', 'cancelled');
       else
@@ -406,7 +410,7 @@ begin
     v_place := coalesce(v_village, v_mandal);
     if v_place is not null then
       select g.path into v_ppath from geo.geo_units g where g.id = v_place;
-      if v_project.id is not null and not (v_ppath operator(extensions.<@) v_project.geo_path) then
+      if v_project_id is not null and not (v_ppath operator(extensions.<@) v_project_path) then
         v_errors := v_errors || jsonb_build_array(jsonb_build_object('column', 'mandal', 'code', 'outside_project'));
       end if;
     end if;
@@ -417,7 +421,7 @@ begin
        where i.district_id = v_batch.district_id and i.deleted_at is null and lower(i.official_code) = lower(m ->> 'shg_code')
          and 'proj_enterprise_shg' = any (t.link_roles);
       if v_n = 1 then
-        select i.id, i.name_en, i.official_code, i.status into v_shg from inst.institutions i join inst.institution_types t on t.code = i.type_code
+        select i.* into v_shg from inst.institutions i join inst.institution_types t on t.code = i.type_code
          where i.district_id = v_batch.district_id and i.deleted_at is null and lower(i.official_code) = lower(m ->> 'shg_code')
            and 'proj_enterprise_shg' = any (t.link_roles);
       else
@@ -434,7 +438,7 @@ begin
            and (exchange.norm_name(i.name_en) = exchange.norm_name(m ->> 'shg_name') or exchange.norm_name(i.name_te) = exchange.norm_name(m ->> 'shg_name'))
            and 'proj_enterprise_shg' = any (t.link_roles);
         if v_n = 1 then
-          select i.id, i.name_en, i.official_code, i.status into v_shg from inst.institutions i join inst.institution_types t on t.code = i.type_code
+          select i.* into v_shg from inst.institutions i join inst.institution_types t on t.code = i.type_code
            where i.district_id = v_batch.district_id and i.deleted_at is null and i.geo_unit_id = v_village
              and (exchange.norm_name(i.name_en) = exchange.norm_name(m ->> 'shg_name') or exchange.norm_name(i.name_te) = exchange.norm_name(m ->> 'shg_name'))
              and 'proj_enterprise_shg' = any (t.link_roles);
@@ -450,8 +454,8 @@ begin
     end if;
 
     -- Sector of the project type (code or name), credit fund line, start date.
-    if v_project.id is not null and m ? 'sector' then
-      select s ->> 'code' into v_sector from jsonb_array_elements(coalesce(v_project.template #> '{unit,sectors}', '[]'::jsonb)) s
+    if v_project_id is not null and m ? 'sector' then
+      select s ->> 'code' into v_sector from jsonb_array_elements(coalesce(v_template #> '{unit,sectors}', '[]'::jsonb)) s
        where lower(s ->> 'code') = lower(replace(m ->> 'sector', ' ', '_')) or lower(s ->> 'name_en') = lower(m ->> 'sector')
           or (s ->> 'name_te') = (m ->> 'sector')
        limit 1;
@@ -470,23 +474,23 @@ begin
     end if;
 
     -- Stage reached: the stage column, else the furthest step with a date; only forward stages are imported.
-    if v_project.id is not null then
+    if v_project_id is not null then
       if m ? 'stage' then
-        select s.* into v_stage from proj.stage_list(v_project.template, 'unit') s
+        select s.seq, s.is_exception into v_stage_seq, v_stage_exc from proj.stage_list(v_template, 'unit') s
          where lower(s.code) = lower(replace(m ->> 'stage', ' ', '_')) or lower(s.name_en) = lower(m ->> 'stage') or s.name_te = (m ->> 'stage')
          limit 1;
-        if v_stage.code is null then
+        if v_stage_exc is null then
           v_errors := v_errors || jsonb_build_array(jsonb_build_object('column', 'stage', 'code', 'stage_not_found'));
-        elsif v_stage.is_exception then
+        elsif v_stage_exc then
           v_errors := v_errors || jsonb_build_array(jsonb_build_object('column', 'stage', 'code', 'stage_not_importable'));
         else
-          v_reach := v_stage.seq;
+          v_reach := v_stage_seq;
         end if;
       else
-        select coalesce(max(s.seq), 1) into v_reach from proj.stage_list(v_project.template, 'unit') s
+        select coalesce(max(s.seq), 1) into v_reach from proj.stage_list(v_template, 'unit') s
          where not s.is_exception and m ? (s.code || '_on');
       end if;
-      for st in select s.* from proj.stage_list(v_project.template, 'unit') s
+      for st in select s.* from proj.stage_list(v_template, 'unit') s
                  where not s.is_exception and s.seq > 1 order by s.seq loop
         if (m ->> (st.code || '_on'))::date > v_today then
           v_errors := v_errors || jsonb_build_array(jsonb_build_object('column', st.code || '_on', 'code', 'future'));
@@ -507,7 +511,7 @@ begin
       -- Match 1: unit code in the project; match 2: same SHG, sector and activity in the project.
       if m ? 'unit_code' then
         select u.* into v_unit from proj.units u
-         where u.project_id = v_project.id and u.deleted_at is null and upper(u.code) = upper(m ->> 'unit_code');
+         where u.project_id = v_project_id and u.deleted_at is null and upper(u.code) = upper(m ->> 'unit_code');
         if v_unit.id is null then
           v_errors := v_errors || jsonb_build_array(jsonb_build_object('column', 'unit_code', 'code', 'unit_not_found'));
         else
@@ -517,7 +521,7 @@ begin
         select coalesce(jsonb_agg(jsonb_build_object('id', u.id, 'label', u.code || coalesce(' · ' || u.activity_en, '')) order by u.code), '[]'::jsonb), count(*)
           into v_cands, v_n
           from proj.units u
-         where u.project_id = v_project.id and u.deleted_at is null and u.unit_kind = 'individual_enterprise'
+         where u.project_id = v_project_id and u.deleted_at is null and u.unit_kind = 'individual_enterprise'
            and u.sector_code is not distinct from v_sector
            and coalesce(exchange.norm_name(u.activity_en), '') = coalesce(exchange.norm_name(m ->> 'activity_en'), '')
            and exists (select 1 from proj.links k where k.unit_id = u.id and k.role = 'enterprise_shg' and k.institution_id = v_shg.id
@@ -537,8 +541,8 @@ begin
     -- dated by its own column or else by the next later date given; dates in order, not before the previous stage.
     if jsonb_array_length(v_errors) = 0 and v_kind <> 'ambiguous' then
       if v_unit.id is not null then
-        select s.seq, s.is_exception into v_cur_seq, v_exc from proj.stage_list(v_project.template, 'unit') s where s.code = v_unit.progress_stage_code;
-        select s.is_exception into v_exc from proj.stage_list(v_project.template, 'unit') s where s.code = v_unit.stage_code;
+        select s.seq, s.is_exception into v_cur_seq, v_exc from proj.stage_list(v_template, 'unit') s where s.code = v_unit.progress_stage_code;
+        select s.is_exception into v_exc from proj.stage_list(v_template, 'unit') s where s.code = v_unit.stage_code;
         v_prev := (v_unit.stage_changed_at at time zone 'Asia/Kolkata')::date;
         if v_reach < v_cur_seq and m ? 'stage' then
           v_errors := v_errors || jsonb_build_array(jsonb_build_object('column', 'stage', 'code', 'stage_behind'));
@@ -549,9 +553,9 @@ begin
         v_cur_seq := 1;
         v_prev := (m ->> 'start_date')::date;
       end if;
-      for st in select s.* from proj.stage_list(v_project.template, 'unit') s
+      for st in select s.* from proj.stage_list(v_template, 'unit') s
                  where not s.is_exception and s.seq > v_cur_seq and s.seq <= v_reach order by s.seq loop
-        select (m ->> (s2.code || '_on'))::date into v_on from proj.stage_list(v_project.template, 'unit') s2
+        select (m ->> (s2.code || '_on'))::date into v_on from proj.stage_list(v_template, 'unit') s2
          where not s2.is_exception and s2.seq >= st.seq and s2.seq <= v_reach and m ? (s2.code || '_on') order by s2.seq limit 1;
         if v_on is null or (v_prev is not null and v_on < v_prev) then
           v_errors := v_errors || jsonb_build_array(jsonb_build_object('column', st.code || '_on', 'code', 'stage_order'));
@@ -569,12 +573,12 @@ begin
     elsif v_unit.id is null then
       v_action := 'insert';
     else
-      select k.institution_id, i.official_code, i.name_en into v_cur_shg from proj.links k join inst.institutions i on i.id = k.institution_id
+      select k.institution_id, coalesce(i.official_code, i.name_en) into v_cur_shg_id, v_cur_shg_label from proj.links k join inst.institutions i on i.id = k.institution_id
        where k.unit_id = v_unit.id and k.role = 'enterprise_shg' and k.deleted_at is null and (k.valid_to is null or k.valid_to > v_today)
        order by k.valid_from desc limit 1;
       select coalesce(jsonb_agg(c) filter (where c is not null), '[]'::jsonb) into v_changes from (values
-        (case when v_shg.id is distinct from v_cur_shg.institution_id
-              then exchange.change(case when m ? 'shg_code' then 'shg_code' else 'shg_name' end, coalesce(v_cur_shg.official_code, v_cur_shg.name_en),
+        (case when v_shg.id is distinct from v_cur_shg_id
+              then exchange.change(case when m ? 'shg_code' then 'shg_code' else 'shg_name' end, v_cur_shg_label,
                                    coalesce(v_shg.official_code, v_shg.name_en)) end),
         (case when v_place is distinct from v_unit.geo_unit_id
               then exchange.change(case when v_village is not null then 'village' else 'mandal' end,
@@ -605,7 +609,7 @@ begin
            geo_unit_id = case when v_action = 'error' then null else v_place end,
            mapped = (m - '_project_id' - '_geo_unit_id' - '_shg_id' - '_sector' - '_credit_programme_id' - '_steps' - '_label')
                     || jsonb_strip_nulls(jsonb_build_object(
-                         '_project_id', v_project.id, '_geo_unit_id', v_place, '_shg_id', v_shg.id, '_sector', v_sector,
+                         '_project_id', v_project_id, '_geo_unit_id', v_place, '_shg_id', v_shg.id, '_sector', v_sector,
                          '_credit_programme_id', v_credit, '_steps', v_steps, '_label', v_label)),
            match_kind = v_kind,
            match_target_id = v_unit.id,
@@ -714,7 +718,7 @@ begin
        set committed_action = v_result,
            target_id = v_id,
            target_row_version = (select u.row_version from proj.units u where u.id = v_id),
-           undo = v_undo
+           undo = v_undo || jsonb_build_object('events', (select count(*) from proj.events e where e.unit_id = v_id))
      where x.id = r.id;
     v_counts := jsonb_set(v_counts, array[v_result], to_jsonb((v_counts ->> v_result)::int + 1));
   end loop;
@@ -742,13 +746,12 @@ declare
   v_saved jsonb;
   v_n     integer := 0;
 begin
-  -- Untouched: the unit still has the version the batch left, and nobody recorded anything on it since.
+  -- Untouched: the unit still has the version the batch left, and nobody recorded an event on it since (pending ones included).
   if exists (
        select 1 from exchange.import_rows x left join proj.units t on t.id = x.target_id
         where x.batch_id = p_batch_id and x.committed_action in ('inserted', 'updated')
           and (t.id is null or t.deleted_at is not null or t.row_version <> x.target_row_version
-               or exists (select 1 from proj.events e where e.unit_id = x.target_id and e.import_batch_id is distinct from p_batch_id
-                             and e.created_at >= v_batch.committed_at)
+               or (select count(*) from proj.events e where e.unit_id = x.target_id) <> coalesce((x.undo ->> 'events')::integer, 0)
                or (x.undo ->> 'link_id' is not null and not exists (
                      select 1 from proj.links k where k.id = (x.undo ->> 'link_id')::uuid and k.deleted_at is null and k.valid_to is null)))) then
     raise exception using errcode = '55000', message = 'exchange: records of this batch changed after the import; it can no longer be rolled back';
@@ -856,7 +859,7 @@ begin
         v_errors := v_errors || jsonb_build_array(jsonb_build_object('column', 'financial_year', 'code', 'financial_year'));
       end if;
     end if;
-    if v_q is not null and v_q not between 1 and 4 then
+    if v_q is not null and v_q < 1 then
       v_errors := v_errors || jsonb_build_array(jsonb_build_object('column', 'quarter', 'code', 'range'));
     end if;
     -- Place: empty or a total label = the district; else a current mandal.
@@ -880,7 +883,7 @@ begin
       end if;
     end if;
     -- One target per programme, place and period in a file.
-    if v_prog.id is not null and v_fy is not null then
+    if jsonb_array_length(v_errors) = 0 then
       v_key := concat_ws('|', v_prog.id, coalesce(v_place::text, '-'), v_fy, coalesce(v_q, 0));
       if v_seen ? v_key then
         v_errors := v_errors || jsonb_build_array(jsonb_build_object('column', 'target_value', 'code', 'duplicate_in_file'));
@@ -1178,11 +1181,13 @@ begin
       end if;
       -- One figure per indicator, breakdown, place and date in a file.
       v_key := concat_ws('|', v_ind.code, coalesce(v_prog::text, '-'), coalesce(m ->> 'sector', '-'), coalesce(v_place::text, '-'), m ->> 'as_of');
-      if v_seen ? v_key then
+      if jsonb_array_length(v_errors) = 0 and v_seen ? v_key then
         v_errors := v_errors || jsonb_build_array(jsonb_build_object('column', sp ->> 'value_col', 'code', 'duplicate_in_file'));
         continue;
       end if;
-      v_seen := v_seen || jsonb_build_object(v_key, true);
+      if jsonb_array_length(v_errors) = 0 then
+        v_seen := v_seen || jsonb_build_object(v_key, true);
+      end if;
       v_figs := v_figs || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
         'indicator', v_ind.code, 'unit', v_ind.unit, 'programme_id', case when v_ind.dimension = 'programme' then v_prog end,
         'sector', case when v_ind.dimension = 'sector' then m ->> 'sector' end, 'value', v_value, 'target', v_target, 'achieved', v_ach,
@@ -1225,7 +1230,7 @@ begin
               (exchange.change(sp ->> 'value_col', v_cur.value::text, sp ->> 'value', 'replace')),
               (exchange.change(sp ->> 'target_col', v_cur.target_value::text, sp ->> 'target', 'replace')),
               (exchange.change(sp ->> 'achieved_col', v_cur.achieved_value::text, sp ->> 'achieved', 'replace'))
-            ) as x(c) where c is null or (c ->> 'from')::numeric is distinct from (c ->> 'to')::numeric;
+            ) as x(c) where c is not null and (c ->> 'from')::numeric is distinct from (c ->> 'to')::numeric;
           end if;
         end if;
         v_fig := v_fig || jsonb_build_array(sp);
@@ -1291,17 +1296,17 @@ declare
 begin
   -- A figure decided "use the file" must still be the active figure it was at validation.
   if exists (
-       select 1 from exchange.import_rows x cross join lateral jsonb_array_elements(x.mapped -> '_figures') f
-         left join proj.aggregate_reports a on a.id = (f ->> 'match_id')::uuid
-        where x.batch_id = p_batch_id and x.action = 'conflict' and x.decision = 'update' and f ->> 'action' = 'conflict'
-          and (a.id is null or a.deleted_at is not null or a.record_status <> 'active' or a.row_version <> (f ->> 'match_rv')::integer)) then
+       select 1 from exchange.import_rows x cross join lateral jsonb_array_elements(x.mapped -> '_figures') fe
+         left join proj.aggregate_reports a on a.id = (fe ->> 'match_id')::uuid
+        where x.batch_id = p_batch_id and x.action = 'conflict' and x.decision = 'update' and fe ->> 'action' = 'conflict'
+          and (a.id is null or a.deleted_at is not null or a.record_status <> 'active' or a.row_version <> (fe ->> 'match_rv')::integer)) then
     raise exception using errcode = '40001', message = 'exchange: records changed after validation; validate the batch again';
   end if;
 
   for r in select * from exchange.import_rows x where x.batch_id = p_batch_id order by x.row_no loop
     m := r.mapped;
     v_first := null; v_done := '[]'::jsonb; v_ins := 0; v_cor := 0;
-    if not (r.action in ('error', 'unchanged') or r.decision = 'skip' or r.action is null) then
+    if r.action in ('insert', 'update', 'conflict') and r.decision is distinct from 'skip' then
       for f in select e from jsonb_array_elements(coalesce(m -> '_figures', '[]'::jsonb)) e loop
         v_id := null;
         if f ->> 'action' = 'conflict' and r.decision = 'update'
@@ -1364,11 +1369,11 @@ declare
   v_n     integer := 0;
 begin
   if exists (
-       select 1 from exchange.import_rows x cross join lateral jsonb_array_elements(x.undo -> 'figures') f
-         left join proj.aggregate_reports a on a.id = (f ->> 'id')::uuid
+       select 1 from exchange.import_rows x cross join lateral jsonb_array_elements(x.undo -> 'figures') fe
+         left join proj.aggregate_reports a on a.id = (fe ->> 'id')::uuid
         where x.batch_id = p_batch_id and x.committed_action in ('inserted', 'updated')
           and (a.id is null or a.deleted_at is not null or a.record_status <> 'active' or a.trust_level <> 'reported'
-               or a.row_version <> (f ->> 'rv')::integer)) then
+               or a.row_version <> (fe ->> 'rv')::integer)) then
     raise exception using errcode = '55000', message = 'exchange: records of this batch changed after the import; it can no longer be rolled back';
   end if;
   for r in select * from exchange.import_rows x where x.batch_id = p_batch_id and x.committed_action in ('inserted', 'updated')

@@ -21,7 +21,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const m = getMessages(locale).exchange;
   const rows = [...await batchRows(s.be, district, id, 'error', 5000), ...await batchRows(s.be, district, id, 'conflict', 5000)]
     .sort((a, b) => a.row_no - b.row_no);
-  const problem = (code: string) => (m.rowErrors as Record<string, string>)[code] ?? code;
+  const kit = m.importKit.rowErrors as Record<string, string>;
+  const problem = (code: string) => (m.rowErrors as Record<string, string>)[code] ?? kit[code] ?? code;
   const out: (string | number | null)[][] = [[m.problems.row, m.problems.action, m.problems.column, m.problems.problem, m.problems.record,
     m.problems.change, ...batch.headers]];
   for (const r of rows) {
