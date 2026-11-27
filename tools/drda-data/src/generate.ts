@@ -1,4 +1,4 @@
-import { chunk, sqlLiteral, sqlString, sqlTextArray, type SqlValue } from '@serp/seed-gen';
+import { chunk, sqlLiteral, sqlString, sqlTextArray } from '@serp/seed-gen';
 import { type BatchInputs, type Figure, mandalResolver } from './inputs.ts';
 
 /**
@@ -13,6 +13,7 @@ import { type BatchInputs, type Figure, mandalResolver } from './inputs.ts';
 
 export interface GeneratedFile { name: string; content: string }
 
+type SqlValue = string | number | boolean | null | undefined;
 type Row = readonly SqlValue[];
 const values = (rows: readonly Row[]) => rows.map((r) => `  (${r.map(sqlLiteral).join(', ')})`).join(',\n');
 

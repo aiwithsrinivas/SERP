@@ -1436,6 +1436,10 @@
       },
       "credit": {
         "fund_source": "Credit fund sources"
+      },
+      "social_security": {
+        "insurance": "Insurance (social security)",
+        "pension": "Pension claims (social security)"
       }
     },
     "indicatorCategories": {
@@ -1444,7 +1448,9 @@
       "livelihoods": "Livelihoods",
       "strategic_targets": "Strategic targets",
       "credit": "Credit & finance",
-      "fnhw": "FNHW"
+      "fnhw": "FNHW",
+      "social_security": "Social security",
+      "farm": "Farm livelihoods"
     },
     "sectors": {
       "agriculture": "Agriculture",
@@ -1461,7 +1467,9 @@
       "count": "count",
       "percent": "%",
       "inr_crore": "₹ crore",
-      "crore": "crore"
+      "crore": "crore",
+      "acres": "acres",
+      "tonnes": "tonnes"
     },
     "targets": {
       "title": "Strategic targets",

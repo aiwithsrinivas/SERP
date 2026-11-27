@@ -1436,6 +1436,10 @@
       },
       "credit": {
         "fund_source": "రుణ నిధి వనరులు"
+      },
+      "social_security": {
+        "insurance": "బీమా (సామాజిక భద్రత)",
+        "pension": "పెన్షన్ క్లెయిములు (సామాజిక భద్రత)"
       }
     },
     "indicatorCategories": {
@@ -1444,7 +1448,9 @@
       "livelihoods": "జీవనోపాధులు",
       "strategic_targets": "వ్యూహాత్మక లక్ష్యాలు",
       "credit": "రుణం & ఆర్థికం",
-      "fnhw": "FNHW"
+      "fnhw": "FNHW",
+      "social_security": "సామాజిక భద్రత",
+      "farm": "వ్యవసాయ జీవనోపాధులు"
     },
     "sectors": {
       "agriculture": "వ్యవసాయం",
@@ -1461,7 +1467,9 @@
       "count": "సంఖ్య",
       "percent": "%",
       "inr_crore": "₹ కోట్లు",
-      "crore": "కోట్లు"
+      "crore": "కోట్లు",
+      "acres": "ఎకరాలు",
+      "tonnes": "టన్నులు"
     },
     "targets": {
       "title": "వ్యూహాత్మక లక్ష్యాలు",
