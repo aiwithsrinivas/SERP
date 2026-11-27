@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useId, useRef, useState } from 'react';
+import { startTransition, useActionState, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import type { FormDefinition } from '@serp/db/forms';
@@ -15,6 +15,24 @@ import {
 
 function Pending({ children, className, name, value, testId }: { children: string; className: string; name?: string; value?: string; testId?: string }) {
   const { pending } = useFormStatus();
+  return <button type="submit" className={className} disabled={pending} aria-busy={pending} name={name} value={value} data-testid={testId}>{children}</button>;
+}
+
+/**
+ * A server action run from onSubmit instead of <form action>, so React does not reset the form after a refusal (the
+ * user keeps every answer and the chosen place). The clicked button's name / value (intent, decision) is kept.
+ */
+function useKeepAction(action: (prev: FieldFormState, fd: FormData) => Promise<FieldFormState>) {
+  const [state, run, pending] = useActionState<FieldFormState, FormData>(action, {});
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null);
+    startTransition(() => run(fd));
+  };
+  return [state, onSubmit, pending] as const;
+}
+
+function Busy({ children, className, name, value, testId, pending }: { children: string; className: string; name?: string; value?: string; testId?: string; pending: boolean }) {
   return <button type="submit" className={className} disabled={pending} aria-busy={pending} name={name} value={value} data-testid={testId}>{children}</button>;
 }
 
@@ -123,11 +141,11 @@ export function VisitForm({ district, place, purposes, subjectTypes, values, tod
   values: VisitValues; today: string; cancelHref: string;
 }) {
   const t = useTranslations();
-  const [state, run] = useActionState<FieldFormState, FormData>(saveVisitAction, {});
+  const [state, onSubmit, pending] = useKeepAction(saveVisitAction);
   const err = useErr(state);
   const clientUuid = useClientUuid();
   return (
-    <form action={run} className="card grid gap-5 p-5" data-testid="visit-form" noValidate>
+    <form onSubmit={onSubmit} className="card grid gap-5 p-5" data-testid="visit-form" noValidate>
       {state.error ? <Notice tone="error">{t(state.error)}</Notice> : null}
       <input type="hidden" name="district" value={district} />
       <input type="hidden" name="districtUnitId" value={place.districtUnitId} />
@@ -160,7 +178,7 @@ export function VisitForm({ district, place, purposes, subjectTypes, values, tod
       </div>
       <p className="text-sm text-muted">{t('field.visits.noGps')}</p>
       <div className="flex flex-wrap gap-3">
-        <Pending className="btn btn-primary" testId="visit-save">{t('field.visits.save')}</Pending>
+        <Busy pending={pending} className="btn btn-primary" testId="visit-save">{t('field.visits.save')}</Busy>
         <Link href={cancelHref} className="btn btn-ghost">{t('field.cancel')}</Link>
       </div>
     </form>
@@ -184,11 +202,11 @@ export function ReportForm({ district, place, months, subjectTypes, definition, 
   definition: FormDefinition; values: ReportValues; locale: string; cancelHref: string; ifc: boolean;
 }) {
   const t = useTranslations();
-  const [state, run] = useActionState<FieldFormState, FormData>(saveReportAction, {});
+  const [state, onSubmit, pending] = useKeepAction(saveReportAction);
   const err = useErr(state);
   const clientUuid = useClientUuid();
   return (
-    <form action={run} className="grid gap-5" data-testid="report-form" noValidate>
+    <form onSubmit={onSubmit} className="grid gap-5" data-testid="report-form" noValidate>
       {state.error ? <Notice tone="error">{t(state.error)}</Notice> : null}
       <input type="hidden" name="district" value={district} />
       <input type="hidden" name="districtUnitId" value={place.districtUnitId} />
@@ -218,8 +236,8 @@ export function ReportForm({ district, place, months, subjectTypes, definition, 
       </div>
       {ifc ? <p className="text-sm text-muted">{t('field.ifc.pullAfterSave')}</p> : null}
       <div className="flex flex-wrap gap-3">
-        <Pending className="btn btn-ghost" name="intent" value="draft" testId="report-draft">{t('field.reports.saveDraft')}</Pending>
-        <Pending className="btn btn-primary" name="intent" value="submit" testId="report-send">{t('field.reports.send')}</Pending>
+        <Busy pending={pending} className="btn btn-ghost" name="intent" value="draft" testId="report-draft">{t('field.reports.saveDraft')}</Busy>
+        <Busy pending={pending} className="btn btn-primary" name="intent" value="submit" testId="report-send">{t('field.reports.send')}</Busy>
         <Link href={cancelHref} className="btn btn-ghost">{t('field.cancel')}</Link>
       </div>
     </form>
@@ -229,10 +247,10 @@ export function ReportForm({ district, place, months, subjectTypes, definition, 
 /** Accept (optional note) or return (reason required) a sent report. Only for holders of field.report.verify; never the reporter. */
 export function ReviewPanel({ district, id }: { district: string; id: string }) {
   const t = useTranslations();
-  const [state, run] = useActionState<FieldFormState, FormData>(reviewReportAction, {});
+  const [state, onSubmit, pending] = useKeepAction(reviewReportAction);
   const noteId = useId();
   return (
-    <form action={run} className="grid gap-3" data-testid="review-panel">
+    <form onSubmit={onSubmit} className="grid gap-3" data-testid="review-panel">
       <input type="hidden" name="district" value={district} />
       <input type="hidden" name="id" value={id} />
       <label htmlFor={noteId} className="text-sm font-medium">{t('field.review.note')}</label>
@@ -242,8 +260,8 @@ export function ReviewPanel({ district, id }: { district: string; id: string }) 
       {state.fields?.note ? <p className="field-error">{t(state.fields.note)}</p> : null}
       {state.error && !state.fields?.note ? <Notice tone="error">{t(state.error)}</Notice> : null}
       <div className="flex flex-wrap gap-3">
-        <Pending className="btn btn-primary" name="decision" value="accept" testId="review-accept">{t('field.review.accept')}</Pending>
-        <Pending className="btn btn-danger" name="decision" value="return" testId="review-return">{t('field.review.return')}</Pending>
+        <Busy pending={pending} className="btn btn-primary" name="decision" value="accept" testId="review-accept">{t('field.review.accept')}</Busy>
+        <Busy pending={pending} className="btn btn-danger" name="decision" value="return" testId="review-return">{t('field.review.return')}</Busy>
       </div>
     </form>
   );

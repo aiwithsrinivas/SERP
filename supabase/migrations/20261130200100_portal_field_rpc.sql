@@ -655,6 +655,25 @@ $$;
 
 comment on function portal.field_add_evidence(text, uuid, uuid, text, integer, text, text, timestamptz, boolean, text, numeric, numeric, numeric, uuid) is 'Registers an evidence file before its bytes are uploaded: the guard checks the parent (the caller''s own visit or report, not accepted), the MIME allow-list, the size limit and location consent, and sets the storage path district/<code>/field/<yyyy>/<mm>/<id>.<ext>. The caller then uploads the bytes to that path (Storage policy: authz.field_evidence_object insert) and calls portal.field_confirm_evidence. Idempotent on client_uuid. Security invoker.';
 
+-- Whether an object is in a bucket (Supabase Storage). Security definer: the storage select policy hides an evidence object
+-- until it is confirmed, so the confirming user cannot see it themselves. Static SQL, parameterised; null without a storage schema.
+create function field.storage_object_exists(p_bucket text, p_name text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if to_regclass('storage.objects') is null then
+    return null;
+  end if;
+  return exists (select 1 from storage.objects o where o.bucket_id = p_bucket and o.name = p_name);
+end;
+$$;
+
+comment on function field.storage_object_exists(text, text) is 'True when Supabase Storage holds the object (bucket, name); null where there is no storage schema (PGlite stand-in). Security definer, used only by portal.field_confirm_evidence after the caller''s evidence row was found through RLS.';
+
 create function portal.field_confirm_evidence(p_district_code text, p_id uuid)
 returns timestamptz
 language plpgsql
@@ -676,10 +695,8 @@ begin
     return v_row.stored_at;
   end if;
   -- On Supabase the object must be in the bucket (static SQL, parameterised); the stand-in's file store confirms after writing.
-  if to_regclass('storage.objects') is not null then
-    if not exists (select 1 from storage.objects o where o.bucket_id = v_row.storage_bucket and o.name = v_row.storage_path) then
-      raise exception using errcode = '22023', message = 'field: the file has not arrived yet';
-    end if;
+  if field.storage_object_exists(v_row.storage_bucket, v_row.storage_path) is false then
+    raise exception using errcode = '22023', message = 'field: the file has not arrived yet';
   end if;
   update field.evidence as e set stored_at = now() where e.id = p_id returning e.stored_at into v_at;
   if v_at is null then
@@ -701,7 +718,7 @@ grant execute on function field.subject_geo(uuid, text, uuid) to authenticated, 
 -- Grants: signed-in users and service jobs only (functions are created with PUBLIC execute by default).
 -- ---------------------------------------------------------------------------------------------
 revoke execute on function
-  field.district_id(text), field.subject_name(text, uuid),
+  field.district_id(text), field.subject_name(text, uuid), field.storage_object_exists(text, text),
   portal.field_forms(text), portal.field_overview(text), portal.field_visits(text, uuid), portal.field_reports(text, uuid, text),
   portal.field_report(text, uuid), portal.field_link_candidates(text, uuid), portal.field_evidence(text, uuid, uuid, uuid),
   portal.field_subject_options(text, text, text),
@@ -712,7 +729,7 @@ revoke execute on function
   portal.field_confirm_evidence(text, uuid)
   from public;
 grant execute on function
-  field.district_id(text), field.subject_name(text, uuid),
+  field.district_id(text), field.subject_name(text, uuid), field.storage_object_exists(text, text),
   portal.field_forms(text), portal.field_overview(text), portal.field_visits(text, uuid), portal.field_reports(text, uuid, text),
   portal.field_report(text, uuid), portal.field_link_candidates(text, uuid), portal.field_evidence(text, uuid, uuid, uuid),
   portal.field_subject_options(text, text, text),

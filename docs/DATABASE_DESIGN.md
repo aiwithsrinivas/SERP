@@ -878,7 +878,7 @@ from their answers (numbers and counts summed, yes/no counted as yes). Nothing i
 
 **Storage (SECURITY_DESIGN §4).** Private bucket `field-evidence` (`file_size_limit` 4 MiB, the MIME allow-list
 above). The row comes first (`portal.field_add_evidence` returns the path), the bytes follow as the user, then
-`portal.field_confirm_evidence` (on Supabase it checks `storage.objects`). Policies on `storage.objects` (select / insert
+`portal.field_confirm_evidence` (on Supabase it checks the object through the definer helper `field.storage_object_exists`, because the select policy hides an unconfirmed object). Policies on `storage.objects` (select / insert
 only) call **`authz.field_evidence_object(bucket, name, action)`**, the same rule as the row RLS: insert = the uploader's
 row not yet stored with `field.evidence.create`; select = stored and the uploader or `field.evidence.read` over the place;
 the path's district code must match. Downloads: a 5-minute signed URL through `GET /d/{district}/field/evidence/{id}`.

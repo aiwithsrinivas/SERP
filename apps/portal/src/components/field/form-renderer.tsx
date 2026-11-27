@@ -101,14 +101,14 @@ export function FormRenderer({
       const chosen = (value: string) => multi ? Array.isArray(v) && (v as string[]).includes(value)
         : f.type === 'yes_no' ? String(v) === value : v === value;
       return (
-        <fieldset key={f.key} className="fld-question" data-testid={`q-${f.key}`} aria-describedby={describedBy}
-          aria-invalid={error ? true : undefined} aria-required={f.required ? true : undefined}>
+        <fieldset key={f.key} className="fld-question" data-testid={`q-${f.key}`} aria-describedby={describedBy}>
           <legend className="text-sm font-medium">{label}</legend>
           {helpEl}
           <div className="fld-choices">
             {options.map((o) => (
               <label key={o.value} className="fld-choice" data-checked={chosen(o.value) ? 'true' : undefined}>
                 <input type={multi ? 'checkbox' : 'radio'} name={`${id}-choice`} value={o.value} checked={chosen(o.value)} disabled={disabled}
+                  aria-invalid={error ? true : undefined}
                   onChange={(e) => {
                     if (multi) {
                       const list = Array.isArray(v) ? [...(v as string[])] : [];
