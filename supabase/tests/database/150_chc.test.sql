@@ -71,7 +71,8 @@ select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.prona
               and not coalesce(p.proconfig, '{}') @> array['search_path=""']), 0::bigint, 'every chc function pins search_path');
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'chc' and p.prosecdef),
-  array['centre_history', 'tg_centre_cascade', 'tg_equipment_unit_ref', 'tg_inherit_centre'], 'security definer only for the history reader and the triggers');
+  array['centre_history', 'exchange_commit', 'exchange_rollback', 'exchange_stage', 'tg_centre_cascade', 'tg_equipment_unit_ref', 'tg_inherit_centre'],
+  'security definer only for the history reader, the Data Exchange target functions (pgTAP 281) and the triggers');
 select ok(not has_function_privilege('anon', 'chc.centre_history(uuid)', 'execute'), 'anon cannot read CHC history');
 select is((select count(*) from iam.permissions where code like 'chc.%'), 4::bigint, 'four chc permission codes are seeded');
 select ok(exists (select 1 from core.modules where key = 'chc'), 'module chc is registered');
