@@ -10,6 +10,7 @@ import {
 import { permissionOf } from '@/lib/nav';
 import type { FigureForm, OfficeForm, PageForm, PersonForm, PostForm } from '@/lib/website-forms';
 import type { Backend } from './backend';
+import { productCounts, productHistory, productQueue, productTransition } from './products';
 import { requireDistrict, type DistrictSession } from './session';
 
 /**
@@ -25,7 +26,10 @@ const s = (v: string | number | boolean | null | undefined): string | null => (v
 
 export const websiteOverview = cache(async (be: Backend, district: string): Promise<WebsiteOverview | null> => {
   const raw = await be.rpc('website_overview', { p_district_code: district });
-  return raw === null ? null : websiteOverviewSchema.parse(raw);
+  if (raw === null) return null;
+  const overview = websiteOverviewSchema.parse(raw);
+  // Products (DATABASE_DESIGN §10.3) are counted by their own function and merged here.
+  return { ...overview, counts: [...overview.counts, ...(await productCounts(be, district))] };
 });
 
 /** `/d/[district]/website/…`: the district must be the user's, and the user needs the section's permission. */
@@ -50,9 +54,13 @@ export async function listPages(be: Backend, district: string, id: string | null
   return pageItemSchema.array().parse(await be.rpc('website_pages', { p_district_code: district, p_id: id }));
 }
 export async function websiteQueue(be: Backend, district: string): Promise<QueueRow[]> {
-  return queueRowSchema.array().parse(await be.rpc('website_queue', { p_district_code: district }));
+  const [rows, products] = await Promise.all([
+    be.rpc('website_queue', { p_district_code: district }).then((r) => queueRowSchema.array().parse(r)), productQueue(be, district),
+  ]);
+  return [...rows, ...products].sort((a, b) => Number(a.status === 'approved') - Number(b.status === 'approved') || a.updated_at.localeCompare(b.updated_at));
 }
 export async function websiteHistory(be: Backend, district: string, type: WebsiteItemType | null, id: string | null): Promise<HistoryRow[]> {
+  if (type === 'product') return id ? productHistory(be, district, id) : [];
   return historyRowSchema.array().parse(await be.rpc('website_history', { p_district_code: district, p_item_type: type, p_id: id }));
 }
 export async function websiteFigures(be: Backend, district: string): Promise<FigureItem[]> {
@@ -97,6 +105,7 @@ export async function savePage(be: Backend, f: PageForm): Promise<SavedItem> {
 }
 
 export async function transition(be: Backend, district: string, type: WebsiteItemType, id: string, action: WorkflowAction, note: string | null): Promise<string> {
+  if (type === 'product') return productTransition(be, district, id, action, note);
   const status = await be.rpc('website_transition', { p_district_code: district, p_item_type: type, p_id: id, p_action: action, p_note: note });
   return String(status);
 }

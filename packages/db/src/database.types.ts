@@ -1362,6 +1362,34 @@ export type Database = {
         Args: { "p_user_id": string };
         Returns: boolean;
       };
+      "product_categories": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "product_counts": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "product_history": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "product_queue": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "product_save": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_slug": string; "p_category": string; "p_name_en": string; "p_name_te": string; "p_te_working": boolean; "p_description_en": string; "p_description_te": string; "p_unit_en": string; "p_unit_te": string; "p_price_inr": number; "p_min_order_en": string; "p_min_order_te": string; "p_availability_en": string; "p_availability_te": string; "p_producer_type": string; "p_producer_institution_id": string; "p_consent_recorded_on": string; "p_note_en": string; "p_note_te": string; "p_sort_order": number; "p_submit": boolean };
+        Returns: unknown[];
+      };
+      "product_transition": {
+        Args: { "p_district_code": string; "p_id": string; "p_action": string; "p_note": string };
+        Returns: string;
+      };
+      "products": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
       "proj_add_link": {
         Args: { "p_district_code": string; "p_project_id": string; "p_unit_id": string; "p_object_type": string; "p_object_id": string; "p_role": string; "p_members_covered": number; "p_note": string };
         Returns: string[];
@@ -1640,6 +1668,18 @@ export type Database = {
       };
       "posts": {
         Args: { "p_code": string; "p_kind": string };
+        Returns: unknown[];
+      };
+      "product": {
+        Args: { "p_code": string; "p_slug": string };
+        Returns: unknown[];
+      };
+      "product_categories": {
+        Args: { "p_code": string };
+        Returns: unknown[];
+      };
+      "products": {
+        Args: { "p_code": string };
         Returns: unknown[];
       };
       "resolve_host": {

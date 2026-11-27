@@ -18,6 +18,7 @@
     "./users": "./src/users.ts",
     "./settings": "./src/settings.ts",
     "./fieldapp": "./src/fieldapp.ts",
+    "./products": "./src/products.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

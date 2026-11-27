@@ -580,7 +580,7 @@ These get proper tables because they have their own lifecycle, not just targets.
 | `chc.*` | Custom Hiring Centres, equipment, rates, bookings, cashbook | See §14.4 (replaces `fpo.chcs`, `fpo.chc_equipment`, `fpo.chc_hirings`) |
 | `inst.meetings` | Meetings of any institution (SHG monthly, VO/MS general body and EC, FPO board/AGM), attendance, decisions | institution_id, meeting_type, held_on, attendance, minutes document, decisions (form) |
 | `inst.crps` | CRP registry (CRPs are SHG members working as community resource persons) | person_id, crp_type, assigned_geo, active |
-| `content.products` | Product catalogue | producer type and id, category, name_en/te, description, price_range, images, status |
+| `content.products` | Product catalogue (as migrated: §10.3) | producer type and id, category, name_en/te, description, price_range, images, status |
 | `content.enquiries` | Buyer enquiries | product_id, name, phone, message, status (no payment) |
 
 ---
@@ -721,6 +721,8 @@ Simple values that change behaviour without code, such as alert thresholds, reco
   `settings.write:<key>` here), `settings_save(district, key, scope district|platform, value JSON text, row_version)`,
   `settings_reset(district, key, row_version)` (soft-deletes the district row, #308), `settings_history(district, key)`
   (audit trail via `core.setting_history`, security definer). pgTAP `290_settings_registry`, `291_settings_write`.
+- **As seeded (product catalogue slice 1, 30-Nov-2026):** `public_site.product_categories`: jsonb array of `{key, name_en, name_te, icon, tone}` (16 categories, §10.3); a district override replaces the list. A `public_site.*` key, so the public site reads it through `authz.public_setting`. Written by the Super Admin (OPEN_DECISIONS #323).
+
 - **As seeded (demo data pack, 29-Nov-2026):** `demo.data.present` (boolean, platform default `false`). The removable demo data pack (`tools/demo-data`, `supabase/demo/load.sql`) writes the district row `true` and `supabase/demo/remove.sql` deletes it; while it is true the portal shows a "Demo data" banner on every page of the district (`portal.demo_status`, OPEN_DECISIONS #180–#189). Written only by the pack as the database owner, never from a screen.
 - **As seeded (field app slice 1, 30-Nov-2026):** `field.sync.stale_hours` (number of hours, platform default 24, allowed 12 · 24 · 48 · 72 · 168, database check `settings_field_sync_stale_hours`). Read by `field.sync_stale_hours` (§8.2); written by the Super Admin until `field.sync.configure` and the editor exist (OPEN_DECISIONS #266).
 
@@ -1096,6 +1098,65 @@ Migrations: `supabase/migrations/20261126300000_content_workflow_v2.sql` (strict
 | `website_save_site_name(code, name_te)` | Sets `core.districts.name_te` (LGD has no Telugu name). RLS: `core.district.update` (District Admin, State Admin). Must contain Telugu script; empty clears it |
 | `website_save_setting(code, key, value)` | District override of `public_site.helpline` or `public_site.grievance_url` (https only); empty = back to the platform default (override soft-deleted). RLS on `core.settings`: Super Admin only until the settings registry delegates these keys (OPEN_DECISIONS #56) |
 
+### 10.3 SHG product catalogue, slice 1 (as migrated, 30-Nov-2026)
+
+Migrations: `supabase/migrations/20261130600000_content_products.sql` (table, rule triggers, RLS, grants, link role, the
+`mkt.lots.product_id` foreign key), `20261130600100_portal_products_rpc.sql` (the staff surface) and
+`20261130600200_public_site_products.sql` (the anon read surface). Same rules as §10.1: RLS with select/insert/update
+policies through `authz.*`, no delete policy or grant, geo_path + housekeeping + audit triggers, `COMMENT ON` everything;
+`content` stays **unexposed**. **No new permission code**: products use the `content.page.*` / `content.publish` codes and
+the §10.2 workflow (draft → in review → approved by the PD → published by the District Admin → withdrawn), enforced by the
+shared guard `content.tg_workflow_guard` (v2). Decisions: OPEN_DECISIONS #320–#339.
+
+| Table | Key columns (besides the standard columns of §2 and the workflow columns of §10.1) | Notes |
+|---|---|---|
+| `content.products` | `slug` (URL-safe, ≤ 80, unique per district among live rows), `category` (a key of the configuration list below; checked by trigger when set or changed), `name_en` (required, ≤ 200) and `name_te` (≤ 200), `te_working_translation` (the Telugu text is a working translation pending native review), `description_en/te` (one line, ≤ 300), `unit_en/te` (≤ 60, e.g. "500 g pack"), `price_inr` (numeric(12,2) > 0; **null = "Price on request from the DRDA"**, never pre-filled; a price needs an English unit), `min_order_en/te` (≤ 120), `availability_en/te` (≤ 200), `producer_type` (`shg` · `fpo` · `vo`), `producer_institution_id` → `inst.institutions` (**internal**, optional), `producer_consent_recorded_at` (when the producer group's consent to the listing was recorded), `note_en/te` (≤ 200, only what staff enter, e.g. natural farming), `image_media_id` → `content.media` (optional; kind `image`, same district), `sort_order` | District-level listings (`geo_unit_id` null in this slice; the save function never sets a place). Check **`products_listing_ready`**: an item `in_review`, `approved` or `published` has a producer type and a recorded consent (PUBLIC_WEBSITE_SITEMAP §3 "producer consent recorded"). Check **`products_price_unit`**: a price has a unit. The public site shows the image only once its `content.media` row is published (rights and consent confirmed, §10.1); there is **no upload in this slice** (no Storage in the local stand-in; OPEN_DECISIONS #327) |
+
+**Rule triggers** (BEFORE, in name order): `products_05_geo_path` (`geo.tg_set_geo_path`), `products_07_producer`
+(`inst.tg_institution_ref('producer_institution_id', 'product_producer')`: a live, active or dormant institution of the
+same district whose type has the link role `product_producer`, readable by the signed-in user; 23514 otherwise),
+`products_08_rules` (`content.tg_product_rules`, security definer: the category is a key of the district's effective
+`public_site.product_categories` list when it is set or changed; a linked producer's type equals `producer_type`; the image
+is an `image` row of `content.media` of the same district; `te_working_translation` is false without a Telugu name),
+`products_10_workflow` (`content.tg_workflow_guard`), `products_20_housekeeping`, then `products_90_audit` (AFTER).
+
+**Configuration.**
+- `core.settings` key **`public_site.product_categories`** (seeded platform default; a district override replaces the whole
+  list): a jsonb array of `{key, name_en, name_te, icon, tone}` in display order. `key` matches `^[a-z][a-z0-9_]{0,39}$`;
+  `icon` and `tone` name the public design kit's icon and card tone (unknown values fall back to the default look). The
+  seeded list has 16 categories derived from the DRDA Vizianagaram product list of 26-11-2026 (pickles and pastes, flours and
+  millet foods, spices and powders, moringa, oils, snacks, cashew and nuts, jaggery and preserves, honey and juices, bamboo,
+  bags, home and décor, terracotta and coir, soaps and cleaning, eco-friendly disposables, textiles and garments; Telugu
+  labels are working translations). It is a `public_site.*` key, so `authz.public_setting` returns it to the public site.
+- `inst.institution_types.link_roles` gains **`product_producer`** for `shg`, `fpo` and `vo` (§4.5.1), so the portal's
+  producer picker (`portal.inst_link_options`) offers exactly those types.
+- `mkt.lots.product_id` gets its foreign key to `content.products` (OPEN_DECISIONS #145; added `not valid`, then
+  validated; the column is null everywhere).
+
+**Anon.** Policy `products_public_select`: `status = 'published' and deleted_at is null and authz.public_site_enabled(district_id)`.
+Column-level `select` on the public columns only: **never** `producer_institution_id`, `producer_consent_recorded_at`,
+`te_working_translation`, the `*_by` stamps or the source columns.
+
+**Staff functions** (schema `portal`, security invoker, `authenticated` only; named `product_*` so the §10.2 set stays as it is):
+
+| Function | What it does |
+|---|---|
+| `product_categories(code)` | The district's effective category list (key, names, icon, tone, seq) |
+| `product_counts(code)` | Rows `(item_type 'product', kind 'product', status, n)` of the products the caller can see, merged into the Website Manager overview counts by the portal |
+| `products(code, id)` | List (id null) or one product, drafts included: every column above, the linked producer's name, type and official code (when the caller can read it), the last editor's name, `source_system` and `source_record_id` |
+| `product_save(code, id, row_version, slug, category, name_en, name_te, te_working, description_en, description_te, unit_en, unit_te, price_inr, min_order_en, min_order_te, availability_en, availability_te, producer_type, producer_institution_id, consent_recorded_on, note_en, note_te, sort_order, submit)` | Insert (id null) or update. An empty slug is made from the English name (`content.slugify`). A linked producer sets the producer type. The consent date is an IST date, not in the future. **Sending for review needs the producer type and the consent date** (22023, message names the producer); a price needs a unit. Status rules of §10.2 (`content.status_after_edit`); `row_version` mismatch = 40001; a duplicate slug = 23505 |
+| `product_transition(code, id, action, note)` | The five §10.2 steps with the same permissions and status rules; `submit` and `publish` also need the producer type and the consent (22023). Notes go to `audit.log_event` (`content_sent_back` / `content_withdrawn`) |
+| `product_queue(code)` | In-review and approved products, in the shape of `website_queue` rows (merged into the Approval queue by the portal) |
+| `product_history(code, id)` | Workflow events of one product from the audit log through the security-definer helper `content.product_history(district_id, id)` (same rules as `content.workflow_history`) |
+
+**Public functions** (schema `public_site`, security invoker, `anon` only):
+
+| Function | Returns |
+|---|---|
+| `product_categories(code)` | The district's category list (key, names, icon, tone, seq) with the number of published products in each |
+| `products(code)` | Published products of a site-enabled district: slug, category, names, description, unit, price, minimum order, availability, producer type, note, the published image (bucket, path, size, alt text), published / updated time. **No producer link, consent or staff column** |
+| `product(code, slug)` | One published product (the product page); no row = not published (404) |
+
 ---
 
 ## 11. Audit
@@ -1149,7 +1210,7 @@ Row changes are written by a generic trigger attached to every business table. A
 `data`: form_submissions
 `wf`: instances · events
 `exchange`: external_systems · templates · import_batches · import_rows (migrated, §9.1) · matches · reconciliations
-`content`: pages · page_translations · posts · media · documents · offices · people (migrated, §10.1) · galleries · products · enquiries
+`content`: pages · page_translations · posts · media · documents · offices · people (migrated, §10.1) · products (migrated, §10.3) · galleries · enquiries
 `analytics`: published_figures (migrated, §10.1) · indicator_values · (materialised rollup views)
 `public_site` (functions only, exposed to `anon`): §10.1
 `audit`: events
@@ -1574,7 +1635,7 @@ Matches can be added or removed only at stages `enquiry` and `matched` (after th
 | Table | Key columns (besides the standard columns of §2) | Notes |
 |---|---|---|
 | `mkt.commodities` | `code` (`^[a-z][a-z0-9_]{1,39}$`, unique among live rows), `kind` (`produce` · `product` · `service`), `name_en` (required), `name_te`, `source_note`, `sort_order`; platform table (no `district_id`), standard columns without district / geography / trust | **Platform vocabulary, seeded empty** (no commodity list exists in the sources, OPEN_DECISIONS #144): added by holders of `mkt.commodity.manage` (State Admin, Super Admin). Readable by holders of any `mkt.lot.read` / `mkt.enquiry.read` assignment. Retired by `record_status = inactive`, never deleted |
-| `mkt.lots` | `code`, `kind`, `commodity_id` (→ commodities), `product_id` (uuid → `content.products`, **no FK** until the product catalogue exists, #145), `geo_unit_id` (**required**: the internal LGD mandal or village of the lot; drives RLS and the APM check; **never public**), `variety`, `stage` (`expected` · `stock`; null for services), `qty_low_t` / `qty_high_t` / `qty_t` (tonnes, 2 decimals), `qty_per` (null · `week` · `month`), `capacity_text` (services, required for them), `months` smallint[] (1–12, 1 to 12 distinct values), `season_year` (2020–2100), `grade`, `certifications` text[] (≤ 10, each ≤ 80), `packing`, `link_page` (a public page key, `^[a-z0-9-]{1,40}$`), `notes` (internal), `status` (`draft` · `published` · `withdrawn`), `verified_by` / `verified_at` / `check_note`, `published_by` / `published_at`, `withdrawn_by` / `withdrawn_at` / `withdrawn_reason` | Check constraint **`lots_quantity_rule`**: produce and product lots have a stage; `expected` = `0 < qty_low_t ≤ qty_high_t` with `qty_t` null; `stock` = `qty_t > 0` with no range; services have no stage and no tonnes but a capacity text. RLS: select `mkt.lot.read`; insert `mkt.lot.create`; update `mkt.lot.update` or `mkt.lot.check` or `mkt.lot.publish` (the guard decides the step) |
+| `mkt.lots` | `code`, `kind`, `commodity_id` (→ commodities), `product_id` (uuid → `content.products`; foreign key since the product catalogue, §10.3, #145; still null in practice), `geo_unit_id` (**required**: the internal LGD mandal or village of the lot; drives RLS and the APM check; **never public**), `variety`, `stage` (`expected` · `stock`; null for services), `qty_low_t` / `qty_high_t` / `qty_t` (tonnes, 2 decimals), `qty_per` (null · `week` · `month`), `capacity_text` (services, required for them), `months` smallint[] (1–12, 1 to 12 distinct values), `season_year` (2020–2100), `grade`, `certifications` text[] (≤ 10, each ≤ 80), `packing`, `link_page` (a public page key, `^[a-z0-9-]{1,40}$`), `notes` (internal), `status` (`draft` · `published` · `withdrawn`), `verified_by` / `verified_at` / `check_note`, `published_by` / `published_at`, `withdrawn_by` / `withdrawn_at` / `withdrawn_reason` | Check constraint **`lots_quantity_rule`**: produce and product lots have a stage; `expected` = `0 < qty_low_t ≤ qty_high_t` with `qty_t` null; `stock` = `qty_t > 0` with no range; services have no stage and no tonnes but a capacity text. RLS: select `mkt.lot.read`; insert `mkt.lot.create`; update `mkt.lot.update` or `mkt.lot.check` or `mkt.lot.publish` (the guard decides the step) |
 | `mkt.lot_producers` | `lot_id`, `institution_id` (→ `inst.institutions`, FK), `share_t` (planned share in tonnes, optional), `note`; unique (lot, institution) among live rows | **Internal.** District and geography copied from the lot (`mkt.tg_inherit_parent`). The institution rule trigger `inst.tg_institution_ref('institution_id', 'mkt_producer')` (§4.5.1): live, same district, readable by the user, of a type with the link role **`mkt_producer`** (configuration, seeded for FPO, SHG, MS and VO). RLS: select `mkt.lot.read`; insert / update `mkt.lot.update` |
 | `mkt.buyers` | `name` (required, unique per district among live rows), `buyer_type` (`trader` · `processor` · `retailer` · `exporter` · `institution` · `other`), `place`, `contact_phone`, `contact_email`, `website` (https), `notes`, masked columns; `data_class` default `restricted`, `geo_unit_id` always null (district level) | Staff-maintained registry of **organisations**. RLS: select `mkt.buyer.read`; insert / update `mkt.buyer.manage` |
 | `mkt.enquiries` | `lot_id` (→ lots, null = commodity-level), `commodity_id` (required; copied from the lot), `buyer_id` (→ buyers, optional), `organisation`, `buyer_type`, `contact_name`, `contact_phone`, `contact_email` (phone or e-mail required), masked columns, `channel` (`phone` · `email` · `letter` · `visit` · `other`), `received_on` (not in the future), `quantity_t`, `delivery_place`, `preferred_from` / `preferred_to`, `quality_requirements`, `consent_at` (required: the buyer agreed that the DRDA keeps the contact for this enquiry), `buyer_checked_by` / `buyer_checked_at` / `buyer_check_note`, `stage`, `introduced_by` / `introduced_at`, `closed_at` / `closed_reason`, `notes`; `data_class` default `restricted`, `geo_unit_id` always null | District-level: only district-wide holders see enquiries (an APM does not). RLS: select `mkt.enquiry.read`; insert `mkt.enquiry.create`; update `mkt.enquiry.update` or `.match` or `.reveal` (the guard decides) |

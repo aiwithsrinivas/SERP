@@ -261,6 +261,7 @@ export function websiteErrorKey(code: string | undefined, message = ''): string 
     case '23505': return 'website.errors.conflict';
     case 'P0002': return 'website.errors.not_found';
     case '22023':
+      if (/producer/i.test(message)) return 'website.errors.producer';
       if (/consent/i.test(message)) return 'website.errors.consent';
       if (/cannot be moved|already withdrawn/i.test(message)) return 'website.errors.wrong_status';
       return 'website.errors.invalid';
@@ -271,7 +272,7 @@ export function websiteErrorKey(code: string | undefined, message = ''): string 
 }
 
 /** Message keys a page may show from `?error=` (anything else is ignored). */
-export const WEBSITE_ERROR_KEYS = ['forbidden', 'stale', 'conflict', 'invalid', 'not_found', 'wrong_status', 'consent', 'unavailable'] as const;
+export const WEBSITE_ERROR_KEYS = ['forbidden', 'stale', 'conflict', 'invalid', 'not_found', 'wrong_status', 'consent', 'unavailable', 'producer'] as const;
 export function errorParam(value: string | undefined): string | null {
   return (WEBSITE_ERROR_KEYS as readonly string[]).includes(value ?? '') ? `website.errors.${value}` : null;
 }

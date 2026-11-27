@@ -414,7 +414,8 @@
       "updates": "Updates",
       "figures": "Published figures",
       "queue": "Approval queue",
-      "site": "Site details"
+      "site": "Site details",
+      "products": "Products"
     },
     "status": {
       "draft": "Draft",
@@ -428,7 +429,8 @@
       "page": "Page",
       "post": "Update",
       "office": "Office",
-      "person": "Who's who"
+      "person": "Who's who",
+      "product": "Product"
     },
     "overview": {
       "siteStatus": "Public site",
@@ -462,7 +464,8 @@
         "stories": "Stories",
         "offices": "Office addresses (Contact)",
         "people": "Who's who",
-        "figures": "District figures: {names}"
+        "figures": "District figures: {names}",
+        "products": "Products (Buy from SHGs)"
       }
     },
     "list": {
@@ -742,7 +745,8 @@
       "not_found": "This item is not in your area, or it no longer exists.",
       "wrong_status": "This item changed in the meantime, so this step is no longer possible. Reload the page to see where it is now.",
       "consent": "A story needs the date its written consent was recorded.",
-      "unavailable": "This could not be saved. Please try again."
+      "unavailable": "This could not be saved. Please try again.",
+      "producer": "A product needs its producer type (SHG, FPO or VO) and the date the producer group's consent was recorded before it can be sent for review or published."
     },
     "validation": {
       "required": "This is required.",
@@ -764,6 +768,69 @@
       "titleForText": "Add a title in this language too.",
       "mandalRequired": "Choose the mandal.",
       "invalid": "Check this value."
+    },
+    "products": {
+      "title": "Products",
+      "intro": "Products made by women's groups (SHGs), farmer organisations (FPOs) and village organisations (VOs), for the public \"Buy from SHGs\" pages. The public site shows the producer type and the district only, never the group's name or village. Prices are optional: without one the site says \"Price on request from the DRDA\".",
+      "new": "Add product",
+      "emptyHint": "Add the first product. It stays a draft until it is sent for review; the PD approves and the District Admin publishes it.",
+      "districtOnly": "Products are listed for the whole district. Ask a district-level user to add them.",
+      "priceOnRequest": "Price on request from the DRDA",
+      "notSet": "Not set yet",
+      "fromDrda": "From the DRDA list",
+      "workingTe": "Telugu: working translation",
+      "missing": "Before review, record: {list}",
+      "missingItem": {
+        "producer": "the producer type",
+        "consent": "the date of the producer group's consent"
+      },
+      "groupCount": "{n, plural, one {# product} other {# products}} · {published} published",
+      "sortOrder": "Category order",
+      "producerTitle": "Producer group (internal)",
+      "producerHint": "Only the producer type is shown publicly (\"SHG · district\"). The group's name, mandal and village stay inside the portal; the DRDA introduces buyers (ADR-19). List a product only with the group's consent.",
+      "producerHidden": "A linked group outside your area",
+      "noPhoto": "Photo: upload comes with file storage. Until then the public page shows a drawing, never a stock or generated image.",
+      "previewHidden": "The producer group, the consent record and staff notes are never shown on the public site.",
+      "producerType": {
+        "shg": "SHG",
+        "fpo": "FPO",
+        "vo": "VO"
+      },
+      "fields": {
+        "category": "Category",
+        "slug": "Web address",
+        "slugHint": "Lower-case letters, digits and hyphens. Leave empty to make it from the English name.",
+        "name": "Product name",
+        "description": "One-line description",
+        "descriptionHint": "Only what the group or the DRDA says about the product.",
+        "unit": "Unit",
+        "unitHint": "For example \"500 g pack\" or \"kg\". Needed when a price is given.",
+        "price": "Price per unit (₹)",
+        "priceHint": "Optional. Only the price the group lists; leave empty for \"Price on request from the DRDA\".",
+        "minOrder": "Minimum order",
+        "availability": "When available",
+        "availabilityHint": "For example \"All year\" or \"October to December\".",
+        "note": "Note",
+        "noteHint": "Optional, only if the DRDA confirms it (for example natural farming).",
+        "teWorking": "This Telugu text is a working translation (needs review)",
+        "producerType": "Producer type",
+        "producerTypeHint": "Set automatically when a producer group is linked.",
+        "consent": "Producer group's consent recorded on",
+        "consentHint": "The date the group agreed to be listed. Needed to send for review.",
+        "producerGroup": "Producer group (Institution Registry)",
+        "producerGroupHint": "Optional. SHGs, FPOs and VOs of the district that you can see."
+      },
+      "validation": {
+        "price": "Enter a price above zero with at most two decimals, or leave it empty.",
+        "unitForPrice": "A price needs its unit (English).",
+        "producerRequired": "Choose the producer type (or link the producer group) before sending for review.",
+        "consentRequired": "Record the date of the producer group's consent before sending for review.",
+        "slugNeeded": "Give a web address: the English name has no letters or digits to make one from."
+      },
+      "errors": {
+        "category": "This category is not in the configured product categories. Reload the page.",
+        "slug": "Another product of the district already uses this web address. Choose another."
+      }
     }
   },
   "institutions": {

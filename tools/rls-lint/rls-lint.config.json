@@ -29,7 +29,8 @@
     "content.posts": "public sites read published notices, news, events and stories (column grants, RLS status = published)",
     "content.offices": "public sites read published office contact details (column grants, RLS status = published)",
     "content.people": "public sites read published who's-who entries (column grants, RLS status = published)",
-    "analytics.published_figures": "public sites read published figures (column grants, RLS status = published)"
+    "analytics.published_figures": "public sites read published figures (column grants, RLS status = published)",
+    "content.products": "public sites read published SHG products (column grants without the producer link or consent, RLS status = published; DATABASE_DESIGN §10.3)"
   },
   "auditExempt": {
     "audit.events": "is the audit log itself (append-only)",

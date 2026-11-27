@@ -18,6 +18,7 @@ import { isLocale, type Locale } from '@serp/i18n';
 export const PAGE_SLUGS = [
   'about', 'schemes', 'start-a-business', 'livelihoods', 'projects', 'updates', 'contact', 'for-buyers',
   'accessibility', 'privacy', 'terms', 'hyperlink-policy', 'copyright', 'help', 'sitemap', 'screen-reader-access',
+  'products',
 ] as const;
 export type PageSlug = (typeof PAGE_SLUGS)[number];
 export type SitePage = 'home' | PageSlug;

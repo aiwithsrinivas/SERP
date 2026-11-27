@@ -10,6 +10,7 @@ personal data. DATABASE_DESIGN §14.1.4; the first batch: docs/data/DRDA_VIZIANA
 | `mandal_names.json` | Reviewed table: each mandal name as written → LGD mandal (exact · spelling · short · lineage · combined). A name missing here stops the generator: nothing is guessed |
 | `figures.json`, `targets.json` | Aggregate figures (indicator × programme × district or mandal) and FY targets |
 | `registers.json`, `commodities.json`, `pages.json` | Institutions, IFC clusters (villages by LGD code), CHCs and implements, commodities, Website Manager drafts |
+| `products.json` (optional) | Product catalogue drafts (`content.products`, DATABASE_DESIGN §10.3): the DRDA's product names exactly as written, the category assigned by review from `public_site.product_categories`, obvious Telugu names marked as working translations; no price, unit, producer or consent (status `draft`; never published by the load) |
 | `sum_checks.json` | Mandal rows vs the sheet total rows, from the transcription |
 | `load.sql`, `remove.sql` | **Generated**: `pnpm --filter @serp/drda-data gen` (`check` fails on drift) |
 

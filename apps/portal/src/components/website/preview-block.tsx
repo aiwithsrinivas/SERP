@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { paragraphs, type OfficeItem, type PageItem, type PersonItem, type PostItem } from '@serp/db/website';
+import type { ProductCategory, ProductItem } from '@serp/db/products';
 import { formatDay } from '@/lib/names';
+import { categoryLabel, formatPrice } from '@/lib/product-view';
 
 /**
  * Read-only preview of one item as a public page block, in one language. Plain text only (OPEN_DECISIONS #50): React
@@ -11,7 +13,8 @@ export type PreviewItem =
   | { type: 'office'; item: OfficeItem }
   | { type: 'person'; item: PersonItem }
   | { type: 'post'; item: PostItem }
-  | { type: 'page'; item: PageItem };
+  | { type: 'page'; item: PageItem }
+  | { type: 'product'; item: ProductItem; categories: ProductCategory[] };
 
 const pick = (lang: 'te' | 'en', en: string | null | undefined, te: string | null | undefined) => (lang === 'te' ? te : en) ?? null;
 
@@ -63,6 +66,23 @@ export async function PreviewBlock({ preview, lang, heading }: { preview: Previe
         {pick(lang, p.place_en, p.place_te) ? <Row ui={uiLocale} label={t('preview.place')}>{pick(lang, p.place_en, p.place_te)}</Row> : null}
         {p.last_date ? <Row ui={uiLocale} label={t('preview.lastDate')}>{formatDay(lang, p.last_date)}</Row> : null}
         {p.reference_no ? <Row ui={uiLocale} label={t('preview.reference')}>{p.reference_no}</Row> : null}
+      </>
+    );
+  } else if (preview.type === 'product') {
+    const p = preview.item;
+    const price = formatPrice(lang, p.price_inr);
+    const unit = pick(lang, p.unit_en, p.unit_te) ?? p.unit_en;
+    title = pick(lang, p.name_en, p.name_te);
+    content = (
+      <>
+        <p className="meta">{categoryLabel(lang, preview.categories, p.category)}</p>
+        {pick(lang, p.description_en, p.description_te) ? <p className="lead">{pick(lang, p.description_en, p.description_te)}</p> : null}
+        <Row ui={uiLocale} label={t('products.fields.price')}>{price ? `${price}${unit ? ` / ${unit}` : ''}` : t('products.priceOnRequest')}</Row>
+        {pick(lang, p.min_order_en, p.min_order_te) ? <Row ui={uiLocale} label={t('products.fields.minOrder')}>{pick(lang, p.min_order_en, p.min_order_te)}</Row> : null}
+        {pick(lang, p.availability_en, p.availability_te) ? <Row ui={uiLocale} label={t('products.fields.availability')}>{pick(lang, p.availability_en, p.availability_te)}</Row> : null}
+        <Row ui={uiLocale} label={t('products.fields.producerType')}>{p.producer_type ? t(`products.producerType.${p.producer_type}`) : t('products.notSet')}</Row>
+        {pick(lang, p.note_en, p.note_te) ? <Row ui={uiLocale} label={t('products.fields.note')}>{pick(lang, p.note_en, p.note_te)}</Row> : null}
+        <p className="meta" lang={uiLocale}>{t('products.previewHidden')}</p>
       </>
     );
   } else {

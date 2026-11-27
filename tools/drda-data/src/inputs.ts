@@ -148,6 +148,20 @@ export const PagesFile = z.object({
   }).refine((p) => p.en || p.te, 'a page needs a translation')),
 });
 
+/** Product catalogue drafts (content.products, DATABASE_DESIGN §10.3): names as the DRDA wrote them, categories assigned by review. */
+export const ProductsFile = z.object({
+  document: word,
+  products: z.array(strict({
+    serial: z.number().int().positive(),
+    name_en: text(200),
+    category: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),
+    name_te: text(200).optional(),
+    slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(80).optional(),
+    review_note: text(600).optional(),
+  })),
+});
+export type ProductDraft = z.infer<typeof ProductsFile>['products'][number];
+
 export interface GeoRow { lgd: string; name: string; parent: string }
 
 export interface BatchInputs {
@@ -160,6 +174,10 @@ export interface BatchInputs {
   registers: Registers;
   commodities: z.infer<typeof CommoditiesFile>['commodities'];
   pages: z.infer<typeof PagesFile>['pages'];
+  /** Product drafts (products.json; optional: a batch without one loads no product). */
+  products: { document: string; products: ProductDraft[] };
+  /** Category keys of the seeded platform list (supabase/seed/data/settings.json public_site.product_categories). */
+  productCategories: Set<string>;
   /** LGD mandals and villages of the batch district, from the district pack (districts/<key>/geography). */
   mandals: Map<string, GeoRow>;
   villages: Map<string, GeoRow>;
@@ -214,6 +232,9 @@ export function loadBatch(dir: string): BatchInputs {
     indicators: { code: string; unit: string; shape?: string; dimension?: string }[];
   }).indicators;
   const programmes = (JSON.parse(readFileSync(join(seedData, 'programmes.json'), 'utf8')) as { programmes: { code: string }[] }).programmes;
+  const settings = (JSON.parse(readFileSync(join(seedData, 'settings.json'), 'utf8')) as { settings: { key: string; value: unknown }[] }).settings;
+  const categories = settings.find((x) => x.key === 'public_site.product_categories')?.value;
+  const productsFile = join(dir, 'products.json');
   return {
     dir,
     relDir: relative(repoRoot, dir).split('\\').join('/'),
@@ -224,6 +245,8 @@ export function loadBatch(dir: string): BatchInputs {
     registers: readJson(RegistersFile, join(dir, 'registers.json')),
     commodities: readJson(CommoditiesFile, join(dir, 'commodities.json')).commodities,
     pages: readJson(PagesFile, join(dir, 'pages.json')).pages,
+    products: existsSync(productsFile) ? readJson(ProductsFile, productsFile) : { document: '', products: [] },
+    productCategories: new Set(Array.isArray(categories) ? categories.map((c) => String((c as { key?: unknown }).key)) : []),
     mandals: geo.mandals,
     villages: geo.villages,
     indicatorCodes: new Map(indicators.map((i) => [i.code, { unit: i.unit, shape: i.shape ?? 'value', dimension: i.dimension ?? 'none' }])),

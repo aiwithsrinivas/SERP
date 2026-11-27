@@ -13,6 +13,7 @@ import { createLocalUserAdminService } from './user-admin';
 import { seedLocalBuyerLots } from './buyer-lots';
 import { loadLocalDemoPack } from './demo-pack';
 import { callPublicSiteRpc, seedLocalPublicSite } from './public-site';
+import { seedLocalProducts } from './products';
 
 /**
  * LOCAL DEVELOPMENT ONLY (ADR-22). One in-process stack per Node process (kept on globalThis so Next.js dev
@@ -71,6 +72,8 @@ async function start(): Promise<LocalStack> {
     await seedLocalPublicSite(db);
     // LOCAL ONLY sample buyer lots, on request (the public e2e run): never real data (ADR-19 tests).
     if (process.env.SERP_LOCAL_SAMPLE_LOTS === '1') await seedLocalBuyerLots(db);
+    // LOCAL ONLY sample products, on request (the public e2e run): never real data (DATABASE_DESIGN §10.3 tests).
+    if (process.env.SERP_LOCAL_SAMPLE_PRODUCTS === '1') await seedLocalProducts(db);
     // LOCAL ONLY removable demo data pack, on request (screenshots, showcases): tools/demo-data, labelled sample data.
     if (process.env.SERP_LOCAL_DEMO === '1') await loadLocalDemoPack(db, root);
   }

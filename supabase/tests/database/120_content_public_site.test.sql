@@ -15,7 +15,7 @@ as $$ select d.code from core.districts d where d.id = p_district $$;
 select tests.remember('C', (select d.id from core.districts d where d.status = 'planned' order by d.lgd_code limit 1));
 
 -- ===== structure ================================================================================
-select tables_are('content', array['pages', 'page_translations', 'media', 'documents', 'posts', 'offices', 'people'], 'content tables (DATABASE_DESIGN §10.1)');
+select tables_are('content', array['pages', 'page_translations', 'media', 'documents', 'posts', 'offices', 'people', 'products'], 'content tables (DATABASE_DESIGN §10.1; products §10.3, tested in 300-304)');
 select tables_are('analytics', array['published_figures'], 'analytics tables');
 select tables_are('public_site', array[]::name[], 'public_site holds functions only');
 select is(

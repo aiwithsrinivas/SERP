@@ -12,7 +12,7 @@ import { TeLine } from './bits';
 import { NavBehaviour, TextSize } from './client';
 
 /** Which main-menu item a page belongs to (PUBLIC_WEBSITE_SITEMAP §1 primary navigation). */
-const NAV_OF: Partial<Record<SitePage, NavKey>> = { 'for-buyers': 'livelihoods' };
+const NAV_OF: Partial<Record<SitePage, NavKey>> = { 'for-buyers': 'livelihoods', products: 'livelihoods' };
 type NavKey = 'home' | 'about' | 'schemes' | 'business' | 'livelihoods' | 'projects' | 'updates' | 'contact';
 const NAV: { key: NavKey; page: SitePage }[] = [
   { key: 'home', page: 'home' }, { key: 'about', page: 'about' }, { key: 'schemes', page: 'schemes' },
@@ -85,7 +85,10 @@ export async function SiteShell({ ctx, page, children }: { ctx: SiteContext; pag
         { icon: 'tractor', title: m.t('chc'), desc: m.t('chcD'), href: L('livelihoods', 'ps-chc') },
         { icon: 'cluster', title: m.t('ifc'), desc: m.t('ifcD'), href: L('livelihoods', 'ps-ifc') },
       ] },
-      { h: m.t('buyHire'), tone: 'clay', items: [{ icon: 'package', title: m.t('buyers'), desc: m.t('buyersD'), href: L('for-buyers') }] },
+      { h: m.t('buyHire'), tone: 'clay', items: [
+        { icon: 'package', title: m.t('buyers'), desc: m.t('buyersD'), href: L('for-buyers') },
+        { icon: 'store', title: m.t('products'), desc: m.t('productsD'), href: L('products') },
+      ] },
     ] },
     updates: { cols: [
       { h: m.t('notices'), items: [

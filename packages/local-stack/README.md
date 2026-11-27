@@ -38,4 +38,7 @@ with the TOTP secrets (add one to an authenticator app, or use `pnpm local:totp 
 Pilots and the APM's mandal come from the seeded configuration (status `pilot`, LGD order). Invitation and reset links
 appear in `.local/portal-dev/mail-outbox.jsonl` and in the dev server console.
 
+LOCAL ONLY samples on request (never in `supabase/seed`): `SERP_LOCAL_SAMPLE_LOTS=1` (buyer lots, `src/buyer-lots.ts`) and
+`SERP_LOCAL_SAMPLE_PRODUCTS=1` (two published sample products and a draft, `src/products.ts`), both set by the public e2e run.
+
 Tests: `pnpm --filter @serp/local-stack test` (guard refusal; the full stack against real RLS).

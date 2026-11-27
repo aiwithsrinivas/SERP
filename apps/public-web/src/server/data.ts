@@ -4,7 +4,7 @@ import { cache } from 'react';
 import { z } from 'zod';
 import {
   documentRowSchema, figureRowSchema, mandalRowSchema, mediaRowSchema, officeRowSchema, pageListRowSchema, pageRowSchema,
-  personRowSchema, postRowSchema, publicLotSchema, resolvedHostSchema, siteListRowSchema, siteSchema, type PageKind, type PostKind,
+  personRowSchema, postRowSchema, publicLotSchema, publicProductCategorySchema, publicProductSchema, resolvedHostSchema, siteListRowSchema, siteSchema, type PageKind, type PostKind,
   type PublicSiteRpcArgs, type PublicSiteRpcName,
 } from '@serp/db';
 import { callPublicSite } from './backend';
@@ -73,5 +73,15 @@ export const loadBuyerLots = cached('buyer-lots', (code) => [tagSite(code)], (co
 
 export const loadBuyerLot = cached('buyer-lot', (code) => [tagSite(code)], async (code: string, lotCode: string) =>
   (await rows('buyer_lot', { p_code: code, p_lot_code: lotCode }, publicLotSchema))[0] ?? null);
+
+/** Product catalogue (DATABASE_DESIGN §10.3): published products, public columns only (never the producer group). */
+export const loadProductCategories = cached('product-categories', (code) => [tagSite(code)], (code: string) =>
+  rows('product_categories', { p_code: code }, publicProductCategorySchema));
+
+export const loadProducts = cached('products', (code) => [tagSite(code)], (code: string) =>
+  rows('products', { p_code: code }, publicProductSchema));
+
+export const loadProduct = cached('product', (code) => [tagSite(code)], async (code: string, slug: string) =>
+  (await rows('product', { p_code: code, p_slug: slug }, publicProductSchema))[0] ?? null);
 
 export type { PostKind };

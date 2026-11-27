@@ -18,7 +18,7 @@ export const SECTION_NAMESPACES = {
   projects: ['projects', 'chc.shared', 'website.form'],
   entrepreneurs: ['entrepreneurs', 'projects', 'chc.shared', 'website.form'],
   exchange: ['exchange', 'website.form'],
-  website: ['website'],
+  website: ['website', 'chc.shared.link'],
   figures: ['programmes', 'website.form'],
   schemes: ['schemes', 'programmes', 'chc.shared', 'website.form'],
   staff: ['invite', 'staff', 'users'],

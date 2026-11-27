@@ -217,6 +217,11 @@ until the settings registry delegates them (OPEN_DECISIONS #56). The item histor
 events of items the user may read, from the audit log; it is not the Audit log screen, which still needs
 `audit.event.read` (OPEN_DECISIONS #54).
 
+**Product catalogue slice 1** (portal `/d/{district}/website/products`, DATABASE_DESIGN §10.3) adds **no new code**: products follow the
+Website Manager rules above (create, update, approve by the PD, publish and withdraw by the District Admin). Products are
+district-level, so an APM (mandal scope) neither sees nor adds them. Linking the internal producer group also needs
+`inst.institution.read` over that group (the picker only offers groups the user reads).
+
 **PD dashboard and aggregate figures** (PD dashboard slice 1, roadmap 7a, DATABASE_DESIGN §14.1.1; seeded in
 `supabase/seed/data/permissions.json` and the role bundles in `roles.json`). Checked in the database (`authz.can` over
 the figure's district and geography, plus the guard `proj.tg_aggregate_guard`), never by role name:

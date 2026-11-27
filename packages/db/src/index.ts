@@ -116,3 +116,8 @@ export type {
   DelegationEffect, DelegationOption, DelegationRow, DelegationScope, DesignationRow, RoleOption, SettingDefinition, SettingHistoryRow,
   SettingRow, SettingScope, SettingType, SettingValue,
 } from './settings';
+export {
+  PRODUCER_TYPES, PRODUCT_PRODUCER_LINK_ROLE, productCategorySchema, productCountSchema, productItemSchema, productPage, productsRpc,
+  publicProductCategorySchema, publicProductSchema,
+} from './products';
+export type { ProducerType, ProductCategory, ProductItem, PublicProduct, PublicProductCategory } from './products';

@@ -28,7 +28,7 @@ export default async function WebsiteOverviewPage({ params }: { params: Promise<
   );
 }
 
-const TAB_OF = { page: 'pages', post: 'updates', office: 'offices', person: 'people' } as const;
+const TAB_OF = { page: 'pages', post: 'updates', office: 'offices', person: 'people', product: 'products' } as const;
 
 async function Overview({ s, district }: { s: WebsiteSession; district: string }) {
   const [t, locale] = await Promise.all([getTranslations('website'), getLocale()]);
