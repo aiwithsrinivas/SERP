@@ -1,0 +1,19 @@
+{
+  "name": "@serp/module-schemes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Module manifest (ARCHITECTURE §5.2) for the schemes module: scheme catalogue, district programmes and targets (proj.programmes facts, proj.programme_districts, proj.targets).",
+  "exports": {
+    ".": "./manifest.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@serp/module-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@serp/config": "workspace:*"
+  }
+}

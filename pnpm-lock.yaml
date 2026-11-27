@@ -80,6 +80,9 @@ importers:
       '@serp/module-projects':
         specifier: workspace:*
         version: link:../../modules/projects
+      '@serp/module-schemes':
+        specifier: workspace:*
+        version: link:../../modules/schemes
       '@serp/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
@@ -301,6 +304,16 @@ importers:
         version: link:../../packages/config
 
   modules/projects:
+    dependencies:
+      '@serp/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@serp/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+
+  modules/schemes:
     dependencies:
       '@serp/module-sdk':
         specifier: workspace:*

@@ -1241,6 +1241,30 @@ export type Database = {
         Args: { "p_invitation_id": string };
         Returns: boolean;
       };
+      "scheme_achievement": {
+        Args: { "p_district_code": string; "p_programme_code": string; "p_financial_year": string; "p_quarter": number };
+        Returns: unknown[];
+      };
+      "scheme_catalogue": {
+        Args: { "p_district_code": string; "p_programme_code": string };
+        Returns: unknown[];
+      };
+      "scheme_catalogue_save": {
+        Args: { "p_programme_code": string; "p_row_version": number; "p_category_code": string; "p_name_en": string; "p_name_te": string; "p_full_name_en": string; "p_name_confirmed": boolean; "p_sector_code": string; "p_beneficiary_type": string; "p_funding_source_en": string; "p_eligibility_summary_en": string; "p_eligibility_summary_te": string; "p_facts_source_en": string; "p_measure_indicator_code": string };
+        Returns: string;
+      };
+      "scheme_overview": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "scheme_set_district": {
+        Args: { "p_district_code": string; "p_programme_code": string; "p_status": string; "p_local_name_en": string; "p_local_name_te": string; "p_note_en": string; "p_row_version": number };
+        Returns: string;
+      };
+      "scheme_targets": {
+        Args: { "p_district_code": string; "p_programme_code": string; "p_financial_year": string; "p_id": string };
+        Returns: unknown[];
+      };
       "set_my_locale": {
         Args: { "p_locale": string };
         Returns: unknown;
@@ -1248,6 +1272,14 @@ export type Database = {
       "set_my_preferences": {
         Args: { "p_sidebar_state": string };
         Returns: unknown;
+      };
+      "target_save": {
+        Args: { "p_district_code": string; "p_programme_code": string; "p_geo_unit_id": string; "p_financial_year": string; "p_quarter": number; "p_target_value": number; "p_source_note_en": string; "p_source_note_te": string; "p_id": string; "p_row_version": number };
+        Returns: string;
+      };
+      "target_verify": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number };
+        Returns: string;
       };
       "website_figures": {
         Args: { "p_district_code": string };

@@ -29,6 +29,7 @@
     "@serp/module-institutions": "workspace:^",
     "@serp/module-programmes": "workspace:*",
     "@serp/module-projects": "workspace:*",
+    "@serp/module-schemes": "workspace:*",
     "@serp/module-sdk": "workspace:*",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.0",

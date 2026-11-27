@@ -1,0 +1,33 @@
+{
+  "$comment": "Scheme catalogue defaults per programme category (DATABASE_DESIGN §14.1.3), taken only from SCHEME_CATALOGUE: the stage pipeline of each category (§4-5 strategic targets: TA Identified -> Achieved; §6 credit fund sources: CR MCP generated -> Sanctioned -> Grounded) and the measure indicator the dashboard already uses for that category (dashboards.json). counts_as_achievement is given only where SCHEME_CATALOGUE says which stage is the achievement (TA); for CR it is not stated, so it is left out. Telugu stage names reuse the indicator labels (working translation pending native-speaker review). Sector, beneficiary type, funding source and eligibility are NOT in SCHEME_CATALOGUE and are not seeded (CLAUDE.md principle 7, OPEN_DECISIONS #125). Applied only to programmes still at the default (stages [] and no measure), so a re-run never overwrites the Super Admin's edits.",
+  "categories": [
+    {
+      "category": "strategic_target.farm",
+      "source_ref": "SCHEME_CATALOGUE §4 (pipeline TA)",
+      "measure_indicator": "targets.strategic",
+      "stages": [
+        { "code": "identified", "name_en": "Identified", "name_te": "గుర్తించినవి", "counts_as_achievement": false },
+        { "code": "achieved", "name_en": "Achieved", "name_te": "సాధించినవి", "counts_as_achievement": true }
+      ]
+    },
+    {
+      "category": "strategic_target.nonfarm",
+      "source_ref": "SCHEME_CATALOGUE §5 (pipeline TA)",
+      "measure_indicator": "targets.strategic",
+      "stages": [
+        { "code": "identified", "name_en": "Identified", "name_te": "గుర్తించినవి", "counts_as_achievement": false },
+        { "code": "achieved", "name_en": "Achieved", "name_te": "సాధించినవి", "counts_as_achievement": true }
+      ]
+    },
+    {
+      "category": "credit.fund_source",
+      "source_ref": "SCHEME_CATALOGUE §6 (pipeline CR)",
+      "measure_indicator": "credit.linkage_amount",
+      "stages": [
+        { "code": "mcp_generated", "name_en": "MCP generated", "name_te": "రూపొందిన ఎంసీపీ" },
+        { "code": "sanctioned", "name_en": "Sanctioned", "name_te": "మంజూరైనవి" },
+        { "code": "grounded", "name_en": "Grounded", "name_te": "అమలైనవి" }
+      ]
+    }
+  ]
+}

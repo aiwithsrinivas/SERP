@@ -1,0 +1,78 @@
+/* Scheme catalogue slice 1 (DESIGN_DIRECTION §4–5). Built on the design tokens only; every class is prefixed sch-.
+   Imported by the scheme screens together with the dashboard styles (trust badges, bars, facts, seg). */
+
+.sch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--serp-border-subtle);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--serp-muted);
+  white-space: nowrap;
+}
+.sch-pill[data-tone='ok'] {
+  color: var(--serp-success);
+  border-color: color-mix(in srgb, var(--serp-success) 45%, transparent);
+}
+.sch-pill[data-tone='warn'] {
+  color: var(--serp-warning);
+  border-color: color-mix(in srgb, var(--serp-warning) 45%, transparent);
+}
+.sch-missing {
+  color: var(--serp-muted);
+  font-style: italic;
+}
+.sch-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sch-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--serp-border-subtle);
+  background: var(--serp-surface-raised);
+  font-size: 13px;
+}
+.sch-stage-n {
+  font-weight: 700;
+  color: var(--serp-muted);
+}
+.sch-stage[data-achievement='true'] {
+  border-color: color-mix(in srgb, var(--serp-success) 45%, transparent);
+}
+.sch-filters {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 640px) {
+  .sch-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .sch-filters {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.sch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+[data-help-key='schemes.catalogue'] > *,
+[data-help-key='schemes.targets'] > * {
+  min-width: 0;
+}

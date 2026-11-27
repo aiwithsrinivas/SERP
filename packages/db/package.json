@@ -13,6 +13,7 @@
     "./chc": "./src/chc.ts",
     "./ifc": "./src/ifc.ts",
     "./projects": "./src/projects.ts",
+    "./schemes": "./src/schemes.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

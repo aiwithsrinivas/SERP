@@ -1105,6 +1105,86 @@ RLS: projects, legs and project-level events / milestones / assignments / links:
 `authz.can` with `proj.project.create/update`, `proj.unit.create/update`, `proj.event.create/review`. Platform tables:
 select `authz.is_member()`, insert/update `authz.has_full_control()`.
 
+### 14.1.3 Scheme catalogue, district programmes and targets, slice 1 (as migrated, 28-Nov-2026)
+
+Migrations: `supabase/migrations/20261128200000_proj_schemes_targets.sql` (columns, tables, functions, triggers, RLS) and
+`20261128200100_portal_schemes_rpc.sql` (the staff surface). Roadmap row 4a. Same rules as §14.1.1: RLS on every
+table, select/insert/update policies through `authz.*`, no delete policy or grant, housekeeping + audit triggers (+ geo_path
+trigger on `proj.targets`), `COMMENT ON` everything; `config` and `proj` stay **unexposed** (the portal uses
+`portal.scheme_*` / `portal.target_*`, security invoker). Additive only: new columns with defaults on `proj.programmes`, two
+new tables, new functions; the two existing `proj.programmes` write policies are **altered** (not dropped) so that a
+delegated State Admin can write the catalogue as well as the Super Admin. No existing function changes signature.
+
+**Catalogue facts on `proj.programmes`** (new columns; existing rows keep their values, new columns start empty):
+
+| Column | Meaning |
+|---|---|
+| `sector_code` | Livelihood sector (SCHEME_CATALOGUE §3 codes, e.g. `livestock`); null = not supplied by SERP yet |
+| `beneficiary_type` | Who is reached: `member` · `shg` · `vo` · `fpo` · `enterprise` · `farmer` · `household` (§5); null = not supplied |
+| `funding_source_en` | Funding source as SERP states it (e.g. "State", "PMFME"); null = not supplied |
+| `eligibility_summary_en` / `_te` | Short eligibility summary for staff; null = not supplied (the portal says *Not supplied by SERP yet*) |
+| `facts_source_en` | Where the catalogue facts above come from (letter, circular, SERP page and date). Required by the portal when any fact is set |
+| `stages` | jsonb array of `{code, name_en, name_te?, counts_as_achievement}` (the scheme's pipeline, §5 `SCHEME_STAGES`); checked by `proj.valid_stages` (≤ 20 stages, unique word codes, English name 1–80). `[]` = not set |
+| `measure_indicator_code` | → `config.indicators` (dimension `programme`): the indicator whose figures are this programme's **achievement**, and whose unit is the unit of its **targets** (e.g. `targets.strategic` for strategic targets, `credit.linkage_amount` for fund lines). Null = no targets can be set yet |
+
+Seeded by `supabase/seed/40_schemes_catalogue.sql` from `supabase/seed/data/schemes.json`: per category, the pipeline of
+SCHEME_CATALOGUE (§4–§5 strategic targets: TA *Identified → Achieved*; §6 fund lines: CR *MCP generated → Sanctioned →
+Grounded*) and the measure indicator the dashboard already uses for that category. It **updates only rows still at the
+default** (`stages = '[]'` and `measure_indicator_code` null), so it fills both a fresh database and one seeded before this
+slice (the seed file is new, so a hosted push runs it), and never overwrites a Super Admin edit. Sector, beneficiary
+type, funding source and eligibility are **not** in SCHEME_CATALOGUE and stay null (CLAUDE.md principle 7,
+OPEN_DECISIONS #125). A guard `proj.tg_programme_guard` keeps `code` permanent once created (signed-in users) and checks
+that the measure indicator has dimension `programme`. The category tree `config.categories` is **not** created in this
+slice; `category_code` stays the classification (OPEN_DECISIONS #120).
+
+| Table | Key columns (besides the housekeeping columns) | Notes |
+|---|---|---|
+| `proj.programme_districts` | `district_id` → `core.districts`, `programme_id` → `proj.programmes` (unique pair), `status` (`enabled` · `disabled`), `local_name_en`, `local_name_te` (the district's own label; the state name stays the key), `achievement_source` (`aggregate` = from `proj.aggregate_reports`, default · `units` = counted from the project spine), `settings` jsonb, `note_en` (why it was enabled or disabled) | District configuration, not a located record (no geo_path; rls-lint `districtConfigTables`), like `core.district_modules`. No row = the district does not run the programme. **Enabling is delegated**: insert/update need `proj.programme_district.manage` in the district **and** `authz.delegated('programme.enable', district)` (§7.2; seeded allow for State Admin and District Admin). Select: `proj.programme.read` reaching the district (`can_reach`, so mandal-scoped staff see which schemes their district runs) |
+| `proj.targets` | standard columns of §2 (`district_id` not null; `geo_unit_id` null = district level, else **a mandal of that district**; `geo_path` by trigger), `programme_id`, `financial_year` (`YYYY-YY`, April–March, `proj.valid_financial_year`), `quarter` (1–4 of that financial year, null = the whole year), `target_value` (≥ 0; whole for counts; ≤ 100 for percent), `unit` (copied from the programme's measure indicator), `source_note_en` (required: the letter or plan that fixes the target), `source_note_te`, `verified_by`, `verified_at` | One live target per district × place × programme × year × quarter (partial unique index). **Never pre-filled**: rows exist only when a person sets them. Trust ladder `reported → verified` through the shared guard `core.tg_trust_verify_guard('proj.target.set', 'proj.target.verify')`: a change puts the row back to *reported*; verifying needs `proj.target.verify`, no other change in the same step, and a different person from the one who **set or last changed** it. Guard `proj.tg_target_guard`: the programme must have a measure indicator and (for signed-in users) be **enabled for the district**; place, programme, year, quarter and unit cannot change after insert (set a new target instead); a value change needs `proj.target.set` **and** `authz.delegated('target.set', district)`. RLS: select `proj.target.read` with `can_reach` (district-level rows and the rows of one's own mandal; never another mandal's); insert `proj.target.set` over the row's district and place + delegated `target.set`; update the same, or `proj.target.verify` (the guards stop a verifier from changing values) |
+
+**Periods.** There is no `core.reporting_periods` table yet. A target names its financial year as text with a check and an
+optional quarter (OPEN_DECISIONS #121). `proj.period_bounds(financial_year, quarter)` returns the `[from, to)` date range
+(financial year from 1 April; Q1 April–June … Q4 January–March); `proj.financial_year_of(date)` gives the year of a date
+(the portal uses the IST date).
+
+**Achievement is never typed** (CORE_FOUNDATION §2, F4). `proj.programme_achievement(district_id, from, to)` (security
+invoker, so the RLS of every source applies) returns one row per programme × place (`geo_unit_id` null = district total;
+a mandal id = that mandal) with `achieved_value`, `unit`, `method`, `trust_level`, `source_system`, source note, `as_of`,
+`period_label`, `report_id` (drill-through) and `quality_flag`:
+
+- **`method = aggregate`** (default): the programme's measure-indicator row in `proj.aggregate_reports` for the district
+  (district level or a mandal) with `as_of` inside `[from, to)` (no bound = any date): `achieved_value` for pair
+  indicators, `value` otherwise. Ranked as on the dashboard (§14.1.1): verified-or-better first, then latest `as_of`,
+  then higher trust, then `source_system`, then newest. A cumulative SERP figure is shown with its own as-of date and
+  period wording; it is not split into quarters (OPEN_DECISIONS #127).
+- **`method = units`**, only where the district's `programme_districts.achievement_source = 'units'`: the rows of the
+  **hook** `proj.programme_unit_counts(district_id, from, to)` → `(programme_id, geo_unit_id, achieved_value, as_of,
+  trust_level, source_note_en)`, unit `count`. **In this slice the hook returns no rows** (stub, security invoker). After
+  the project spine (`proj.projects` / `proj.units` / `proj.events`, built in parallel) is merged, it is replaced with
+  `create or replace` (same signature): the number of units of the district's projects of that programme that reached
+  canonical status `grounded` (latest accepted event) inside `[from, to)` (or up to `to` when `from` is null), one row per
+  mandal of the unit and one district-total row (`geo_unit_id` null), `trust_level` `verified` when every counted event
+  was accepted by a reviewer, else `reported` (OPEN_DECISIONS #126). Aggregates are not used for a programme a district
+  counts from units.
+
+The portal compares a target with an achievement only when both have the same unit; otherwise it shows both with their
+units and no percentage.
+
+| Function (schema `portal`, security invoker, `authenticated` only) | What it does |
+|---|---|
+| `scheme_overview(code)` | jsonb: district, current financial year (IST), number of enabled programmes, and what the caller may do district-wide: `read`, `manage_catalogue` (`proj.programme.manage` at state level + delegated `programme.catalogue.manage`), `enable` (permission + delegated `programme.enable`), `targets_read`, `targets_set` (permission + delegated `target.set`), `targets_verify`, `figures_read` |
+| `scheme_catalogue(code, programme_code)` | The live programmes (all, or one) with their catalogue facts, stages, measure indicator, `record_status`, `row_version`, and the district's settings (status, local names, achievement source, note, its row version) and number of live targets |
+| `scheme_set_district(code, programme_code, status, local_name_en, local_name_te, note_en, row_version)` | Enable or disable a programme for the district, with local labels; first time inserts (row version null), later updates (row version must match, else 40001). Needs `proj.programme_district.manage` + delegated `programme.enable` |
+| `scheme_targets(code, programme_code, financial_year, id)` | Live targets of the district (filters optional) with place name and level, trust, creator / last editor / verifier names when the caller may see them, `created_by_me`, `last_changed_by_me` |
+| `scheme_achievement(code, programme_code, financial_year, quarter)` | `proj.programme_achievement` for the period, with programme code and place names |
+| `target_save(code, programme_code, geo_unit_id, financial_year, quarter, target_value, source_note_en, source_note_te, id, row_version)` | Sets a target (`id` null; refused with 23505 when one exists for that place and period: change it instead) or changes its value and source (`id` + `row_version`, else 40001); a change puts a verified target back to *reported*. Needs `proj.target.set` over the place + delegated `target.set`; the programme must be enabled for the district |
+| `target_verify(code, id, row_version)` | `reported → verified` (`proj.target.verify`; not the person who set or last changed it; row version must match, else 40001) |
+| `scheme_catalogue_save(programme_code, row_version, category_code, name_en, name_te, full_name_en, name_confirmed, sector_code, beneficiary_type, funding_source_en, eligibility_summary_en, eligibility_summary_te, facts_source_en, measure_indicator_code)` | **State master** (CORE_FOUNDATION §12): adds a programme (`row_version` null, new code) or changes one. Needs `proj.programme.manage` at state level **and** delegated `programme.catalogue.manage`; no delegation row is seeded, so only the Super Admin can until the Super Admin delegates it (OPEN_DECISIONS #124). A fact needs its source note |
+
+`proj.programmes` write policies become `authz.can('proj.programme.manage', null, null) and
+authz.delegated('programme.catalogue.manage', null)` (true for the Super Admin, as before; true for a State Admin only
+once delegated). Read stays `authz.is_member()`.
+
 ### 14.2 Circulars (`docs`)
 
 | Table | Purpose |

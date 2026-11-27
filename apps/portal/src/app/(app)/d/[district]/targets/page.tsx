@@ -4,13 +4,16 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { indexValues, settingList } from '@serp/db/dashboard';
 import { EmptyState } from '@/components/empty-state';
 import { LoadingBlock } from '@/components/loading-block';
-import { TargetsBoard, type Ctx } from '@/components/dashboard/widgets';
+import { TargetsBoard, type BoardTargets, type Ctx } from '@/components/dashboard/widgets';
+import { formatFigure } from '@/lib/dashboard-view';
+import { schemeHref } from '@/lib/schemes-view';
 import { boardParams } from '@/lib/figure-forms';
 import { localName } from '@/lib/names';
 import { permissionOf } from '@/lib/nav';
 import {
   dashboardPage, dashboardValues, indicators, programmes, requireFigures, type FiguresSession,
 } from '@/server/dashboard';
+import { schemeOverview, schemeTargets } from '@/server/schemes';
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('programmes'))('targets.title') };
@@ -46,6 +49,21 @@ async function Targets({ s, district, search }: { s: FiguresSession; district: s
     index: indexValues(values), indicators: new Map(registry.map((i) => [i.code, i])), programmes: progs,
   };
   const board = boardParams(search, widget ? settingList(widget.settings, 'programme_categories') : []);
+  // District targets of the current financial year (whole year, district level) next to the SERP figures, when the viewer
+  // may read targets (scheme catalogue slice 1). Targets are never pre-filled: a district without any shows "—".
+  const overview = await schemeOverview(s.be, district);
+  let targets: BoardTargets | undefined;
+  if (overview?.can.targets_read) {
+    const rows = (await schemeTargets(s.be, district, { fy: overview.financial_year }))
+      .filter((x) => x.geo_unit_id === null && x.quarter === null);
+    targets = {
+      heading: t('schemes.board.target', { fy: overview.financial_year }),
+      byProgramme: new Map(rows.map((x) => [x.programme_code, {
+        text: formatFigure(x.target_value, x.unit, locale, t('programmes.units.crore')), trust: x.trust_level,
+        href: schemeHref(district, x.programme_code, `/targets/${x.id}`),
+      }])),
+    };
+  }
   return (
     <div className="grid gap-5" data-help-key="programmes.targets">
       <header className="grid gap-1">
@@ -54,7 +72,7 @@ async function Targets({ s, district, search }: { s: FiguresSession; district: s
         <p className="max-w-prose text-sm text-muted">{t('programmes.targets.intro')}</p>
       </header>
       {widget ? (
-        <TargetsBoard c={c} w={widget} tab={board.tab} sort={board.sort} base={`/d/${district}/targets`} full />
+        <TargetsBoard c={c} w={widget} tab={board.tab} sort={board.sort} base={`/d/${district}/targets`} full {...(targets ? { targets } : {})} />
       ) : (
         <EmptyState title={t('dashboard.board.noFigures')} />
       )}
