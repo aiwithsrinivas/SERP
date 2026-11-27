@@ -1070,6 +1070,26 @@ export type Database = {
         Args: { "p_district_code": string; "p_template_code": string; "p_external_system": string; "p_file_name": string; "p_file_kind": string; "p_file_sha256": string; "p_file_bytes": number; "p_sheet_name": string; "p_headers": string; "p_rows": string };
         Returns: string;
       };
+      "fieldapp_capabilities": {
+        Args: { "p_district_code": string; "p_functions": Json };
+        Returns: Json;
+      };
+      "fieldapp_device_log": {
+        Args: { "p_district_code": string; "p_device_id": string; "p_limit": number };
+        Returns: unknown[];
+      };
+      "fieldapp_log_sync": {
+        Args: { "p_district_code": string; "p_device_id": string; "p_app_version": string; "p_entries": Json };
+        Returns: number;
+      };
+      "fieldapp_settings": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "fieldapp_sync_monitor": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
       "geo_unit": {
         Args: { "p_district_code": string; "p_id": string };
         Returns: unknown[];

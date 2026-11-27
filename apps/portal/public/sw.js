@@ -146,7 +146,7 @@ async function warm(urls) {
     if (!res.ok || res.redirected) continue;
     const html = await res.clone().text();
     await pages.put(pageKey(url), res);
-    for (const m of html.matchAll(/\/_next\/static\/[^"'\s)<>\]+/g)) {
+    for (const m of html.matchAll(/\/_next\/static\/[^"'\s)<>\\]+/g)) {
       const asset = m[0];
       if (seen.has(asset)) continue;
       seen.add(asset);
