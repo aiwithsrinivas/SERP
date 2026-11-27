@@ -107,3 +107,12 @@ export type {
 } from './market';
 export { USER_STATUSES, districtUserSchema, userControlSchema, usersRpc } from './users';
 export type { DistrictUser, UserControl, UserStatus } from './users';
+export {
+  DELEGATION_EFFECTS, DELEGATION_SCOPES, DESIGNATION_LEVELS, DESIGNATION_OFFICES, SETTING_HISTORY_EVENTS, SETTING_SCOPES, SETTING_TYPES,
+  SUGGESTION_STATUSES, delegationOptionSchema, delegationRowSchema, designationRowSchema, effectiveDelegation, roleOptionSchema,
+  settingHistorySchema, settingRowSchema, settingsRpc,
+} from './settings';
+export type {
+  DelegationEffect, DelegationOption, DelegationRow, DelegationScope, DesignationRow, RoleOption, SettingDefinition, SettingHistoryRow,
+  SettingRow, SettingScope, SettingType, SettingValue,
+} from './settings';
