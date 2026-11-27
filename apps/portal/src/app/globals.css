@@ -1237,3 +1237,13 @@ a.qa:hover {
   padding: 10px 0;
   border-bottom: 1px dashed var(--serp-border-subtle);
 }
+/* Rail: when a role has more entries than fit the screen height, the (visible-overflow) item list must not cover the footer
+   with "Expand menu" (found with the field slice's extra entries; the footer stays on top and reachable). */
+.app[data-rail='true'] .side-scroll {
+  min-height: 0;
+}
+.app[data-rail='true'] .side-foot {
+  position: relative;
+  z-index: 2;
+  background: var(--serp-sidebar);
+}
