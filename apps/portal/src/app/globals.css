@@ -1102,3 +1102,20 @@ a.qa:hover {
   max-width: 44rem;
   border-style: dashed;
 }
+
+/* Rail with more entries (field app slice 1 added Field ops): slightly tighter rail rows so the collapse / expand button
+   stays on screen at 720 px. The rail cannot scroll (its flyouts sit outside it); a long menu needs a design decision. */
+.app[data-rail='true'] .nav-item {
+  min-height: 34px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+/* The rail column may not push the footer (collapse / expand, account) below the screen. */
+.app[data-rail='true'] .side-scroll {
+  min-height: 0;
+}
+.app[data-rail='true'] .side-foot {
+  position: relative;
+  z-index: 1;
+  background: var(--serp-sidebar);
+}
