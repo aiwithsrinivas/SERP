@@ -17,3 +17,6 @@ apps/portal/test-results/
 apps/portal/playwright-report/
 apps/public-web/test-results/
 apps/public-web/playwright-report/
+
+# Source documents supplied by DRDAs (may contain personal data): never committed; extracted figures go through seeds/imports with source and date
+/DRDA-*/
