@@ -419,6 +419,9 @@ begin
    where v.id = p_id and v.district_id = v_district and (p_row_version is null or v.row_version = p_row_version)
   returning v.id into v_id;
   if v_id is null then
+    if exists (select 1 from field.visits v where v.id = p_id and v.district_id = v_district and v.visitor_id is distinct from auth.uid()) then
+      raise exception using errcode = '42501', message = 'field: only the visitor changes a visit';
+    end if;
     if exists (select 1 from field.visits v where v.id = p_id and v.district_id = v_district) then
       raise exception using errcode = '40001', message = 'field: someone else saved this visit first; open it again';
     end if;
