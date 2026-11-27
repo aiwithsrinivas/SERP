@@ -127,9 +127,9 @@ test('DPM builds the registry by hand and by import; PD commits, verifies and ro
   const problemsCsv = await problems.text();
   expect(problemsCsv).toContain(X.rowErrors.parent_not_found);
   expect(problemsCsv).toContain(`"'=HYPERLINK(""x"")"`); // escaped against formula injection
-  // The DPM cannot commit.
-  await expect(dpm.page.getByText(X.review.noCommit)).toBeVisible();
-  await expect(dpm.page.getByRole('button', { name: /^Commit / })).toHaveCount(0);
+  // The DPM may commit too (owner decision, OPEN_DECISIONS #281); here the PD does, so another person verifies.
+  await expect(dpm.page.getByText(X.review.noCommit)).toHaveCount(0);
+  await expect(dpm.page.getByRole('button', { name: /^Commit / })).toBeVisible();
 
   // PD: commits. The committer wrote the records, so someone else (the DPM) verifies one of them.
   const pd = await as(browser, 'pd1');

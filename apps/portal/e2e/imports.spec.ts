@@ -148,7 +148,7 @@ test('DPM uploads and validates one synthetic file per new template; problems ar
       await expect(dpm.page.getByTestId('review-table'), run.template).toBeVisible();
     }
   }
-  // The DPM cannot commit; the review page says why.
-  await expect(dpm.page.getByText(X.review.noCommit)).toBeVisible();
+  // The DPM may commit imports (owner decision, OPEN_DECISIONS #281): no "cannot commit" note.
+  await expect(dpm.page.getByText(X.review.noCommit)).toHaveCount(0);
   await audit(dpm.page, 'review step (DPM)');
 });
