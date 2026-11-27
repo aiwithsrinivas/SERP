@@ -37,7 +37,7 @@ test('axe: two-step verification challenge', async ({ page }) => {
 test('axe: portal screens (desktop and phone)', async ({ page }) => {
   const u = await signIn(page, 'da1');
   const d = `/d/${u.districtCode}`;
-  for (const path of [d, `${d}/geography`, `${d}/staff`, `${d}/staff/invite`, '/me']) {
+  for (const path of [d, `${d}/geography`, `${d}/staff`, `${d}/staff/new`, `${d}/staff/invite`, '/me']) {
     await page.goto(path);
     await audit(page, path);
   }

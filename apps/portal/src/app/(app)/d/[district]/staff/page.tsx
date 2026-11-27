@@ -10,13 +10,14 @@ import { formatDay, localName } from '@/lib/names';
 import { permissionOf } from '@/lib/nav';
 import { districtInvitations, districtStaff } from '@/server/data';
 import { requireDistrict, type DistrictSession } from '@/server/session';
+import { districtUserControls } from '@/server/users';
 import { revokeInviteAction } from './actions';
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('staff'))('title') };
 }
 
-/** Staff & users: assignments and invitations the user may see (RLS), and "Invite user" when permitted. */
+/** Staff & users: assignments and invitations the user may see (RLS); "Add user" (primary) and "Invite by email" when permitted. */
 // helpKey: portal.staff
 export default async function StaffPage({ params }: { params: Promise<{ district: string }> }) {
   const { district } = await params;
@@ -30,9 +31,10 @@ export default async function StaffPage({ params }: { params: Promise<{ district
 }
 
 async function StaffContent({ s, district }: { s: DistrictSession; district: string }) {
-  const canInvite = s.permissions.has(permissionOf('identity.invite'));
-  const [t, tc, locale, staff, invitations] = await Promise.all([
-    getTranslations('staff'), getTranslations('common'), getLocale(), districtStaff(s.be, district), districtInvitations(s.be, district),
+  const canInvite = s.permissions.has(permissionOf('identity.add_user'));
+  const [t, tc, tu, locale, staff, invitations, controls] = await Promise.all([
+    getTranslations('staff'), getTranslations('common'), getTranslations('users'), getLocale(), districtStaff(s.be, district),
+    districtInvitations(s.be, district), districtUserControls(s.be, district),
   ]);
   const tone = (state: string) => (state === 'active' || state === 'accepted' ? 'ok' : state === 'pending' || state === 'future' ? 'warn' : 'bad');
 
@@ -41,7 +43,10 @@ async function StaffContent({ s, district }: { s: DistrictSession; district: str
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{t('title')}</h1>
         {canInvite ? (
-          <Link href={`/d/${district}/staff/invite`} className="btn btn-primary"><Icon name="userPlus" />{t('invite')}</Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/d/${district}/staff/invite`} className="btn btn-ghost">{tu('inviteInstead')}</Link>
+            <Link href={`/d/${district}/staff/new`} className="btn btn-primary"><Icon name="userPlus" />{tu('addUser')}</Link>
+          </div>
         ) : null}
       </div>
 
@@ -57,8 +62,14 @@ async function StaffContent({ s, district }: { s: DistrictSession; district: str
                 {staff.map((a) => (
                   <tr key={a.assignment_id}>
                     <td>
-                      <span className="block font-medium">{a.full_name ?? <span className="text-muted">{tc('notVisible')}</span>}</span>
+                      <span className="block font-medium">
+                        {a.full_name && controls.get(a.user_id)?.can_manage ? (
+                          <Link href={`/d/${district}/staff/users/${a.user_id}`} className="link" title={tu('list.manage', { name: a.full_name })}>{a.full_name}</Link>
+                        ) : (a.full_name ?? <span className="text-muted">{tc('notVisible')}</span>)}
+                      </span>
                       {a.email ? <span className="block break-all text-xs text-muted">{a.email}</span> : null}
+                      {a.profile_status === 'suspended' ? <span className="pill mt-1" data-tone="bad">{tu('list.deactivated')}</span> : null}
+                      {controls.get(a.user_id)?.must_change_password ? <span className="pill mt-1" data-tone="warn">{tu('list.tempPassword')}</span> : null}
                     </td>
                     <td>{a.role_name_en ? localName(locale, a.role_name_en, a.role_name_te) : '—'}</td>
                     <td>{a.scope_name_en ? localName(locale, a.scope_name_en, a.scope_name_te) : t('wholeDistrict')}</td>

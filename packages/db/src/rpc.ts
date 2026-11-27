@@ -5,6 +5,7 @@ import { ifcRpc } from './ifc';
 import { projectsRpc } from './projects';
 import { schemesRpc } from './schemes';
 import { marketRpc } from './market';
+import { usersRpc } from './users';
 
 /**
  * The portal's data contract (ADR-22): the SQL functions in schema `portal` (migration
@@ -132,6 +133,8 @@ export const portalRpc = {
   ...marketRpc,
   // Demo data banner (migration 20261129200000_portal_demo_status.sql; tools/demo-data).
   demo_status: { returns: 'scalar', args: ['p_district_code'], service: false },
+  // Admin Add user, password reset, deactivation (migration 20261129300100_portal_users_rpc.sql; DATABASE_DESIGN §3.4).
+  ...usersRpc,
 } as const;
 
 export type PortalRpcName = keyof typeof portalRpc;
@@ -172,6 +175,8 @@ export const myContextSchema = z.object({
     full_name: nullable(z.string()),
     preferred_locale: nullable(z.enum(['te', 'en'])),
     status: z.enum(['invited', 'active', 'suspended']),
+    /** True while a temporary password from an administrator is in use (migration 20261129300100). */
+    must_change_password: z.boolean().optional().transform((v) => v === true),
   }).nullable(),
   aal: z.enum(['aal1', 'aal2']),
   has_active_assignment: z.boolean(),

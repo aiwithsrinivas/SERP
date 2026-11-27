@@ -8,7 +8,7 @@ import { parseServerEnv } from '@serp/db/server';
 /**
  * REAL path clients (ADR-22). NOT verified against a running Supabase on this machine.
  *  - userClient: @supabase/ssr cookie session with the publishable key; every query runs as the user (RLS).
- *  - adminClient: secret key, ONLY for the server-only invitation job (SECURITY_DESIGN §2.4).
+ *  - adminClient: secret key, ONLY for the server-only invitation and user-administration jobs (SECURITY_DESIGN §2.4).
  */
 export function userClient(jar: CookieJar): SupabaseClient {
   const env = parsePublicEnv(process.env);

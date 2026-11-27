@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function InvitePage({ params }: { params: Promise<{ district: string }> }) {
   const { district } = await params;
   const s = await requireDistrict(district);
-  if (!s.permissions.has(permissionOf('identity.invite'))) forbidden();
+  if (!s.permissions.has(permissionOf('identity.add_user'))) forbidden();
   return (
     <Suspense fallback={<LoadingBlock />}>
       <InviteContent s={s} district={district} />

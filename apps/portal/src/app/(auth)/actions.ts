@@ -3,7 +3,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
-  accessDecision, firstIssueKey, inviteTokenSchema, mfaVerifySchema, passwordSchema, resetCompleteSchema,
+  accessDecision, firstIssueKey, inviteTokenSchema, mfaVerifySchema, newPasswordSchema, passwordSchema, resetCompleteSchema,
   resetRequestSchema, safeNextPath, signInSchema,
 } from '@serp/auth';
 import { localeCookie } from '@serp/i18n';
@@ -39,6 +39,7 @@ async function finishSignIn(userId: string, next: string | null): Promise<never>
     (await cookies()).set(localeCookie, ctx.user.preferred_locale, { path: '/', sameSite: 'lax', secure: secureCookies(), maxAge: 31_536_000 });
   }
   if (decision.kind === 'two_step') redirect(next ? `/mfa?next=${encodeURIComponent(next)}` : '/mfa');
+  if (decision.kind === 'change_password') redirect('/password');
   redirect(next ?? decision.landing);
 }
 
@@ -120,4 +121,30 @@ export async function acceptInviteAction(_prev: FormState, formData: FormData): 
   const result = await svc.accept(parsed.data.token, { fullName: parsed.data.fullName, password: parsed.data.password });
   if (!result.ok) return { error: `invite.${result.reason}` };
   redirect('/login?notice=invite_accepted');
+}
+
+/**
+ * Forced password change after a temporary password from an administrator (SECURITY_DESIGN §3). The user's own session
+ * sets the new password (AuthProvider.changePassword); only then does the server-only job end the forced change
+ * (portal.password_changed), which derives the user's permissions again. Then the usual decision: two-step
+ * verification when required (enrolment for a role that needs it), else the landing page. No password is logged.
+ */
+export async function changePasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const be = await getBackend();
+  const session = await be.auth.getSession();
+  if (!session) redirect('/login?notice=expired');
+  const [ctx, assurance] = await Promise.all([loadContext(be), be.auth.getAssurance()]);
+  const decision = accessDecision(ctx, assurance);
+  if (decision.kind !== 'change_password') return finishSignIn(session.userId, null);
+
+  const parsed = newPasswordSchema.safeParse({ password: formData.get('password'), confirm: formData.get('confirm') });
+  if (!parsed.success) return { error: firstIssueKey(parsed.error) };
+  const result = await be.auth.changePassword(parsed.data.password);
+  if (!result.ok) return { error: `change.${result.reason}` };
+  try {
+    await (await be.userAdmin()).passwordChanged(session.userId);
+  } catch {
+    return { error: 'change.unavailable' };
+  }
+  return finishSignIn(session.userId, null);
 }

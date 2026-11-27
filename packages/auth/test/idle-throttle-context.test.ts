@@ -77,7 +77,7 @@ describe('sign-in back-off', () => {
 
 function ctx(over: Partial<MyContext> = {}): MyContext {
   return {
-    user: { id: '00000000-0000-4000-8000-000000000001', email: 'u@example.invalid', full_name: 'U', preferred_locale: null, status: 'active' },
+    user: { id: '00000000-0000-4000-8000-000000000001', email: 'u@example.invalid', full_name: 'U', preferred_locale: null, status: 'active', must_change_password: false },
     aal: 'aal1',
     has_active_assignment: true,
     mfa_required: false,

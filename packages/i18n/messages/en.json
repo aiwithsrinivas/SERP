@@ -132,7 +132,8 @@
       "geography": "District & geography",
       "staff": "Staff & users",
       "invite": "Invite user",
-      "website": "Public website"
+      "website": "Public website",
+      "addUser": "Add user"
     },
     "primary": "Main navigation",
     "collapse": "Collapse menu",
@@ -3340,5 +3341,106 @@
   "demo": {
     "bannerLabel": "Demo data",
     "banner": "Demo data: these records are samples for demonstration and will be removed."
+  },
+  "users": {
+    "addUser": "Add user",
+    "inviteInstead": "Invite by email",
+    "new": {
+      "title": "Add user",
+      "intro": "Create the account yourself. The person signs in with a temporary password that you give them, and sets their own password at the first sign-in.",
+      "fullName": "Full name",
+      "email": "Official email",
+      "emailHint": "The person signs in with this address.",
+      "officePhone": "Office phone (optional)",
+      "officePhoneHint": "Digits, spaces and hyphens, for example 08922 123456.",
+      "role": "Role",
+      "roleHint": "Only roles you are allowed to give are listed.",
+      "scope": "Area",
+      "wholeDistrict": "Whole district",
+      "mfaRole": "requires two-step verification",
+      "submit": "Create account",
+      "noRoles": "You cannot add anyone in this district.",
+      "inviteNote": "Prefer to send a link instead?"
+    },
+    "created": {
+      "title": "Account created",
+      "body": "{name} ({email}) can now sign in with this temporary password.",
+      "passwordLabel": "Temporary password",
+      "copy": "Copy password",
+      "copied": "Copied to the clipboard.",
+      "copyFailed": "Could not copy. Select the password and copy it yourself.",
+      "warning": "This password is shown only once. Give it to the person yourself (in person or by phone), never by email or chat. They must set their own password when they first sign in.",
+      "another": "Add another user",
+      "done": "Back to Staff & users",
+      "viewAccount": "Open the account"
+    },
+    "errors": {
+      "forbidden": "You are not allowed to give this role in this area.",
+      "conflict": "This person is being added already. Refresh Staff & users.",
+      "invalid": "Check the highlighted fields.",
+      "expired": "The request took too long. Please try again.",
+      "not_found": "This account was not found in your scope.",
+      "account_exists": "An account with this email already exists. Ask the platform team to give it a role in this district.",
+      "not_authorised": "You are no longer allowed to add users here.",
+      "weak_password": "The sign-in service refused the temporary password. Please try again.",
+      "unavailable": "This could not be saved. Please try again; nothing was created.",
+      "phone_invalid": "Enter an office phone with digits, spaces or hyphens.",
+      "name_required": "Enter the full name.",
+      "self": "You cannot change your own account here."
+    },
+    "user": {
+      "title": "Account",
+      "back": "Staff & users",
+      "email": "Sign-in email",
+      "officePhone": "Office phone",
+      "status": "Account status",
+      "roles": "Roles in this district",
+      "none": "Not given",
+      "tempPassword": "Temporary password issued on {date}. The person must set their own password at the next sign-in.",
+      "viewOnly": "You can see this account but not change it (it has a role at or above yours, or it is your own).",
+      "statusLabel": {
+        "invited": "Not set up yet",
+        "active": "Active",
+        "suspended": "Deactivated"
+      }
+    },
+    "reset": {
+      "title": "Reset password",
+      "body": "Creates a new temporary password. The current password stops working, and the person must set their own password at the next sign-in. Two-step verification, if turned on, stays on.",
+      "submit": "Reset password",
+      "done": "New temporary password for {email}."
+    },
+    "status": {
+      "deactivateTitle": "Deactivate account",
+      "deactivateBody": "The person can no longer sign in or see any data. Their roles and history are kept, so you can reactivate the account later.",
+      "deactivate": "Deactivate account",
+      "reactivateTitle": "Reactivate account",
+      "reactivateBody": "The person can sign in again with the roles they had.",
+      "reactivate": "Reactivate account",
+      "deactivated": "The account was deactivated.",
+      "reactivated": "The account was reactivated.",
+      "unchanged": "Nothing changed: the account already had this status."
+    },
+    "list": {
+      "tempPassword": "Temporary password",
+      "deactivated": "Deactivated",
+      "manage": "Manage the account of {name}"
+    },
+    "change": {
+      "title": "Set your own password",
+      "intro": "You signed in with a temporary password from your administrator. Choose your own password to continue.",
+      "newPassword": "New password",
+      "confirm": "Confirm the new password",
+      "policy": "At least 8 characters, with lower-case and capital letters and a digit. Do not reuse the temporary password.",
+      "save": "Save and continue",
+      "signedInAs": "Signed in as {email}.",
+      "notYou": "Not you? Sign out",
+      "errors": {
+        "same": "Choose a password different from the temporary one.",
+        "weak": "Use lower-case and capital letters and at least one digit.",
+        "two_step": "Enter your two-step verification code first.",
+        "unavailable": "Your password could not be changed. Please try again."
+      }
+    }
   }
 }

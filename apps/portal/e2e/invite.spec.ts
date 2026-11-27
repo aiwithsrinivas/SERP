@@ -4,7 +4,7 @@ import { en, english, outbox, signIn, signInPassword } from './helpers';
 test('invite -> accept -> sign in as the new user', async ({ page, browser }) => {
   const da = await signIn(page, 'da1');
   await page.goto(`/d/${da.districtCode}/staff`);
-  await page.getByRole('main').getByRole('link', { name: en.staff.invite }).click();
+  await page.getByRole('main').getByRole('link', { name: en.users.inviteInstead }).click();
   const email = `invitee.${Date.now()}@example.invalid`;
   await page.getByLabel(en.invite.email, { exact: true }).fill(email);
   await page.getByLabel(en.invite.fullName, { exact: true }).fill('Demo Invitee E2E');

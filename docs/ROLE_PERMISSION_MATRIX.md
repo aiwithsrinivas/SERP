@@ -51,6 +51,29 @@ revoke (`authz.can_invite`):
 Reading invitations needs `iam.user.read` or `iam.user.invite` over the scope (PD, DPM: district; APM: own mandal only).
 Acceptance runs only as the server-only invitation job and re-checks that the inviter may still invite.
 
+### 1.3 Who adds users, resets passwords and deactivates accounts (29-Nov-2026)
+
+**Add user** (Staff & users → *Add user*, the primary way to create an account; *Invite by email* stays as the secondary
+option, #192) creates the account directly with a temporary password (SECURITY_DESIGN §3). **No new permission code**
+(#193): adding a user is recorded as an invitation row and the database applies **exactly the invitation rules of §1.2**
+(`authz.can_invite`), so the same people may add the same roles in the same places:
+
+| Who | May add | Where |
+|---|---|---|
+| Platform Super Admin | any non-platform role | any district, any scope |
+| State Admin (`iam.user.invite` S + delegated `user.manage`) | roles below level 90 (District Admin and below) | any district |
+| District Admin (`iam.user.invite` D + delegated `user.manage` in the district) | roles below level 70 (DPM, APM, CRP, …) | own district: whole district or a mandal of it |
+| PD, DPM, APM, CRP and every other role | nobody (no `iam.user.invite`; no *Add user* button, `/staff/new` is access denied, the database refuses) | — |
+
+Nobody adds a role at or above their own level, outside their own scope, or a role that bundles `platform.*`. Removing the
+delegation `user.manage` for a district (a `core.delegation_policies` deny row) removes adding users there, as for invitations.
+
+**Reset password** (new temporary password, forced change) and **Deactivate / Reactivate** (`iam.profiles.status`
+`suspended` ↔ `active`) need `authz.can_update_profile`: `iam.user.update` over one of the person's assignments (State Admin S,
+District Admin D; Super Admin always) **and** delegated `user.manage` **and** a level higher than every role the person
+holds. Never for one's own account. A deactivated account keeps its assignments and history but holds no permission.
+Checked in the database (`portal.reset_user_password`, `portal.set_user_status`, pgTAP `230_add_user`).
+
 ## 2. Permission actions
 
 `R` read · `C` create · `U` update · `V` verify · `A` approve · `P` publish · `I` import · `X` export · `M` manage (configure) · `—` none

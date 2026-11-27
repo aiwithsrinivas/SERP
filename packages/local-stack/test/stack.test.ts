@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { generateInviteToken, hashInviteToken, invitationLink, needsTwoStep, type CookieJar } from '@serp/auth';
+import { accessDecision, generateInviteToken, generateTemporaryPassword, hashInviteToken, invitationLink, needsTwoStep, type CookieJar } from '@serp/auth';
 import {
   geoRowSchema, historyRowSchema, myContextSchema, officeRowSchema, queueRowSchema, savedInstitutionSchema, savedItemSchema, siteListRowSchema, siteSchema,
   staffRowSchema, websiteOverviewSchema,
@@ -343,5 +343,83 @@ describe('Institution Registry and Data Exchange (DATABASE_DESIGN §4.5, §9.1) 
     const pd2 = await signIn('pd2', false);
     expect(await stack.rpc(pd2, 'inst_get', { p_district_code: district, p_id: vos[0]!.id })).toBeNull();
     expect(await stack.rpc(pd2, 'exchange_batches', { p_district_code: district, p_id: null })).toEqual([]);
+  });
+});
+
+describe('local stand-in: admin Add user (ROLE_PERMISSION_MATRIX §1.3)', () => {
+  it('DA records the request, the job creates the account, the user must change the temporary password, then works', async () => {
+    const da = await signIn('da1');
+    const district = users.da1!.districtCode!;
+    const roles = (await stack.rpc(da, 'invite_roles', { p_district_code: district })) as { id: string; level: number }[];
+    const lowest = roles.reduce((lo, r) => (r.level < lo.level ? r : lo));
+    const requestId = (await stack.rpc(da, 'add_user_begin', {
+      p_district_code: district, p_email: 'Added.Vitest@Example.Invalid', p_full_name: 'Demo Added', p_role_id: lowest.id, p_scope_geo_unit_id: null,
+    })) as string;
+    const temporaryPassword = generateTemporaryPassword();
+    const created = await stack.userAdmin.createAccount({
+      requestId, email: 'added.vitest@example.invalid', fullName: 'Demo Added', officePhone: '08922 123456', temporaryPassword,
+    });
+    expect(created).toMatchObject({ ok: true });
+    // Never stored in clear: only the scrypt hash.
+    const stored = await stack.db.query<{ password_hash: string }>(
+      `select c.password_hash from local_auth.credentials c join auth.users u on u.id = c.user_id where u.email = 'added.vitest@example.invalid'`);
+    expect(stored.rows[0]?.password_hash.startsWith('scrypt$')).toBe(true);
+    expect(stored.rows[0]?.password_hash).not.toContain(temporaryPassword);
+
+    const jar = new Jar();
+    expect(await stack.auth(jar).signInWithPassword('added.vitest@example.invalid', temporaryPassword)).toMatchObject({ ok: true });
+    const user = stack.auth(jar);
+    let ctx = await ctxOf(user);
+    expect(ctx.user?.must_change_password).toBe(true);
+    expect(accessDecision(ctx, await user.getAssurance())).toEqual({ kind: 'change_password' });
+    expect(ctx.districts).toEqual([]);
+
+    expect(await user.changePassword(temporaryPassword)).toEqual({ ok: false, reason: 'same' });
+    expect(await user.changePassword('Own-pass-Vitest-1')).toEqual({ ok: true });
+    await stack.userAdmin.passwordChanged(created.ok ? created.userId : '');
+    ctx = await ctxOf(user);
+    expect(ctx.user?.must_change_password).toBe(false);
+    expect(ctx.districts.map((d) => d.code)).toEqual([district]);
+    expect(await stack.auth(new Jar()).signInWithPassword('added.vitest@example.invalid', temporaryPassword)).toEqual({ ok: false, reason: 'invalid' });
+    expect(await stack.auth(new Jar()).signInWithPassword('added.vitest@example.invalid', 'Own-pass-Vitest-1')).toMatchObject({ ok: true });
+
+    // Reset: a new temporary password, the old sessions end, the change is forced again.
+    const userId = created.ok ? created.userId : '';
+    expect(await stack.rpc(da, 'reset_user_password', { p_district_code: district, p_user_id: userId })).toBe(true);
+    const again = generateTemporaryPassword();
+    expect(await stack.userAdmin.setTemporaryPassword(userId, again)).toEqual({ ok: true });
+    expect(await stack.auth(jar).getSession()).toBeNull();
+    const jar2 = new Jar();
+    expect(await stack.auth(jar2).signInWithPassword('added.vitest@example.invalid', again)).toMatchObject({ ok: true });
+    expect((await ctxOf(stack.auth(jar2))).user?.must_change_password).toBe(true);
+  });
+
+  it('a refused completion leaves no account behind; an existing email is reported', async () => {
+    const da = await signIn('da1');
+    const district = users.da1!.districtCode!;
+    const roles = (await stack.rpc(da, 'invite_roles', { p_district_code: district })) as { id: string; level: number }[];
+    const lowest = roles.reduce((lo, r) => (r.level < lo.level ? r : lo));
+    const requestId = (await stack.rpc(da, 'add_user_begin', {
+      p_district_code: district, p_email: 'refused.vitest@example.invalid', p_full_name: 'Refused', p_role_id: lowest.id, p_scope_geo_unit_id: null,
+    })) as string;
+    // The email in the job differs from the recorded request: the database refuses, the transaction leaves nothing.
+    expect(await stack.userAdmin.createAccount({
+      requestId, email: 'other.vitest@example.invalid', fullName: 'Refused', officePhone: null, temporaryPassword: generateTemporaryPassword(),
+    })).toEqual({ ok: false, reason: 'invalid' });
+    const n = await stack.db.query<{ n: number }>(`select count(*)::int as n from auth.users where email in ('refused.vitest@example.invalid', 'other.vitest@example.invalid')`);
+    expect(n.rows[0]?.n).toBe(0);
+    expect(await stack.userAdmin.createAccount({
+      requestId, email: users.pd1!.email, fullName: 'X', officePhone: null, temporaryPassword: generateTemporaryPassword(),
+    })).toEqual({ ok: false, reason: 'account_exists' });
+  });
+
+  it('a PD cannot add users (RLS)', async () => {
+    const pd = await signIn('pd1');
+    const district = users.pd1!.districtCode!;
+    const da = await signIn('da1');
+    const roles = (await stack.rpc(da, 'invite_roles', { p_district_code: district })) as { id: string }[];
+    await expect(stack.rpc(pd, 'add_user_begin', {
+      p_district_code: district, p_email: 'pd.add@example.invalid', p_full_name: 'X', p_role_id: roles[0]!.id, p_scope_geo_unit_id: null,
+    })).rejects.toMatchObject({ code: '42501' });
   });
 });
