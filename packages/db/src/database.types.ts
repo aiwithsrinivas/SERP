@@ -1153,6 +1153,98 @@ export type Database = {
         Args: { "p_district_code": string };
         Returns: unknown[];
       };
+      "mkt_add_match": {
+        Args: { "p_district_code": string; "p_enquiry_id": string; "p_institution_id": string; "p_lot_id": string; "p_qty_t": number; "p_note": string };
+        Returns: string[];
+      };
+      "mkt_add_producer": {
+        Args: { "p_district_code": string; "p_lot_id": string; "p_institution_id": string; "p_share_t": number; "p_note": string };
+        Returns: string[];
+      };
+      "mkt_buyers": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "mkt_check_buyer": {
+        Args: { "p_district_code": string; "p_id": string; "p_note": string };
+        Returns: boolean;
+      };
+      "mkt_commodities": {
+        Args: { "p_include_inactive": boolean };
+        Returns: unknown[];
+      };
+      "mkt_enquiries": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "mkt_history": {
+        Args: { "p_district_code": string; "p_kind": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "mkt_introduce": {
+        Args: { "p_district_code": string; "p_enquiry_id": string; "p_note": string };
+        Returns: string;
+      };
+      "mkt_lot_preview": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: Json;
+      };
+      "mkt_lot_producers": {
+        Args: { "p_district_code": string; "p_lot_id": string };
+        Returns: unknown[];
+      };
+      "mkt_lot_step": {
+        Args: { "p_district_code": string; "p_id": string; "p_step": string; "p_note": string };
+        Returns: string;
+      };
+      "mkt_lots": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "mkt_matches": {
+        Args: { "p_district_code": string; "p_enquiry_id": string };
+        Returns: unknown[];
+      };
+      "mkt_overview": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "mkt_remove_lot": {
+        Args: { "p_district_code": string; "p_id": string; "p_reason": string };
+        Returns: boolean;
+      };
+      "mkt_remove_match": {
+        Args: { "p_district_code": string; "p_id": string; "p_reason": string };
+        Returns: boolean;
+      };
+      "mkt_remove_producer": {
+        Args: { "p_district_code": string; "p_id": string; "p_reason": string };
+        Returns: boolean;
+      };
+      "mkt_reveal_contact": {
+        Args: { "p_district_code": string; "p_kind": string; "p_id": string };
+        Returns: Json;
+      };
+      "mkt_save_buyer": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_name": string; "p_buyer_type": string; "p_place": string; "p_contact_phone": string; "p_contact_email": string; "p_website": string; "p_notes": string; "p_active": boolean };
+        Returns: string[];
+      };
+      "mkt_save_commodity": {
+        Args: { "p_id": string; "p_row_version": number; "p_code": string; "p_kind": string; "p_name_en": string; "p_name_te": string; "p_source_note": string; "p_sort_order": number; "p_active": boolean };
+        Returns: string[];
+      };
+      "mkt_save_enquiry": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_lot_id": string; "p_commodity_id": string; "p_buyer_id": string; "p_organisation": string; "p_buyer_type": string; "p_contact_name": string; "p_contact_phone": string; "p_contact_email": string; "p_channel": string; "p_received_on": string; "p_quantity_t": number; "p_delivery_place": string; "p_preferred_from": string; "p_preferred_to": string; "p_quality_requirements": string; "p_consent": boolean; "p_notes": string };
+        Returns: string[];
+      };
+      "mkt_save_lot": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_kind": string; "p_commodity_id": string; "p_geo_unit_id": string; "p_variety": string; "p_stage": string; "p_qty_low_t": number; "p_qty_high_t": number; "p_qty_t": number; "p_qty_per": string; "p_capacity_text": string; "p_months": Json; "p_season_year": number; "p_grade": string; "p_certifications": Json; "p_packing": string; "p_link_page": string; "p_notes": string };
+        Returns: string[];
+      };
+      "mkt_set_stage": {
+        Args: { "p_district_code": string; "p_enquiry_id": string; "p_stage": string; "p_note": string };
+        Returns: string;
+      };
       "my_context": {
         Args: Record<PropertyKey, never>;
         Returns: Json;
@@ -1365,6 +1457,14 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      "buyer_lot": {
+        Args: { "p_code": string; "p_lot_code": string };
+        Returns: unknown[];
+      };
+      "buyer_lots": {
+        Args: { "p_code": string };
+        Returns: unknown[];
+      };
       "documents": {
         Args: { "p_code": string };
         Returns: unknown[];

@@ -27,6 +27,7 @@
     "@serp/module-identity": "workspace:*",
     "@serp/module-ifc": "workspace:*",
     "@serp/module-institutions": "workspace:^",
+    "@serp/module-market": "workspace:*",
     "@serp/module-programmes": "workspace:*",
     "@serp/module-projects": "workspace:*",
     "@serp/module-schemes": "workspace:*",

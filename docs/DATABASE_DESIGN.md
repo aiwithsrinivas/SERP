@@ -28,7 +28,7 @@ Domain schemas keep ownership clear and make RLS review manageable.
 | `part` | Implementing partner registry, partner logins, scorecards (§14.3) | yes (partners: restricted) |
 | `chc` | Custom Hiring Centres: equipment, rates, availability, bookings, maintenance, cashbook (§14.4) | **no** (staff: `portal.chc_*` functions, §14.4.1) |
 | `ifc` | Integrated Farming Clusters and LSCs (§14.5) | **no** (staff: `portal.ifc_*` functions, §14.5.1) |
-| `mkt` | Produce, supply, buyers and trade leads (§14.6) | yes |
+| `mkt` | Produce, supply, buyers and trade leads (§14.6) | **no** (staff: `portal.mkt_*` functions; public site: `public_site.buyer_lots` / `buyer_lot`, §14.6.1) |
 | `support` | Support desk (§14.7) | yes |
 | `credit` | fund sources, MCPs, loans/linkages, recovery | yes |
 | `field` | visits, field reports, evidence, device sync | yes |
@@ -685,7 +685,7 @@ Simple values that change behaviour without code, such as alert thresholds, reco
 - **Who can write:** each key names the permission needed for the district row (e.g. `field.sync.configure`) and for the platform row (Super Admin only, e.g. `field.sync.platform_default`). State Admin and District Admin rights come from `core.delegation_policies`. RLS: platform rows are readable by every signed-in user; district rows by users whose scope includes the district.
 - **Example:** `field.sync.stale_hours`: allowed 12 · 24 · 48 · 72 · 168, platform default 24 (MOBILE_ARCHITECTURE §6.4).
 - **As seeded:** `dashboard.register_counts.enabled` (boolean, platform default `false`): whether the dashboard shows live counts from the Institution Registry for a district (§14.1.1, OPEN_DECISIONS #94). Written by the Super Admin until per-key write permissions exist.
-- **Example:** `mkt.buyer.reveal_level`: allowed `district` · `state`, platform default `district`. The district row needs `mkt.cfg` (PD, District Admin). It sets how precisely "For buyers" shows a lot's location before the DRDA introduces the producer; finer levels need a new ADR (ADR-19, §14.6).
+- **As seeded (buyer hub slice 1, 28-Nov-2026):** `mkt.buyer.reveal_level`: allowed `district` · `state`, platform default `district`; any other value is read as `district` (`mkt.reveal_level`). The district row will need `mkt.cfg` (PD, District Admin); until that screen exists the Super Admin writes it (OPEN_DECISIONS #150). It sets how precisely "For buyers" shows a lot's location before the DRDA introduces the producer; finer levels need a new ADR (ADR-19, §14.6).
 
 ### 7.2 Delegation policies (`core.delegation_policies`)
 
@@ -952,7 +952,7 @@ Row changes are written by a generic trigger attached to every business table. A
 `part`: partners · partner_users · performance_snapshots
 `chc`: centres · equipment · rate_cards · bookings · maintenance (migrated, §14.4.1) · slots · cashbook
 `ifc`: clusters · cluster_areas · plan_lines · achievements · lscs · lsc_services (migrated, §14.5.1) · households
-`mkt`: commodities · supply_estimates · stock_positions · buyers · enquiries · leads · lead_events · export_readiness · price_observations
+`mkt`: commodities · lots · lot_producers · buyers · enquiries · lot_matches (migrated, §14.6.1) · supply_estimates · stock_positions · leads · lead_events · export_readiness · price_observations
 `support`: tickets · messages
 `field`: visits · reports · report_links · evidence · sync_log
 `work`: task_templates · tasks · task_watchers · reminder_rules · task_reminders · task_escalations
@@ -1313,6 +1313,69 @@ Same migrations, rules, trust guard and portal pattern as §14.4.1. Built: `clus
 **RLS for buyer lots (ADR-19):** `anon` has **no** grant on `mkt.lots`, `mkt.lot_producers`, `mkt.lot_matches` or `mkt.enquiries`. The public site reads lots only through the view **`mkt.v_public_lots`** (`security_invoker = true`, owned by a role without bypass), which selects `status = 'published'` rows of the hostname's district and **excludes every producer reference** (no join to `mkt.lot_producers`, no mandal or village, no producer count); its location column is computed from the district's `core.settings` key `mkt.buyer.reveal_level` (`district` default · `state`). Purchase enquiries are created only through the rate-limited, OTP/email-verified `mkt.submit_enquiry` RPC (insert-only, returns no rows). Staff policies use `authz.can()` with `mkt.lot.read`, `mkt.lot.publish` (status → published/withdrawn), `mkt.enquiry.match` and `mkt.enquiry.reveal`. pgTAP tests: `anon` cannot select base tables; the view never returns producer columns; a role without `mkt.enquiry.reveal` cannot move an enquiry to `introduced`; RLS matrix role × district × action.
 
 **Future (not designed, ADR-19):** bidding would need `mkt.buyer_accounts` (verified buyers in a separate authenticated buyer area) and `mkt.bids`; neither exists until OPEN_DECISIONS #31 is decided.
+
+#### 14.6.1 Buyer hub slice 1 (as migrated, 28-Nov-2026)
+
+Migrations: `supabase/migrations/20261128300000_mkt_buyer_hub.sql` (schema, tables, triggers, RLS, the `mkt_producer` link role), `20261128300100_portal_market_rpc.sql` (the staff functions) and `20261128300200_public_site_buyer_lots.sql` (the public read surface). Same rules as §14.4.1: standard columns (§2), RLS with select / insert / update policies through `authz.can`, **no delete policy or grant**, geo_path + housekeeping + audit triggers, `COMMENT ON` everything. The schema `mkt` is **not exposed** through the API (`supabase/config.toml`): staff reach it only through security-invoker `portal.mkt_*` functions (ADR-22) and the public site only through `public_site.buyer_lots` / `public_site.buyer_lot`.
+
+Built in slice 1: `commodities`, `lots`, `lot_producers`, `buyers`, `enquiries` (**entered by staff only**, from the phone calls, e-mails and letters the DRDA receives) and `lot_matches`. **Not yet:** the public purchase enquiry form and `mkt.submit_enquiry` (CLAUDE.md principle 10 overrides the earlier design; OPEN_DECISIONS #141), `supply_estimates`, `stock_positions`, `leads` / `lead_events` (stage history comes from the audit log), `export_readiness`, `price_observations`, the supply calendar in the portal, the `mkt.cfg` setting screen (#150), retention and automatic withdrawal of lots whose months have passed (#151).
+
+**Public read surface (ADR-19; deviation recorded as OPEN_DECISIONS #140).** `anon` has **no** usage on schema `mkt` and no grant on any `mkt` table. Instead of the view `mkt.v_public_lots` (a security-invoker view would need an `anon` grant on `mkt.lots`), the public site calls `public_site.buyer_lots(code)` and `public_site.buyer_lot(code, lot_code)` (security invoker, executable by `anon` only), which read through the narrow helper **`authz.public_buyer_lots(district_id, lot_code)`** (security definer, pinned search path). It returns `status = 'published'`, live lots of a site-enabled district with a **fixed list of public columns**: code, kind, commodity code and names, variety, stage, quantities, months, season year, grade, certifications, packing, link page, location level and the district names (null when the level is `state`), checked and published dates. It has **no producer reference, no mandal, village or geography, no producer count, no internal note and no staff name**. The location follows `core.setting('mkt.buyer.reveal_level', district)` (`district` default · `state`; anything else is read as `district`). The portal preview (`portal.mkt_lot_preview`) uses the same projection function `mkt.public_lot_projection`, so staff see exactly what buyers will see.
+
+**Lot workflow (OPEN_DECISIONS #32, #143, #146).** `mkt.tg_lot_guard` (BEFORE INSERT / UPDATE, security definer) enforces:
+
+| Step | Needs | Rules |
+|---|---|---|
+| create (draft) | `mkt.lot.create` (RLS insert) | Status `draft`, trust `reported`, no stamps. `code` generated: `{district code}-{commodity code with - for _}-{season year}-{sequence of 3 digits}`, unique per district. The commodity must be live and active and of the lot's kind. `kind`, `commodity_id` and `code` are fixed after insert |
+| edit | `mkt.lot.update` | Refused while `published` (withdraw first). An edit of a draft clears the check; an edit of a withdrawn lot makes it a draft again and clears the check and the publish / withdraw stamps. Trust back to `reported` |
+| check | `mkt.lot.check` over the lot's mandal | Draft only, not yet checked, **not by the user who created or last changed it**; `verified_by` / `verified_at` from the session, `check_note` (what was confirmed: weighment slip, business plan); trust `verified`. *Uncheck* (same permission) clears it |
+| publish | `mkt.lot.publish` | From draft or withdrawn, **checked** (table constraint `lots_published_checked` refuses `published` while `verified_at` is null), **not by the user who checked it** (separation of duties); `published_by` / `published_at` from the session; trust `published` |
+| withdraw | `mkt.lot.publish` | From published, a reason (`withdrawn_reason`) is required; stamps from the session; trust back to `verified` |
+| remove | `mkt.lot.update` | Soft delete of a draft or withdrawn lot with a reason (`audit.log_event('mkt_lot_removed')`) |
+
+Every other status change is refused (22023); stamps cannot be written directly. No session user (a future import) is not restricted.
+
+**Enquiry pipeline (ADR-19 §4; OPEN_DECISIONS #33, #147).** `mkt.tg_enquiry_guard` (BEFORE INSERT / UPDATE) enforces: a new enquiry is at stage `enquiry` with consent recorded (`consent_at`) and no stamps; content edits need `mkt.enquiry.update`; the **buyer check** (the DRDA called the buyer back, #33) is stamped from the session with `mkt.enquiry.update` and is cleared when the organisation or contact changes; stage moves:
+
+| From → to | Needs | Rules |
+|---|---|---|
+| enquiry → matched | `mkt.enquiry.match` | Buyer checked and at least one live match (automatic when the first match is added) |
+| matched → enquiry | `mkt.enquiry.match` | Automatic when the last match is removed |
+| matched → **introduced** | **`mkt.enquiry.reveal`** | Buyer checked, **at least one live `mkt.lot_matches` row**; `introduced_by` / `introduced_at` from the session; `portal.mkt_introduce` writes `audit.log_event('mkt_enquiry_introduced')` with the matched institutions |
+| introduced → sample · introduced / sample → order · order → delivered | `mkt.enquiry.match` | Forward only |
+| any open stage → closed | `mkt.enquiry.update` | A reason (`closed_reason`) is required; `closed_at` from the session |
+
+Matches can be added or removed only at stages `enquiry` and `matched` (after the introduction the contacts have been exchanged).
+
+**Contact data (SECURITY_DESIGN §6; OPEN_DECISIONS #142).** Buyer contacts (`mkt.buyers.contact_phone` / `contact_email`, `mkt.enquiries.contact_name` / `contact_phone` / `contact_email`) are `data_class = restricted`. They are **not encrypted at rest** in slice 1 (no approved key management yet): `authenticated` has **no select grant on those columns** (column-level grants), lists and records show only the generated masked columns (`*_masked`, e.g. `••••••3210`, `r•••@example.com`), and the full value is returned only by `portal.mkt_reveal_contact` through the security-definer `mkt.reveal_contact(kind, id)`, which checks `mkt.enquiry.read` / `mkt.buyer.read` over the row and writes `audit.log_event('mkt_contact_viewed')`. The audit trigger redacts the contact columns. No Aadhaar, bank or personal identity number is stored; a buyer is an organisation.
+
+| Table | Key columns (besides the standard columns of §2) | Notes |
+|---|---|---|
+| `mkt.commodities` | `code` (`^[a-z][a-z0-9_]{1,39}$`, unique among live rows), `kind` (`produce` · `product` · `service`), `name_en` (required), `name_te`, `source_note`, `sort_order`; platform table (no `district_id`), standard columns without district / geography / trust | **Platform vocabulary, seeded empty** (no commodity list exists in the sources, OPEN_DECISIONS #144): added by holders of `mkt.commodity.manage` (State Admin, Super Admin). Readable by holders of any `mkt.lot.read` / `mkt.enquiry.read` assignment. Retired by `record_status = inactive`, never deleted |
+| `mkt.lots` | `code`, `kind`, `commodity_id` (→ commodities), `product_id` (uuid → `content.products`, **no FK** until the product catalogue exists, #145), `geo_unit_id` (**required**: the internal LGD mandal or village of the lot; drives RLS and the APM check; **never public**), `variety`, `stage` (`expected` · `stock`; null for services), `qty_low_t` / `qty_high_t` / `qty_t` (tonnes, 2 decimals), `qty_per` (null · `week` · `month`), `capacity_text` (services, required for them), `months` smallint[] (1–12, 1 to 12 distinct values), `season_year` (2020–2100), `grade`, `certifications` text[] (≤ 10, each ≤ 80), `packing`, `link_page` (a public page key, `^[a-z0-9-]{1,40}$`), `notes` (internal), `status` (`draft` · `published` · `withdrawn`), `verified_by` / `verified_at` / `check_note`, `published_by` / `published_at`, `withdrawn_by` / `withdrawn_at` / `withdrawn_reason` | Check constraint **`lots_quantity_rule`**: produce and product lots have a stage; `expected` = `0 < qty_low_t ≤ qty_high_t` with `qty_t` null; `stock` = `qty_t > 0` with no range; services have no stage and no tonnes but a capacity text. RLS: select `mkt.lot.read`; insert `mkt.lot.create`; update `mkt.lot.update` or `mkt.lot.check` or `mkt.lot.publish` (the guard decides the step) |
+| `mkt.lot_producers` | `lot_id`, `institution_id` (→ `inst.institutions`, FK), `share_t` (planned share in tonnes, optional), `note`; unique (lot, institution) among live rows | **Internal.** District and geography copied from the lot (`mkt.tg_inherit_parent`). The institution rule trigger `inst.tg_institution_ref('institution_id', 'mkt_producer')` (§4.5.1): live, same district, readable by the user, of a type with the link role **`mkt_producer`** (configuration, seeded for FPO, SHG, MS and VO). RLS: select `mkt.lot.read`; insert / update `mkt.lot.update` |
+| `mkt.buyers` | `name` (required, unique per district among live rows), `buyer_type` (`trader` · `processor` · `retailer` · `exporter` · `institution` · `other`), `place`, `contact_phone`, `contact_email`, `website` (https), `notes`, masked columns; `data_class` default `restricted`, `geo_unit_id` always null (district level) | Staff-maintained registry of **organisations**. RLS: select `mkt.buyer.read`; insert / update `mkt.buyer.manage` |
+| `mkt.enquiries` | `lot_id` (→ lots, null = commodity-level), `commodity_id` (required; copied from the lot), `buyer_id` (→ buyers, optional), `organisation`, `buyer_type`, `contact_name`, `contact_phone`, `contact_email` (phone or e-mail required), masked columns, `channel` (`phone` · `email` · `letter` · `visit` · `other`), `received_on` (not in the future), `quantity_t`, `delivery_place`, `preferred_from` / `preferred_to`, `quality_requirements`, `consent_at` (required: the buyer agreed that the DRDA keeps the contact for this enquiry), `buyer_checked_by` / `buyer_checked_at` / `buyer_check_note`, `stage`, `introduced_by` / `introduced_at`, `closed_at` / `closed_reason`, `notes`; `data_class` default `restricted`, `geo_unit_id` always null | District-level: only district-wide holders see enquiries (an APM does not). RLS: select `mkt.enquiry.read`; insert `mkt.enquiry.create`; update `mkt.enquiry.update` or `.match` or `.reveal` (the guard decides) |
+| `mkt.lot_matches` | `enquiry_id`, `lot_id` (the lot the share comes from, optional, same district), `institution_id` (→ `inst.institutions`, rule trigger with `mkt_producer`), `qty_t`, `note`, `matched_by` / `matched_at` (from the session); unique (enquiry, institution) among live rows | **Several rows per enquiry** = a combined order. District copied from the enquiry. RLS: select `mkt.enquiry.read`; insert / update `mkt.enquiry.match`. Removed with a reason (`mkt_match_removed`) |
+
+**Helpers** (schema `mkt`, not exposed): `mkt.district_id(code)`, `mkt.mask_phone(text)` / `mkt.mask_email(text)` / `mkt.mask_name(text)` (immutable, used by the generated columns), `mkt.public_lot_projection(…)` (the public column list), `mkt.tg_lot_guard()`, `mkt.tg_enquiry_guard()`, `mkt.tg_inherit_parent()`, `mkt.reveal_contact(kind, id)` (security definer, audited) and `mkt.record_history(kind, id)` (security definer: events of one lot or enquiry the caller may read, with changed column names only, never values).
+
+**Staff functions** (schema `portal`, security invoker, `authenticated` only):
+
+| Function | What it does |
+|---|---|
+| `mkt_overview(code)` | jsonb: district; lots by status (drafts to check, checked drafts, published, withdrawn); enquiries by stage; buyers and active commodities; reveal level. Rows are what the caller can see |
+| `mkt_commodities(include_inactive)` · `mkt_save_commodity(…)` | The commodity register; save needs `mkt.commodity.manage` (state level) |
+| `mkt_lots(code, id)` · `mkt_save_lot(…)` · `mkt_lot_step(code, id, step, note)` · `mkt_remove_lot(code, id, reason)` | Lots (with internal place and mandal, producer and enquiry counts, stamps with names); insert or update with the quantity rule; `check` · `uncheck` · `publish` · `withdraw` |
+| `mkt_lot_producers(code, lot_id)` · `mkt_add_producer(…)` · `mkt_remove_producer(code, id, reason)` | The hidden producers of a lot |
+| `mkt_lot_preview(code, id)` | The lot exactly as the public site would show it (same projection and reveal level), any status |
+| `mkt_buyers(code, id)` · `mkt_save_buyer(…)` | Buyer registry (masked contact; an empty contact on save keeps the stored one) |
+| `mkt_enquiries(code, id)` · `mkt_save_enquiry(…)` · `mkt_check_buyer(code, id, note)` | Enquiries (masked contact, lot code, commodity, match count); staff entry; the call-back check |
+| `mkt_matches(code, enquiry_id)` · `mkt_add_match(…)` · `mkt_remove_match(code, id, reason)` | Producers matched to an enquiry |
+| `mkt_introduce(code, enquiry_id, note)` · `mkt_set_stage(code, enquiry_id, stage, note)` | Introduced (reveal) and the later stages / closing |
+| `mkt_reveal_contact(code, kind, id)` · `mkt_history(code, kind, id)` | Full contact of a buyer or enquiry (audited) · history of a lot or an enquiry from the audit log |
+
+pgTAP: `supabase/tests/database/200_mkt_structure.test.sql` (structure, grants, ADR-19: `anon` has no access to `mkt`, the public functions return no producer, mandal or village column), `201_mkt_lots.test.sql` (RLS matrix role × district × action for lots and producers, quantity rule, check / publish separation, withdraw, edit rules), `202_mkt_enquiries.test.sql` (enquiries, buyers, contact columns and reveal, matching, no introduction without `mkt.enquiry.reveal` or without a match) and `203_mkt_public.test.sql` (published only, district only, reveal level, no producer names in any public result).
 
 ### 14.7 Support desk (`support`)
 

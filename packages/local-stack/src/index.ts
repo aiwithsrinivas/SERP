@@ -9,6 +9,7 @@ import { callRpc, findRepoRoot, openDatabase, resolveDataDir, withClaims } from 
 import { seedDemoUsers } from './demo-users';
 import { assertLocalStandInAllowed, banner } from './guard';
 import { createLocalInvitationService } from './invitations';
+import { seedLocalBuyerLots } from './buyer-lots';
 import { callPublicSiteRpc, seedLocalPublicSite } from './public-site';
 
 /**
@@ -64,6 +65,8 @@ async function start(): Promise<LocalStack> {
   if (created) {
     await seedDemoUsers(db, dataDir);
     await seedLocalPublicSite(db);
+    // LOCAL ONLY sample buyer lots, on request (the public e2e run): never real data (ADR-19 tests).
+    if (process.env.SERP_LOCAL_SAMPLE_LOTS === '1') await seedLocalBuyerLots(db);
   }
   const secret = sessionSecret(root);
   console.warn(banner(dataDir));

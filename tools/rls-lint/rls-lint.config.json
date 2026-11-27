@@ -15,7 +15,8 @@
     "config",
     "proj",
     "chc",
-    "ifc"
+    "ifc",
+    "mkt"
   ],
   "anonReadable": {
     "core.districts": "public sites resolve pilot/live districts (display columns only)",

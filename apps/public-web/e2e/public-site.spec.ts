@@ -57,6 +57,7 @@ test('the public site sets no cookies and loads nothing from other origins', asy
 });
 
 test('key inner pages render in both languages and pass axe', async ({ page }) => {
+  test.setTimeout(600_000); // 21 pages with axe; each first visit compiles the route in `next dev`
   const [first] = await sites(page);
   const code = first?.code ?? '';
   const pages: [string, string, string][] = [

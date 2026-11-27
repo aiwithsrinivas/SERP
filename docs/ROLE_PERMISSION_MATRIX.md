@@ -111,7 +111,27 @@ The **Ask** button (top bar on desktop; drawer on phones, DESIGN_DIRECTION §5.1
 | `mkt.enquiry.reveal` | Move an enquiry to **Introduced**: the buyer and the matched producers receive each other's contact. Needs at least one match; written to the audit log | Super Admin, PD, DPM |
 | `mkt.cfg` | Change the district's `mkt.buyer.reveal_level` (what location buyers see before a match: district or state) | Super Admin, PD, District Admin |
 
-State Admin, District Admin, APM, District Coordinator, IFC Anchor, CRP and Partner cannot publish lots or reveal a producer unless a delegation policy grants it. The public site has no permission at all: it reads only the `mkt.v_public_lots` view, which has no producer columns.
+State Admin, District Admin, APM, District Coordinator, IFC Anchor, CRP and Partner cannot publish lots or reveal a producer unless a delegation policy grants it. The public site has no permission at all: it reads published lots only through `public_site.buyer_lots` / `buyer_lot` (the definer helper `authz.public_buyer_lots`, OPEN_DECISIONS #140), which return no producer column.
+
+**Buyer hub slice 1, as seeded (28-Nov-2026; DATABASE_DESIGN §14.6.1; module `market`; `supabase/seed/data/permissions.json` and the role bundles in `roles.json`).** Checked in the database (`authz.can` over the row's district and geography, plus the guards `mkt.tg_lot_guard` and `mkt.tg_enquiry_guard`), never by role name. Lots carry an internal mandal or village, so an APM sees and checks the lots of their mandal; enquiries and buyers are **district level**, so only district-wide holders see them.
+
+| Code | What it allows | Default holders (scope) |
+|---|---|---|
+| `mkt.lot.read` | See lots and their hidden producers, the public preview and the history | State Admin (S), District Admin, PD, DPM, Module Admin (D); APM, District Coordinator, IFC Anchor (G) |
+| `mkt.lot.create` | Enter a lot as a draft | PD, DPM (D) |
+| `mkt.lot.update` | Change a draft or withdrawn lot (clears the check), add or remove producers, remove a lot entered by mistake | PD, DPM (D) |
+| `mkt.lot.check` | Check a lot (not your own last change) or remove the check | PD (D), APM (G) |
+| `mkt.lot.publish` | Publish a checked lot (not one you checked) or withdraw it with a reason | PD (D) |
+| `mkt.enquiry.read` | See enquiries (masked contact; full contact on the record, audited), matches and history | PD, DPM, Module Admin (D) |
+| `mkt.enquiry.create` | Enter an enquiry the DRDA received (no public form) | PD, DPM (D) |
+| `mkt.enquiry.update` | Change an enquiry, record the call-back check, close with a reason | PD, DPM (D) |
+| `mkt.enquiry.match` | Match and unmatch producers; move an introduced enquiry to sample, order, delivered | PD, DPM, Module Admin (D) |
+| `mkt.enquiry.reveal` | Introduce the buyer and the matched producers (needs a match and the check; audited) | PD, DPM (D) |
+| `mkt.buyer.read` | See the buyer registry (masked contact; full contact on the record, audited) | PD, DPM, Module Admin (D) |
+| `mkt.buyer.manage` | Add and change buyer organisations | PD, DPM (D) |
+| `mkt.commodity.manage` | Add and change entries of the platform commodity register | State Admin (S) |
+
+`mkt.cfg` (the district reveal level) is not seeded yet: the Super Admin sets a district override in `core.settings` (OPEN_DECISIONS #150). Separation of duties (§4): the checker is never the last editor, and the publisher is never the checker (OPEN_DECISIONS #143). The Super Admin holds everything; CRPs, partner users, viewers and the public website editor hold none of these codes (OPEN_DECISIONS #148).
 
 **Public website content and published figures** (public site slice 1, DATABASE_DESIGN §10.1; seeded in
 `supabase/seed/data/permissions.json` and the role bundles in `roles.json`). Checked in the database (`authz.can` over the
@@ -261,6 +281,8 @@ users, viewers and the public website editor hold none of these codes. Targets n
 | A submitter cannot verify or approve their own report or record | `wf.transition` RPC; institution records and registrations: `inst.tg_trust_guard` refuses verifying one's own last change (slice 1); project tracking events: `proj.tg_event_guard` refuses reviewing one's own pending event (project spine slice 1) |
 | The verifier and approver must be different users for `achievement_verify` | Workflow definition flag `distinct_actors` |
 | A target is verified by someone other than the person who set or last changed it | `core.tg_trust_verify_guard` on `proj.targets` and `portal.target_verify` (scheme catalogue slice 1) |
+
+| The person who entered or last changed a buyer lot cannot check it; the person who checked it cannot publish it | `mkt.tg_lot_guard` (buyer hub slice 1, OPEN_DECISIONS #143) |
 | An importer cannot approve their own import commit above N rows (configurable) | `inst.exchange_commit` (and every target commit function): above `core.settings exchange.commit.self_max_rows` (default 200) written rows the uploader cannot commit (slice 1, 27-Nov-2026) |
 | Role grants are limited to lower levels and the granter's own scope | `iam.grant_role` RPC |
 | Platform Super Admin has full control. Every action is audited, deletes go to the recycle bin, and destructive actions need typed confirmation. | `iam` + `core.recycle_bin` + audit. Optional policy switch `super_admin.business_data_write = request_only` if SERP requires it later. |

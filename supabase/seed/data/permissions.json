@@ -60,6 +60,19 @@
     { "code": "proj.programme_district.manage", "module_key": "schemes", "action": "admin", "description": "Enable or disable a scheme for the district and set its local labels. Delegable (programme.enable): needs a delegation allow." },
     { "code": "proj.target.read", "module_key": "schemes", "action": "read", "description": "See scheme targets of the district and of your own mandal, with achievement from figures or units (never typed)." },
     { "code": "proj.target.set", "module_key": "schemes", "action": "update", "description": "Set or change a scheme target for the district or a mandal, with its source (never pre-filled). Delegable (target.set): needs a delegation allow." },
-    { "code": "proj.target.verify", "module_key": "schemes", "action": "verify", "description": "Verify a reported target (reported -> verified). Never a target you set or last changed (separation of duties)." }
+    { "code": "proj.target.verify", "module_key": "schemes", "action": "verify", "description": "Verify a reported target (reported -> verified). Never a target you set or last changed (separation of duties)." },
+    { "code": "mkt.lot.read", "module_key": "market", "action": "read", "description": "See buyer lots in the portal within your scope, including the hidden producers of each lot (ADR-19, DATABASE_DESIGN §14.6.1)." },
+    { "code": "mkt.lot.create", "module_key": "market", "action": "create", "description": "Enter a new buyer lot as a draft within your scope." },
+    { "code": "mkt.lot.update", "module_key": "market", "action": "update", "description": "Change a draft or withdrawn lot and its hidden producers (any change needs a new check); remove a lot entered by mistake." },
+    { "code": "mkt.lot.check", "module_key": "market", "action": "verify", "description": "Mark a lot as checked: quantity, months and quality confirmed with the producer (OPEN_DECISIONS #32). Not your own last change." },
+    { "code": "mkt.lot.publish", "module_key": "market", "action": "publish", "description": "Publish a checked lot on the public \"For buyers\" pages, or withdraw it with a reason (OPEN_DECISIONS #32). Not a lot you checked yourself." },
+    { "code": "mkt.enquiry.read", "module_key": "market", "action": "read", "description": "See purchase enquiries, their masked buyer contact (full contact on the record, audited), matches and stage history." },
+    { "code": "mkt.enquiry.create", "module_key": "market", "action": "create", "description": "Enter a purchase enquiry the DRDA received by phone, e-mail, letter or visit." },
+    { "code": "mkt.enquiry.update", "module_key": "market", "action": "update", "description": "Change an enquiry, record the call-back check of the buyer (OPEN_DECISIONS #33) and close an enquiry with a reason." },
+    { "code": "mkt.enquiry.match", "module_key": "market", "action": "update", "description": "Match an enquiry with one or more producers (combine to fill an order) and move it through sample, order and delivered." },
+    { "code": "mkt.enquiry.reveal", "module_key": "market", "action": "approve", "description": "Move a matched enquiry to Introduced: the buyer and the matched producers receive each other's contact (ADR-19). Written to the audit log." },
+    { "code": "mkt.buyer.read", "module_key": "market", "action": "read", "description": "See the buyer registry with masked contacts (full contact on the record, audited)." },
+    { "code": "mkt.buyer.manage", "module_key": "market", "action": "update", "description": "Add and change buyer organisations in the registry." },
+    { "code": "mkt.commodity.manage", "module_key": "market", "action": "admin", "description": "Add and change commodities of the platform commodity register (state level)." }
   ]
 }

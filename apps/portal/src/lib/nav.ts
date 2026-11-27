@@ -10,12 +10,13 @@ import programmesManifest from '@serp/module-programmes';
 import ifcManifest from '@serp/module-ifc';
 import projectsManifest from '@serp/module-projects';
 import schemesManifest from '@serp/module-schemes';
+import marketManifest from '@serp/module-market';
 import type { ModuleManifest, NavItem } from '@serp/module-sdk';
 
 /** Installed module manifests (ARCHITECTURE §5.2). New modules add their manifest here; nothing else changes. */
 export const manifests: readonly ModuleManifest[] = [
   coreManifest, geographyManifest, identityManifest, contentManifest, institutionsManifest, exchangeManifest,
-  dashboardManifest, programmesManifest, ifcManifest, chcManifest, projectsManifest, schemesManifest,
+  dashboardManifest, programmesManifest, ifcManifest, chcManifest, projectsManifest, schemesManifest, marketManifest,
 ];
 
 /** Permission a screen requires, taken from its manifest nav item (no permission literals in pages). */

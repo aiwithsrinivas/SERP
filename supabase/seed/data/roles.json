@@ -18,7 +18,8 @@
         "dashboard.district.view", "proj.aggregate.read", "proj.aggregate.create", "proj.aggregate.verify",
         "chc.centre.read", "ifc.cluster.read",
         "proj.project.read", "proj.unit.read",
-        "proj.programme.read", "proj.programme.manage", "proj.programme_district.manage", "proj.target.read", "proj.target.set", "proj.target.verify"
+        "proj.programme.read", "proj.programme.manage", "proj.programme_district.manage", "proj.target.read", "proj.target.set", "proj.target.verify",
+        "mkt.lot.read", "mkt.commodity.manage"
       ]
     },
     {
@@ -30,7 +31,8 @@
         "dashboard.district.view", "proj.aggregate.read", "proj.aggregate.verify",
         "chc.centre.read", "chc.centre.verify", "ifc.cluster.read", "ifc.cluster.verify",
         "proj.project.read", "proj.unit.read", "proj.event.review",
-        "proj.programme.read", "proj.target.read", "proj.target.verify"
+        "proj.programme.read", "proj.target.read", "proj.target.verify",
+        "mkt.lot.read", "mkt.lot.create", "mkt.lot.update", "mkt.lot.check", "mkt.lot.publish", "mkt.enquiry.read", "mkt.enquiry.create", "mkt.enquiry.update", "mkt.enquiry.match", "mkt.enquiry.reveal", "mkt.buyer.read", "mkt.buyer.manage"
       ]
     },
     {
@@ -45,7 +47,8 @@
         "proj.aggregate.read", "proj.aggregate.create",
         "chc.centre.read", "ifc.cluster.read",
         "proj.project.read", "proj.unit.read",
-        "proj.programme.read", "proj.programme_district.manage", "proj.target.read", "proj.target.set"
+        "proj.programme.read", "proj.programme_district.manage", "proj.target.read", "proj.target.set",
+        "mkt.lot.read"
       ]
     },
     {
@@ -57,7 +60,8 @@
         "proj.aggregate.read", "proj.aggregate.create", "proj.aggregate.verify",
         "chc.centre.read", "chc.centre.create", "chc.centre.update", "chc.centre.verify", "ifc.cluster.read", "ifc.cluster.create", "ifc.cluster.update", "ifc.cluster.verify",
         "proj.project.read", "proj.project.create", "proj.project.update", "proj.unit.read", "proj.unit.create", "proj.unit.update", "proj.event.create", "proj.event.review",
-        "proj.programme.read", "proj.target.read", "proj.target.set", "proj.target.verify"
+        "proj.programme.read", "proj.target.read", "proj.target.set", "proj.target.verify",
+        "mkt.lot.read", "mkt.lot.create", "mkt.lot.update", "mkt.enquiry.read", "mkt.enquiry.create", "mkt.enquiry.update", "mkt.enquiry.match", "mkt.enquiry.reveal", "mkt.buyer.read", "mkt.buyer.manage"
       ]
     },
     {
@@ -69,7 +73,8 @@
         "proj.aggregate.read", "proj.aggregate.create", "proj.aggregate.verify",
         "chc.centre.read", "chc.centre.create", "chc.centre.update", "chc.centre.verify", "ifc.cluster.read", "ifc.cluster.create", "ifc.cluster.update", "ifc.cluster.verify",
         "proj.project.read", "proj.project.create", "proj.project.update", "proj.unit.read", "proj.unit.create", "proj.unit.update", "proj.event.create", "proj.event.review",
-        "proj.programme.read", "proj.target.read", "proj.target.set", "proj.target.verify"
+        "proj.programme.read", "proj.target.read", "proj.target.set", "proj.target.verify",
+        "mkt.lot.read", "mkt.enquiry.read", "mkt.enquiry.match", "mkt.buyer.read"
       ]
     },
     {
@@ -81,7 +86,8 @@
         "proj.aggregate.read",
         "chc.centre.read", "chc.centre.update", "chc.centre.verify", "ifc.cluster.read", "ifc.cluster.update", "ifc.cluster.verify",
         "proj.project.read", "proj.unit.read", "proj.unit.create", "proj.unit.update", "proj.event.create",
-        "proj.programme.read", "proj.target.read"
+        "proj.programme.read", "proj.target.read",
+        "mkt.lot.read", "mkt.lot.check"
       ]
     },
     {
@@ -93,7 +99,8 @@
         "proj.aggregate.read",
         "chc.centre.read", "chc.centre.update", "ifc.cluster.read", "ifc.cluster.update",
         "proj.project.read", "proj.unit.read", "proj.unit.create", "proj.unit.update", "proj.event.create",
-        "proj.programme.read", "proj.target.read"
+        "proj.programme.read", "proj.target.read",
+        "mkt.lot.read"
       ]
     },
     {
@@ -111,7 +118,8 @@
         "inst.institution.read",
         "chc.centre.read", "chc.centre.create", "chc.centre.update", "ifc.cluster.read", "ifc.cluster.create", "ifc.cluster.update",
         "proj.project.read", "proj.unit.read", "proj.event.create",
-        "proj.programme.read", "proj.target.read"
+        "proj.programme.read", "proj.target.read",
+        "mkt.lot.read"
       ]
     },
     {
