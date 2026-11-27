@@ -20,7 +20,8 @@ insert into core.modules (key, name_en, kind, is_core, depends_on, version) valu
   ('ifc', 'Integrated Farming Clusters', 'operations', false, array['core', 'geography', 'identity']::text[], '0.1.0'),
   ('projects', 'Projects and the women-entrepreneur pipeline', 'domain', false, array['core', 'geography', 'identity', 'programmes', 'institutions']::text[], '0.1.0'),
   ('schemes', 'Scheme catalogue and targets', 'domain', false, array['core', 'geography', 'identity', 'programmes']::text[], '0.1.0'),
-  ('market', 'Produce and buyers', 'operations', false, array['core', 'geography', 'identity', 'institutions']::text[], '0.1.0')
+  ('market', 'Produce and buyers', 'operations', false, array['core', 'geography', 'identity', 'institutions']::text[], '0.1.0'),
+  ('fieldapp', 'Field app (offline phone app)', 'operations', false, array['core', 'geography', 'identity', 'projects']::text[], '0.1.0')
 on conflict (key) do update
   set name_en = excluded.name_en, kind = excluded.kind, is_core = excluded.is_core,
       depends_on = excluded.depends_on, version = excluded.version
@@ -100,7 +101,9 @@ insert into iam.permissions (code, module_key, action, description) values
   ('mkt.enquiry.reveal', 'market', 'approve', 'Move a matched enquiry to Introduced: the buyer and the matched producers receive each other''s contact (ADR-19). Written to the audit log.'),
   ('mkt.buyer.read', 'market', 'read', 'See the buyer registry with masked contacts (full contact on the record, audited).'),
   ('mkt.buyer.manage', 'market', 'update', 'Add and change buyer organisations in the registry.'),
-  ('mkt.commodity.manage', 'market', 'admin', 'Add and change commodities of the platform commodity register (state level).')
+  ('mkt.commodity.manage', 'market', 'admin', 'Add and change commodities of the platform commodity register (state level).'),
+  ('fieldapp.use', 'fieldapp', 'create', 'Use the installable field app (/f/{district}): record updates offline and send them when there is signal (MOBILE_ARCHITECTURE §6). Field staff daily; supervisors may preview.'),
+  ('fieldapp.sync.monitor', 'fieldapp', 'read', 'Open the Sync monitor: phones, last sync, items needing attention and phones not synced within the district threshold, inside the holder''s geography (MOBILE_ARCHITECTURE §6.3).')
 on conflict (code) do update
   set module_key = excluded.module_key, action = excluded.action, description = excluded.description
   where (iam.permissions.module_key, iam.permissions.action, iam.permissions.description)
@@ -170,6 +173,8 @@ select r.id, v.permission_code
     ('state_admin', 'proj.target.verify'),
     ('state_admin', 'mkt.lot.read'),
     ('state_admin', 'mkt.commodity.manage'),
+    ('state_admin', 'fieldapp.use'),
+    ('state_admin', 'fieldapp.sync.monitor'),
     ('project_director', 'core.district.read'),
     ('project_director', 'geo.unit.read'),
     ('project_director', 'iam.user.read'),
@@ -207,6 +212,8 @@ select r.id, v.permission_code
     ('project_director', 'mkt.enquiry.reveal'),
     ('project_director', 'mkt.buyer.read'),
     ('project_director', 'mkt.buyer.manage'),
+    ('project_director', 'fieldapp.use'),
+    ('project_director', 'fieldapp.sync.monitor'),
     ('district_admin', 'core.district.read'),
     ('district_admin', 'core.district.update'),
     ('district_admin', 'core.module.enable'),
@@ -244,6 +251,8 @@ select r.id, v.permission_code
     ('district_admin', 'proj.target.read'),
     ('district_admin', 'proj.target.set'),
     ('district_admin', 'mkt.lot.read'),
+    ('district_admin', 'fieldapp.use'),
+    ('district_admin', 'fieldapp.sync.monitor'),
     ('dpm', 'core.district.read'),
     ('dpm', 'geo.unit.read'),
     ('dpm', 'iam.user.read'),
@@ -291,6 +300,8 @@ select r.id, v.permission_code
     ('dpm', 'mkt.enquiry.reveal'),
     ('dpm', 'mkt.buyer.read'),
     ('dpm', 'mkt.buyer.manage'),
+    ('dpm', 'fieldapp.use'),
+    ('dpm', 'fieldapp.sync.monitor'),
     ('module_admin', 'core.district.read'),
     ('module_admin', 'geo.unit.read'),
     ('module_admin', 'content.page.read'),
@@ -356,6 +367,8 @@ select r.id, v.permission_code
     ('apm', 'proj.target.read'),
     ('apm', 'mkt.lot.read'),
     ('apm', 'mkt.lot.check'),
+    ('apm', 'fieldapp.use'),
+    ('apm', 'fieldapp.sync.monitor'),
     ('district_coordinator', 'core.district.read'),
     ('district_coordinator', 'geo.unit.read'),
     ('district_coordinator', 'content.page.read'),
@@ -377,6 +390,7 @@ select r.id, v.permission_code
     ('district_coordinator', 'proj.programme.read'),
     ('district_coordinator', 'proj.target.read'),
     ('district_coordinator', 'mkt.lot.read'),
+    ('district_coordinator', 'fieldapp.use'),
     ('content_editor', 'core.district.read'),
     ('content_editor', 'geo.unit.read'),
     ('content_editor', 'content.page.read'),
@@ -400,6 +414,7 @@ select r.id, v.permission_code
     ('ifc_anchor', 'proj.programme.read'),
     ('ifc_anchor', 'proj.target.read'),
     ('ifc_anchor', 'mkt.lot.read'),
+    ('ifc_anchor', 'fieldapp.use'),
     ('crp', 'core.district.read'),
     ('crp', 'geo.unit.read'),
     ('crp', 'content.page.read'),
@@ -416,6 +431,7 @@ select r.id, v.permission_code
     ('crp', 'proj.event.create'),
     ('crp', 'proj.programme.read'),
     ('crp', 'proj.target.read'),
+    ('crp', 'fieldapp.use'),
     ('viewer', 'core.district.read'),
     ('viewer', 'geo.unit.read')
   ) as v(role_key, permission_code)
@@ -436,7 +452,8 @@ insert into core.settings (key, district_id, value, description) values
   ('exchange.commit.self_max_rows', null, '200'::jsonb, 'Separation of duties (ROLE_PERMISSION_MATRIX §4): a batch that writes more rows than this must be committed by someone other than the uploader. Integer.'),
   ('dashboard.register_counts.enabled', null, 'false'::jsonb, 'Whether the dashboard shows live counts from the Institution Registry (SHGs, VOs, MSs, ZSs, CLFs, SHG members) for indicators with method = register, ahead of SERP reference and DRDA figures (DATABASE_DESIGN §14.1.1, OPEN_DECISIONS #82, #94). Platform default off: the registers start empty, so a district is switched on (district override) once its register is complete. Boolean.'),
   ('mkt.buyer.reveal_level', null, '"district"'::jsonb, 'How precisely the public "For buyers" pages show where a lot is before the DRDA introduces the producer (ADR-19, DATABASE_DESIGN §7.1, §14.6.1): district (default) or state. Finer levels need a new ADR. Written by the Super Admin until the mkt.cfg setting screen exists (OPEN_DECISIONS #150).'),
-  ('demo.data.present', null, 'false'::jsonb, 'Whether the removable demo data pack (tools/demo-data, supabase/demo/load.sql) is loaded for a district: the portal shows a "Demo data" banner on every page of the district while true. Platform default false; the pack writes the district override true on load and deletes it on removal (OPEN_DECISIONS #180-#189). Boolean.')
+  ('demo.data.present', null, 'false'::jsonb, 'Whether the removable demo data pack (tools/demo-data, supabase/demo/load.sql) is loaded for a district: the portal shows a "Demo data" banner on every page of the district while true. Platform default false; the pack writes the district override true on load and deletes it on removal (OPEN_DECISIONS #180-#189). Boolean.'),
+  ('field.sync.stale_hours', null, '24'::jsonb, 'Hours a field phone may go without syncing before it counts as not synced (MOBILE_ARCHITECTURE §6.4, DATABASE_DESIGN §7.1): the Sync monitor''s not-synced count, filter and row status, and the field app''s amber status and Not synced since card. Allowed 12, 24, 48, 72, 168 (database check settings_field_sync_stale_hours). Platform default 24; a district override wins. Written by the Super Admin until the threshold editor with field.sync.configure exists (OPEN_DECISIONS #266).')
 on conflict on constraint settings_key_district_uniq do nothing;
 
 insert into core.delegation_policies (capability, grantee_role_id, district_id, effect, limits, reason)
@@ -461,12 +478,12 @@ on conflict on constraint delegation_policies_uniq do nothing;
 
 do $$
 begin
-  if (select count(*) from core.settings where district_id is null and key = any (array['iam.invitation.ttl_hours', 'auth.signin.backoff', 'auth.reset.ttl_minutes', 'public_site.enabled', 'public_site.helpline', 'public_site.grievance_url', 'inst.completeness.low_threshold', 'exchange.import.max_rows', 'exchange.import.max_bytes', 'exchange.commit.self_max_rows', 'dashboard.register_counts.enabled', 'mkt.buyer.reveal_level', 'demo.data.present']::text[])) <> 13
+  if (select count(*) from core.settings where district_id is null and key = any (array['iam.invitation.ttl_hours', 'auth.signin.backoff', 'auth.reset.ttl_minutes', 'public_site.enabled', 'public_site.helpline', 'public_site.grievance_url', 'inst.completeness.low_threshold', 'exchange.import.max_rows', 'exchange.import.max_bytes', 'exchange.commit.self_max_rows', 'dashboard.register_counts.enabled', 'mkt.buyer.reveal_level', 'demo.data.present', 'field.sync.stale_hours']::text[])) <> 14
   then
     raise exception 'seed: platform settings incomplete';
   end if;
-  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics', 'institutions', 'exchange', 'dashboard', 'programmes', 'chc', 'ifc', 'projects', 'schemes', 'market']::text[])) <> 16
-     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'inst.institution.read', 'inst.institution.create', 'inst.institution.update', 'inst.institution.verify', 'exchange.import.read', 'exchange.import.run', 'exchange.import.commit', 'dashboard.district.view', 'proj.aggregate.read', 'proj.aggregate.create', 'proj.aggregate.verify', 'chc.centre.read', 'chc.centre.create', 'chc.centre.update', 'chc.centre.verify', 'ifc.cluster.read', 'ifc.cluster.create', 'ifc.cluster.update', 'ifc.cluster.verify', 'proj.project.read', 'proj.project.create', 'proj.project.update', 'proj.unit.read', 'proj.unit.create', 'proj.unit.update', 'proj.event.create', 'proj.event.review', 'proj.programme.read', 'proj.programme.manage', 'proj.programme_district.manage', 'proj.target.read', 'proj.target.set', 'proj.target.verify', 'mkt.lot.read', 'mkt.lot.create', 'mkt.lot.update', 'mkt.lot.check', 'mkt.lot.publish', 'mkt.enquiry.read', 'mkt.enquiry.create', 'mkt.enquiry.update', 'mkt.enquiry.match', 'mkt.enquiry.reveal', 'mkt.buyer.read', 'mkt.buyer.manage', 'mkt.commodity.manage']::text[])) <> 73
+  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics', 'institutions', 'exchange', 'dashboard', 'programmes', 'chc', 'ifc', 'projects', 'schemes', 'market', 'fieldapp']::text[])) <> 17
+     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'inst.institution.read', 'inst.institution.create', 'inst.institution.update', 'inst.institution.verify', 'exchange.import.read', 'exchange.import.run', 'exchange.import.commit', 'dashboard.district.view', 'proj.aggregate.read', 'proj.aggregate.create', 'proj.aggregate.verify', 'chc.centre.read', 'chc.centre.create', 'chc.centre.update', 'chc.centre.verify', 'ifc.cluster.read', 'ifc.cluster.create', 'ifc.cluster.update', 'ifc.cluster.verify', 'proj.project.read', 'proj.project.create', 'proj.project.update', 'proj.unit.read', 'proj.unit.create', 'proj.unit.update', 'proj.event.create', 'proj.event.review', 'proj.programme.read', 'proj.programme.manage', 'proj.programme_district.manage', 'proj.target.read', 'proj.target.set', 'proj.target.verify', 'mkt.lot.read', 'mkt.lot.create', 'mkt.lot.update', 'mkt.lot.check', 'mkt.lot.publish', 'mkt.enquiry.read', 'mkt.enquiry.create', 'mkt.enquiry.update', 'mkt.enquiry.match', 'mkt.enquiry.reveal', 'mkt.buyer.read', 'mkt.buyer.manage', 'mkt.commodity.manage', 'fieldapp.use', 'fieldapp.sync.monitor']::text[])) <> 75
      or (select count(*) from iam.roles where district_id is null and key = any (array['platform_super_admin', 'state_admin', 'project_director', 'district_admin', 'dpm', 'module_admin', 'apm', 'district_coordinator', 'content_editor', 'ifc_anchor', 'crp', 'partner_user', 'viewer']::text[])) <> 13
   then
     raise exception 'seed: platform catalogue incomplete';

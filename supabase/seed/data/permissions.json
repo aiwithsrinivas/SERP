@@ -73,6 +73,8 @@
     { "code": "mkt.enquiry.reveal", "module_key": "market", "action": "approve", "description": "Move a matched enquiry to Introduced: the buyer and the matched producers receive each other's contact (ADR-19). Written to the audit log." },
     { "code": "mkt.buyer.read", "module_key": "market", "action": "read", "description": "See the buyer registry with masked contacts (full contact on the record, audited)." },
     { "code": "mkt.buyer.manage", "module_key": "market", "action": "update", "description": "Add and change buyer organisations in the registry." },
-    { "code": "mkt.commodity.manage", "module_key": "market", "action": "admin", "description": "Add and change commodities of the platform commodity register (state level)." }
+    { "code": "mkt.commodity.manage", "module_key": "market", "action": "admin", "description": "Add and change commodities of the platform commodity register (state level)." },
+    { "code": "fieldapp.use", "module_key": "fieldapp", "action": "create", "description": "Use the installable field app (/f/{district}): record updates offline and send them when there is signal (MOBILE_ARCHITECTURE §6). Field staff daily; supervisors may preview." },
+    { "code": "fieldapp.sync.monitor", "module_key": "fieldapp", "action": "read", "description": "Open the Sync monitor: phones, last sync, items needing attention and phones not synced within the district threshold, inside the holder's geography (MOBILE_ARCHITECTURE §6.3)." }
   ]
 }
