@@ -21,15 +21,16 @@ export async function generateMetadata(props: SiteParams): Promise<Metadata> {
 export default async function SitemapPage(props: SiteParams) {
   const ctx = await siteFromParams(props);
   const { locale } = ctx;
-  const [t, c, nav, f, bz, sch, upd, ct] = await Promise.all([
+  const [t, c, nav, f, bz, sch, upd, ct, pr] = await Promise.all([
     texts(locale, 'site.policy.sitemap'), texts(locale, 'site.chrome'), texts(locale, 'site.nav'), texts(locale, 'site.footer'),
     texts(locale, 'site.buyers'), texts(locale, 'site.schemes'), texts(locale, 'site.updates'), texts(locale, 'site.contact'),
+    texts(locale, 'site.products'),
   ]);
   const schemes = await loadPages(ctx.site.code, 'scheme');
   const main: [SitePage, string][] = [
     ['home', nav.t('home')], ['about', nav.t('about')], ['schemes', nav.t('schemes')], ['start-a-business', nav.t('business')],
     ['livelihoods', nav.t('livelihoods')], ['projects', nav.t('projects')], ['updates', upd.t('title')], ['contact', ct.t('title')],
-    ['for-buyers', bz.t('crumb')],
+    ['for-buyers', bz.t('crumb')], ['products', pr.t('crumb')],
   ];
   const policies: [SitePage, string][] = [
     ['accessibility', f.t('accessibility')], ['privacy', f.t('privacy')], ['terms', f.t('terms')], ['hyperlink-policy', f.t('hyperlink')],

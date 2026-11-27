@@ -29,6 +29,7 @@ export default defineConfig({
     reuseExistingServer: false,
     stdout: 'pipe',
     // SERP_LOCAL_SAMPLE_LOTS: LOCAL ONLY sample buyer lots for the For buyers tests (packages/local-stack/src/buyer-lots.ts).
-    env: { PORT: String(PORT), SERP_LOCAL_DATA_DIR: '.local/e2e-public', SERP_LOCAL_RESET: '1', SERP_LOCAL_SAMPLE_LOTS: '1' },
+    // SERP_LOCAL_SAMPLE_PRODUCTS: LOCAL ONLY sample products for the product tests (packages/local-stack/src/products.ts).
+    env: { PORT: String(PORT), SERP_LOCAL_DATA_DIR: '.local/e2e-public', SERP_LOCAL_RESET: '1', SERP_LOCAL_SAMPLE_LOTS: '1', SERP_LOCAL_SAMPLE_PRODUCTS: '1' },
   },
 });

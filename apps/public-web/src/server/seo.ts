@@ -1,7 +1,8 @@
 import 'server-only';
 import { locales } from '@serp/i18n';
 import { originOf, PAGE_SLUGS, parseHostHeader, sitePath, type SiteBase } from '@/lib/site-routing';
-import { loadPages, loadSite, resolveHost } from './data';
+import { productPage } from '@serp/db';
+import { loadPages, loadProducts, loadSite, resolveHost } from './data';
 
 /**
  * Per-host robots.txt and sitemap.xml (PUBLIC_WEBSITE_SITEMAP §5). Only a hostname mapped to a district site
@@ -31,8 +32,8 @@ export async function sitemapXml(hostHeader: string | null): Promise<string> {
   if (!r?.site) return `${head}</urlset>\n`;
   const origin = originOf(r.host);
   const base: SiteBase = { mode: 'host', code: r.site.code };
-  const schemes = await loadPages(r.site.code, 'scheme');
-  const pages = ['home', ...PAGE_SLUGS, ...schemes.map((s) => `schemes/${s.slug}`)];
+  const [schemes, products] = await Promise.all([loadPages(r.site.code, 'scheme'), loadProducts(r.site.code)]);
+  const pages = ['home', ...PAGE_SLUGS, ...schemes.map((s) => `schemes/${s.slug}`), ...products.map((p) => productPage(p.slug))];
   const lastmod = r.site.last_updated ? r.site.last_updated.slice(0, 10) : null;
   const entries = pages.flatMap((page) => locales.map((locale) => {
     const loc = `${origin}${sitePath(base, locale, page)}`;
