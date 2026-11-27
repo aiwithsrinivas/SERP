@@ -40,7 +40,9 @@
 
 ## Tests (actual results on this branch)
 
-See the slice report: pgTAP `260`–`262`, Vitest, Playwright `field.spec.ts` with axe (desktop + phone, te + en).
+- `pnpm verify`: exit 0 (typecheck, lint + literal scan, unit tests, seed and type drift, pgTAP 34 files / 2741 tests incl. `260` 74, `261` 83, `262` 55, rls-lint 0 violations, build, bundle scan, public budget).
+- Vitest: `packages/db` 17, `apps/portal` 229 (incl. `field.test.ts` 13), `packages/local-stack` 36 (incl. the file store).
+- Playwright on ports 3231/3232: `field.spec.ts` 6/6 (workflow, IFC pull-in, axe + screenshots desktop/phone × en/te); `access.spec.ts` 4/4; `shell.spec.ts` 4/4 after the rail fix (the collapsed-rail test failed twice before it: the extra entries pushed *Expand menu* out of view).
 
 ## Known gaps
 
