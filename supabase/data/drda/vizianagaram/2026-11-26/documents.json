@@ -1,0 +1,81 @@
+{
+  "$comment": "Batch header and the documents of the DRDA-Velugu Vizianagaram submission of 26-11-2026 (DRDA-supplied, so every loaded row is trust_level reported, never verified by the load: CLAUDE.md principle 6). The source files themselves are NOT in the repository (git-ignored; they hold personal data). source_en/te is the source note written on every row.",
+  "batch": {
+    "id": "drda-vzm-2026-11-26",
+    "source_system": "drda_submission",
+    "district_lgd_code": "521",
+    "submitted_on": "2026-11-26",
+    "captured_on": "2026-11-26",
+    "as_of": "2026-11-26",
+    "financial_year": "2026-27",
+    "submitted_by_en": "DRDA-Velugu Vizianagaram"
+  },
+  "documents": {
+    "cbo_status": {
+      "section": "IB", "file_kind": "xls",
+      "source_en": "DRDA-Velugu Vizianagaram, Mandal-wise CBO Status Report dated 26-11-2026",
+      "source_te": "డీఆర్‌డీఏ-వెలుగు విజయనగరం, మండలాల వారీ సీబీఓ స్థితి నివేదిక, తేది 26-11-2026",
+      "period_label": "As on 26-11-2026"
+    },
+    "cbo_pyramid": {
+      "section": "IB", "file_kind": "docx",
+      "source_en": "DRDA-Velugu Vizianagaram, CBO status pyramid (submission of 26-11-2026)",
+      "source_te": "డీఆర్‌డీఏ-వెలుగు విజయనగరం, సీబీఓ స్థితి పిరమిడ్ (26-11-2026 సమర్పణ)",
+      "period_label": "As on 26-11-2026"
+    },
+    "bl_unnathi": {
+      "section": "CBO Finance", "file_kind": "xls",
+      "source_en": "DRDA-Velugu Vizianagaram, Bank Linkage & Unnathi Target & Achievement Report (mandal-wise, FY 2026-27) dated 26-11-2026",
+      "source_te": "డీఆర్‌డీఏ-వెలుగు విజయనగరం, బ్యాంక్ లింకేజీ & ఉన్నతి లక్ష్యం & సాధన నివేదిక (మండలాల వారీ, 2026-27), తేది 26-11-2026",
+      "period_label": "FY 2026-27: target to Mar 2027, achievement to Nov 2026"
+    },
+    "aclp_note": {
+      "section": "CBO Finance", "file_kind": "docx",
+      "source_en": "DRDA-Velugu Vizianagaram, Annual Credit Livelihood Plan (ACLP) and women entrepreneurs document dated 26-11-2026 (Telugu)",
+      "source_te": "డీఆర్‌డీఏ-వెలుగు విజయనగరం, వార్షిక జీవనోపాధి అప్పు ప్రణాళిక (ACLP) మరియు మహిళా పారిశ్రామికవేత్తల పత్రం, తేది 26-11-2026",
+      "period_label": "FY 2026-27 (ACLP)"
+    },
+    "nonfarm_aclp": {
+      "section": "Non-farm", "file_kind": "xlsx",
+      "source_en": "DRDA-Velugu Vizianagaram, Non-Farm Livelihoods Mandal-wise Report, ACLP online report 2026-27 (submission of 26-11-2026)",
+      "source_te": "డీఆర్‌డీఏ-వెలుగు విజయనగరం, వ్యవసాయేతర జీవనోపాధుల మండలాల వారీ నివేదిక, ACLP ఆన్‌లైన్ నివేదిక 2026-27 (26-11-2026 సమర్పణ)",
+      "period_label": "FY 2026-27, progress as on 26-11-2026"
+    },
+    "socsec_sheet": {
+      "section": "Non-farm", "file_kind": "xlsx",
+      "source_en": "DRDA-Velugu Vizianagaram, Social Security & Insurance workbook: Swavalambana claims status and PMJJBY & PMSBY enrolment (FY 2026-27) as of 26-11-2026",
+      "source_te": "డీఆర్‌డీఏ-వెలుగు విజయనగరం, సామాజిక భద్రత & బీమా: స్వావలంబన క్లెయిముల స్థితి, PMJJBY & PMSBY నమోదు (2026-27), 26-11-2026 నాటికి",
+      "period_label": "FY 2026-27, as of 26-11-2026"
+    },
+    "farm_sheet": {
+      "section": "Farm", "file_kind": "xlsx",
+      "source_en": "DRDA-Velugu Vizianagaram, Farm details workbook (FPOs, IFCs, CHCs, CAS, PAVKs, bamboo, moringa, shade nets, egg carts, mother poultry, paddy procurement), submission of 26-11-2026",
+      "source_te": "డీఆర్‌డీఏ-వెలుగు విజయనగరం, వ్యవసాయ వివరాల వర్క్‌బుక్, 26-11-2026 సమర్పణ",
+      "period_label": "As on 26-11-2026"
+    },
+    "farm_note": {
+      "section": "Farm", "file_kind": "docx",
+      "source_en": "DRDA-Velugu Vizianagaram, Livelihood interventions to SHG women: farm activities (note, C1), submission of 26-11-2026",
+      "source_te": "డీఆర్‌డీఏ-వెలుగు విజయనగరం, వ్యవసాయ జీవనోపాధుల నోట్ (C1), 26-11-2026 సమర్పణ",
+      "period_label": "As on 26-11-2026"
+    },
+    "nonfarm_note": {
+      "section": "Non-farm", "file_kind": "docx",
+      "source_en": "DRDA-Velugu Vizianagaram, Non-farm livelihood activities (note, C1), submission of 26-11-2026",
+      "source_te": "డీఆర్‌డీఏ-వెలుగు విజయనగరం, వ్యవసాయేతర జీవనోపాధుల నోట్ (C1), 26-11-2026 సమర్పణ",
+      "period_label": "As on 26-11-2026"
+    },
+    "socsec_note": {
+      "section": "Non-farm", "file_kind": "docx",
+      "source_en": "DRDA-Velugu Vizianagaram, Social Security - Insurance note, submission of 26-11-2026",
+      "source_te": "డీఆర్‌డీఏ-వెలుగు విజయనగరం, సామాజిక భద్రత - బీమా నోట్, 26-11-2026 సమర్పణ",
+      "period_label": "As on 26-11-2026"
+    },
+    "organogram": {
+      "section": "IB", "file_kind": "doc",
+      "source_en": "DRDA-Velugu Vizianagaram, District level staff organogram (submission of 26-11-2026; designations only)",
+      "source_te": "డీఆర్‌డీఏ-వెలుగు విజయనగరం, జిల్లా స్థాయి సిబ్బంది నిర్మాణ పటం (26-11-2026 సమర్పణ; హోదాలు మాత్రమే)",
+      "period_label": "As on 26-11-2026"
+    }
+  }
+}

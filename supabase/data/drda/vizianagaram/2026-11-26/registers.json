@@ -1,0 +1,1657 @@
+{
+ "ms": [
+  {
+   "key": "ms-01",
+   "mandal": "Badangi",
+   "name_en": "Badangi Mandal Samakhya"
+  },
+  {
+   "key": "ms-02",
+   "mandal": "Bhoghapuram",
+   "name_en": "Bhoghapuram Mandal Samakhya"
+  },
+  {
+   "key": "ms-03",
+   "mandal": "Bobbili",
+   "name_en": "Bobbili Mandal Samakhya"
+  },
+  {
+   "key": "ms-04",
+   "mandal": "Bondapalle",
+   "name_en": "Bondapalle Mandal Samakhya"
+  },
+  {
+   "key": "ms-05",
+   "mandal": "Cheepurupalle",
+   "name_en": "Cheepurupalle Mandal Samakhya"
+  },
+  {
+   "key": "ms-06",
+   "mandal": "Dattirajeru",
+   "name_en": "Dattirajeru Mandal Samakhya"
+  },
+  {
+   "key": "ms-07",
+   "mandal": "Denkada",
+   "name_en": "Denkada Mandal Samakhya"
+  },
+  {
+   "key": "ms-08",
+   "mandal": "Gajapathinagaram",
+   "name_en": "Gajapathinagaram Mandal Samakhya"
+  },
+  {
+   "key": "ms-09",
+   "mandal": "Gantyada",
+   "name_en": "Gantyada Mandal Samakhya"
+  },
+  {
+   "key": "ms-10",
+   "mandal": "Garividi",
+   "name_en": "Garividi Mandal Samakhya"
+  },
+  {
+   "key": "ms-11",
+   "mandal": "Gurla",
+   "name_en": "Gurla Mandal Samakhya"
+  },
+  {
+   "key": "ms-12",
+   "mandal": "Jami",
+   "name_en": "Jami Mandal Samakhya"
+  },
+  {
+   "key": "ms-13",
+   "mandal": "Kothavalasa",
+   "name_en": "Kothavalasa Mandal Samakhya"
+  },
+  {
+   "key": "ms-14",
+   "mandal": "Lakkavarapukota",
+   "name_en": "Lakkavarapukota Mandal Samakhya"
+  },
+  {
+   "key": "ms-15",
+   "mandal": "Mentada",
+   "name_en": "Mentada Mandal Samakhya"
+  },
+  {
+   "key": "ms-16",
+   "mandal": "Merakamudidam",
+   "name_en": "Merakamudidam Mandal Samakhya"
+  },
+  {
+   "key": "ms-17",
+   "mandal": "Nellimarla",
+   "name_en": "Nellimarla Mandal Samakhya"
+  },
+  {
+   "key": "ms-18",
+   "mandal": "Pusapatirega",
+   "name_en": "Pusapatirega Mandal Samakhya"
+  },
+  {
+   "key": "ms-19",
+   "mandal": "Rajam",
+   "name_en": "Rajam Mandal Samakhya"
+  },
+  {
+   "key": "ms-20",
+   "mandal": "Ramabhadrapuram",
+   "name_en": "Ramabhadrapuram Mandal Samakhya"
+  },
+  {
+   "key": "ms-21",
+   "mandal": "Regidiamadalavalasa",
+   "name_en": "Regidiamadalavalasa Mandal Samakhya"
+  },
+  {
+   "key": "ms-22",
+   "mandal": "Santhakaviti",
+   "name_en": "Santhakaviti Mandal Samakhya"
+  },
+  {
+   "key": "ms-23",
+   "mandal": "Srungavarapukota",
+   "name_en": "Srungavarapukota Mandal Samakhya"
+  },
+  {
+   "key": "ms-24",
+   "mandal": "Therlam",
+   "name_en": "Therlam Mandal Samakhya"
+  },
+  {
+   "key": "ms-25",
+   "mandal": "Vangara",
+   "name_en": "Vangara Mandal Samakhya"
+  },
+  {
+   "key": "ms-26",
+   "mandal": "Vepada",
+   "name_en": "Vepada Mandal Samakhya"
+  },
+  {
+   "key": "ms-27",
+   "mandal": "Vizianagaram",
+   "name_en": "Vizianagaram Mandal Samakhya"
+  }
+ ],
+ "fpos": [
+  {
+   "key": "fpo-01",
+   "mandal": "Dattirajeru",
+   "name_en": "Dattirajeru Agriculture & Allied Producers Mutually Aided Cooperative Society ltd.",
+   "year_of_formation": "2017-18",
+   "registration_number": "AMC/DCO/VZM/2017/1913",
+   "gst_number": "37AAFAD0224M2ZT",
+   "total_groups": 209,
+   "total_members": 2278,
+   "commodity_as_written": "Paddy",
+   "commodities": [
+    "Paddy"
+   ]
+  },
+  {
+   "key": "fpo-02",
+   "mandal": "Merakamudidam",
+   "name_en": "Merakamudidam Agriculture and Allied Producers Mutually Aided Cooperative Society ltd.",
+   "year_of_formation": "2017-18",
+   "registration_number": "AMC/DCO/VZM/2017/1915",
+   "gst_number": null,
+   "total_groups": 213,
+   "total_members": 2590,
+   "commodity_as_written": "Cashew",
+   "commodities": [
+    "Cashew"
+   ]
+  },
+  {
+   "key": "fpo-03",
+   "mandal": "Ramabhadrapuram",
+   "name_en": "Ramabhadrapuam Agriculture & Allied Producers Mutually Aided Cooperative Society ltd.",
+   "year_of_formation": "2017-18",
+   "registration_number": "AMC/DCO/VZM/2017/1914",
+   "gst_number": "37AADAR8661G2Z5",
+   "total_groups": 176,
+   "total_members": 2202,
+   "commodity_as_written": "Vegetables",
+   "commodities": [
+    "Vegetables"
+   ]
+  },
+  {
+   "key": "fpo-04",
+   "mandal": "Terlam",
+   "name_en": "Therlam Agriculture & Allied Producers Mutually Aided Cooperative Society Ltd.",
+   "year_of_formation": "2017-18",
+   "registration_number": "AMC/DCO/VZM/2017/1911",
+   "gst_number": "37AAGAT4147C2ZJ",
+   "total_groups": 181,
+   "total_members": 2136,
+   "commodity_as_written": "Mango",
+   "commodities": [
+    "Mango"
+   ]
+  },
+  {
+   "key": "fpo-05",
+   "mandal": "Terlam",
+   "name_en": "Therlam Sheep & Goat Producers Mutually Aided Cooperative Society Ltd.",
+   "year_of_formation": "2017-18",
+   "registration_number": "AMC/DCO/VZM/2017/1930",
+   "gst_number": "37AAGAT3130R2ZZ",
+   "total_groups": 149,
+   "total_members": 1811,
+   "commodity_as_written": "Livestock",
+   "commodities": [
+    "Livestock"
+   ]
+  },
+  {
+   "key": "fpo-06",
+   "mandal": "Vangara",
+   "name_en": "Vangara Agriculture and Allied Mutually Aided Cooperative Society Ltd.",
+   "year_of_formation": "2017-18",
+   "registration_number": "AMC/SKL/DCO/2017/2118",
+   "gst_number": "37AAEAV6789Q1Z7",
+   "total_groups": 188,
+   "total_members": 2361,
+   "commodity_as_written": "Paddy",
+   "commodities": [
+    "Paddy"
+   ]
+  },
+  {
+   "key": "fpo-07",
+   "mandal": "Badangi",
+   "name_en": "Badangi Manadalam Rythu Utpathidarula Paraspara Sahayaka Sahakara Sangam Limited",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/DCO/VZM/2022/2119",
+   "gst_number": "37ABAFB3651R1Z2",
+   "total_groups": 106,
+   "total_members": 995,
+   "commodity_as_written": "Sugarcane , Vegetable, Paddy",
+   "commodities": [
+    "Sugarcane",
+    "Vegetables",
+    "Paddy"
+   ]
+  },
+  {
+   "key": "fpo-08",
+   "mandal": "Bhoghapuram",
+   "name_en": "Bhogapuram Mandalam Rythu Utpathidarula Paraspara Sahayaka Sahakara Sangam Limited",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/DCO/VZM/2022/2095",
+   "gst_number": "37AANAB5112G1ZW",
+   "total_groups": 102,
+   "total_members": 1068,
+   "commodity_as_written": "Paddy And  Vegitables",
+   "commodities": [
+    "Paddy",
+    "Vegetables"
+   ]
+  },
+  {
+   "key": "fpo-09",
+   "mandal": "Bobbili",
+   "name_en": "Bobbili Agricultural & Allied Producers Mutually Aided Cooperative Society Limited",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/DCO/VZM/2022/2101",
+   "gst_number": "37AAPAB4758E1ZG",
+   "total_groups": 100,
+   "total_members": 1130,
+   "commodity_as_written": "Sugarcane , Vegetable, Paddy",
+   "commodities": [
+    "Sugarcane",
+    "Vegetables",
+    "Paddy"
+   ]
+  },
+  {
+   "key": "fpo-10",
+   "mandal": "Bondapalli",
+   "name_en": "Bondapalli Agriculture & Alied Utpathidarula Paraspara Sahayaka Sangam Limited",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/DCO/VZM/2022/2099",
+   "gst_number": "37AANAB4757F1ZH",
+   "total_groups": 101,
+   "total_members": 1025,
+   "commodity_as_written": "Agriculture",
+   "commodities": [],
+   "commodity_unmapped": [
+    "agriculture"
+   ]
+  },
+  {
+   "key": "fpo-11",
+   "mandal": "Cheepurupalli",
+   "name_en": "Cheepurupalli Agricultural & Allied Producers Mutually Aided Cooperative Society Ltd.",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/DCO/VZM/2022/2096",
+   "gst_number": "37AAFAC9151Q1Z3",
+   "total_groups": 111,
+   "total_members": 1173,
+   "commodity_as_written": "Paddy/ Maize",
+   "commodities": [
+    "Paddy",
+    "Maize"
+   ]
+  },
+  {
+   "key": "fpo-12",
+   "mandal": "Garividi",
+   "name_en": "Garividi Mandal, Maize, Horticulture & Allied Farmers Producers Mutually Aided Cooperative Society ltd.",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/DCO/VZM/2022/2100",
+   "gst_number": "37AAZFG1874B1Z2",
+   "total_groups": 123,
+   "total_members": 1213,
+   "commodity_as_written": "Paddy/ Maize",
+   "commodities": [
+    "Paddy",
+    "Maize"
+   ]
+  },
+  {
+   "key": "fpo-13",
+   "mandal": "Gurla",
+   "name_en": "Gurla Mandal Agricultural & Allied Producers Mutually Aided Cooperative Society ltd.",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/DCO/VZM/2022/2112",
+   "gst_number": "37AAIAG5950A1ZU",
+   "total_groups": 106,
+   "total_members": 1098,
+   "commodity_as_written": "Paddy/ Maize",
+   "commodities": [
+    "Paddy",
+    "Maize"
+   ]
+  },
+  {
+   "key": "fpo-14",
+   "mandal": "Kothavalasa",
+   "name_en": "Kothavalasa Agricultural & Allied Producers Mutually Aided Cooperative Society ltd.",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/DCO/VZM/2023/2098",
+   "gst_number": "37AAKAK8702C1ZO",
+   "total_groups": 132,
+   "total_members": 1444,
+   "commodity_as_written": "Paddy/ Vegetable",
+   "commodities": [
+    "Paddy",
+    "Vegetables"
+   ]
+  },
+  {
+   "key": "fpo-15",
+   "mandal": "Mentada",
+   "name_en": "Mentada Mandal Agricultural & Allied Producers Mutually Aided Cooperative Society Ltd.",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/DCO/VZM/2022/2113",
+   "gst_number": "37AAWAM6533D1Z7",
+   "total_groups": 103,
+   "total_members": 989,
+   "commodity_as_written": "Paddy",
+   "commodities": [
+    "Paddy"
+   ]
+  },
+  {
+   "key": "fpo-16",
+   "mandal": "Nellimarla",
+   "name_en": "Nellimarla Mandal Agricultural & Allied Producers Mutually Aided Cooperative Society Limited",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/DCO/VZM/2022/2117",
+   "gst_number": "37AAIAN2980P1ZS",
+   "total_groups": 105,
+   "total_members": 1136,
+   "commodity_as_written": "Paddy",
+   "commodities": [
+    "Paddy"
+   ]
+  },
+  {
+   "key": "fpo-17",
+   "mandal": "Pusapatirega",
+   "name_en": "Pusapatirega Agricultural & Allied Producers Mutually Aided Cooperative Society ltd.",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/DCO/VZM/2022/2097",
+   "gst_number": "37AANAP9692F1ZR",
+   "total_groups": 115,
+   "total_members": 1394,
+   "commodity_as_written": "Maize/Paddy/Fish Vending",
+   "commodities": [
+    "Maize",
+    "Paddy",
+    "Fish"
+   ]
+  },
+  {
+   "key": "fpo-18",
+   "mandal": "Rajam",
+   "name_en": "Rajam Mandal Agriculture and Allied Producers Mutually Aided Cooperative Society Ltd.",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/SKL/DCO/2022/2284",
+   "gst_number": "37AALAR6950Q1ZH",
+   "total_groups": 141,
+   "total_members": 1583,
+   "commodity_as_written": "Paddy",
+   "commodities": [
+    "Paddy"
+   ]
+  },
+  {
+   "key": "fpo-19",
+   "mandal": "Regidiamadalavalasa",
+   "name_en": "Regidi Amudalavalasa Mandal Agriculture and Allied Producers Mutually Aided Cooperative Society Ltd.",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/SKL/DCO/2022/2283",
+   "gst_number": "37AABBR1486L1Z2",
+   "total_groups": 80,
+   "total_members": 474,
+   "commodity_as_written": "Paddy,Maize",
+   "commodities": [
+    "Paddy",
+    "Maize"
+   ]
+  },
+  {
+   "key": "fpo-20",
+   "mandal": "Santhakaviti",
+   "name_en": "Santhakaviti Mandal Agriculture and Allied Producers Mutually Aided Cooperative Society Ltd.",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/SKL/DCO/2022/2282",
+   "gst_number": "37ACTAS3299P1Z2",
+   "total_groups": 103,
+   "total_members": 721,
+   "commodity_as_written": "Paddy",
+   "commodities": [
+    "Paddy"
+   ]
+  },
+  {
+   "key": "fpo-21",
+   "mandal": "Vepada",
+   "name_en": "Vepada Mandal Agricultural & Allied Producers Mutually Aided Cooperative Society ltd.",
+   "year_of_formation": "2021-22",
+   "registration_number": "AMC/DCO/VZM/2022/2111",
+   "gst_number": "37AAJAV5611L1Z1",
+   "total_groups": 94,
+   "total_members": 985,
+   "commodity_as_written": "Paddy And Pulses",
+   "commodities": [
+    "Paddy",
+    "Pulses"
+   ]
+  },
+  {
+   "key": "fpo-22",
+   "mandal": "Denkada",
+   "name_en": "Denkada Mandal Agriculture & Allied Producers Mutually Aided Cooperative Society ltd.",
+   "year_of_formation": "2022-23",
+   "registration_number": "AMC/DCO/VZM/2023/2147",
+   "gst_number": "37AAKAD1904B1Z7",
+   "total_groups": 74,
+   "total_members": 512,
+   "commodity_as_written": "Paddy",
+   "commodities": [
+    "Paddy"
+   ]
+  },
+  {
+   "key": "fpo-23",
+   "mandal": "Gajapathinagaram",
+   "name_en": "Gajapathinagaram Mandal Agricultural and Allied Farmers Producers Cooperative Society Ltd",
+   "year_of_formation": "2022-23",
+   "registration_number": "VR 430",
+   "gst_number": "37AALAG4026G1ZQ",
+   "total_groups": 102,
+   "total_members": 940,
+   "commodity_as_written": "Paddy",
+   "commodities": [
+    "Paddy"
+   ]
+  },
+  {
+   "key": "fpo-24",
+   "mandal": "Gantyada",
+   "name_en": "Gantyada Mandal Agriculture and Allied Producers Mutually Aided Co-Op Society Limited",
+   "year_of_formation": "2022-23",
+   "registration_number": "AMC/DCO/VZM/2023/2146",
+   "gst_number": "37AAKAG5280F1ZJ",
+   "total_groups": 84,
+   "total_members": 788,
+   "commodity_as_written": "Paddy, Mango, Banana",
+   "commodities": [
+    "Paddy",
+    "Mango",
+    "Banana"
+   ]
+  },
+  {
+   "key": "fpo-25",
+   "mandal": "Jami",
+   "name_en": "Jami Mandal Agriculture and Allied Producers Mutually Aided Cooperative Society Ltd.",
+   "year_of_formation": "2022-23",
+   "registration_number": "AMC/DCO/VZM/2023/2148",
+   "gst_number": "37AAMAJ4965C1ZE",
+   "total_groups": 74,
+   "total_members": 644,
+   "commodity_as_written": "Paddy",
+   "commodities": [
+    "Paddy"
+   ]
+  },
+  {
+   "key": "fpo-26",
+   "mandal": "Lakkavarapukota",
+   "name_en": "L Kota Agriculture and Allied Producers Mutually Aided Cooperative Society Ltd.",
+   "year_of_formation": "2022-23",
+   "registration_number": "AMC/DCO/VZM/2024/2151",
+   "gst_number": "37AAEAL9969Q1ZD",
+   "total_groups": 101,
+   "total_members": 498,
+   "commodity_as_written": "Paddy",
+   "commodities": [
+    "Paddy"
+   ]
+  },
+  {
+   "key": "fpo-27",
+   "mandal": "Srungavarapukota",
+   "name_en": "S Kota Agriculture and Allied Producers Mutually Aided Cooperative Society",
+   "year_of_formation": "2022-23",
+   "registration_number": "AMC/DCO/VZM/2017/2159",
+   "gst_number": "37ACTAS3975N1Z7",
+   "total_groups": 42,
+   "total_members": 140,
+   "commodity_as_written": "Paddy, Mango, Banana",
+   "commodities": [
+    "Paddy",
+    "Mango",
+    "Banana"
+   ]
+  },
+  {
+   "key": "fpo-28",
+   "mandal": "Vizianagaram",
+   "name_en": "Vizianagaram Mandal Vyavasaya & Anubandha Utpattidarula Paraspara Sahayaka Sahakara Sangham Ltd",
+   "year_of_formation": "2022-23",
+   "registration_number": "AMC/DCO/VZM/2024/2153",
+   "gst_number": "37AAJAV9048H1ZV",
+   "total_groups": 67,
+   "total_members": 377,
+   "commodity_as_written": "Paddy",
+   "commodities": [
+    "Paddy"
+   ]
+  }
+ ],
+ "ifc_clusters": [
+  {
+   "key": "ifc-01",
+   "cluster_code": "IFC-01",
+   "name_en": "Porali",
+   "phase": "I",
+   "phase_as_written": "1",
+   "mandal": "Dattarajeru",
+   "villages_as_written": "Porali , Sarayyavalasa, Gadasam, T.Bhurjivalasa",
+   "villages": [
+    {
+     "as_written": "Porali",
+     "lgd_code": "582682",
+     "lgd_name": "Porali",
+     "match": "exact"
+    },
+    {
+     "as_written": "Sarayyavalasa",
+     "lgd_code": "582683",
+     "lgd_name": "Sarayyavalasa",
+     "match": "exact"
+    },
+    {
+     "as_written": "Gadasam",
+     "lgd_code": "582684",
+     "lgd_name": "Gadasam",
+     "match": "exact"
+    },
+    {
+     "as_written": "T.Bhurjivalasa",
+     "lgd_code": null,
+     "lgd_name": null,
+     "match": "unmatched",
+     "note": "Probably Timiteru Burjavalasa (the only Burjavalasa starting with T in the mandal; S. Burjavalasa also exists). Not matched: confirm with the DRDA."
+    }
+   ],
+   "mahila_kisans": 283
+  },
+  {
+   "key": "ifc-02",
+   "cluster_code": "IFC-02",
+   "name_en": "Ramabadrapuram",
+   "phase": "I",
+   "phase_as_written": "1",
+   "mandal": "Ramabadrapuram",
+   "villages_as_written": "Ramabadrapuram",
+   "villages": [
+    {
+     "as_written": "Ramabadrapuram",
+     "lgd_code": "582501",
+     "lgd_name": "Ramabhadrapuram",
+     "match": "spelling"
+    }
+   ],
+   "mahila_kisans": 290
+  },
+  {
+   "key": "ifc-03",
+   "cluster_code": "IFC-03",
+   "name_en": "Gantyada",
+   "phase": "II",
+   "phase_as_written": "2",
+   "mandal": "Gantyada",
+   "villages_as_written": "Gantyada, Korlam, Kotarubilli, Lakkidam, Narava, Ramavaram, Godiyada, Budathanpalli",
+   "villages": [
+    {
+     "as_written": "Gantyada",
+     "lgd_code": "582934",
+     "lgd_name": "Gantyada",
+     "match": "exact"
+    },
+    {
+     "as_written": "Korlam",
+     "lgd_code": "582926",
+     "lgd_name": "Korlam",
+     "match": "exact"
+    },
+    {
+     "as_written": "Kotarubilli",
+     "lgd_code": "582942",
+     "lgd_name": "Kotarubilli",
+     "match": "exact"
+    },
+    {
+     "as_written": "Lakkidam",
+     "lgd_code": "582935",
+     "lgd_name": "Lakhidam",
+     "match": "spelling"
+    },
+    {
+     "as_written": "Narava",
+     "lgd_code": "582945",
+     "lgd_name": "Narava",
+     "match": "exact"
+    },
+    {
+     "as_written": "Ramavaram",
+     "lgd_code": "582946",
+     "lgd_name": "Ramavaram",
+     "match": "exact"
+    },
+    {
+     "as_written": "Godiyada",
+     "lgd_code": "582928",
+     "lgd_name": "Godiyada",
+     "match": "exact"
+    },
+    {
+     "as_written": "Budathanpalli",
+     "lgd_code": "582931",
+     "lgd_name": "Budatanapalle",
+     "match": "spelling"
+    }
+   ],
+   "mahila_kisans": 315
+  },
+  {
+   "key": "ifc-04",
+   "cluster_code": "IFC-04",
+   "name_en": "Gajapathinagram",
+   "phase": "II",
+   "phase_as_written": "2",
+   "mandal": "Gajapathinagram",
+   "villages_as_written": "Gajapahinagaram, M Venkatapuram, Davalapeta, Budipeta, Puritipenta, Gangacholapenta, Patruvada, Mutcherla",
+   "villages": [
+    {
+     "as_written": "Gajapahinagaram",
+     "lgd_code": "582763",
+     "lgd_name": "Gajapathinagaram (Ct)",
+     "match": "spelling"
+    },
+    {
+     "as_written": "M Venkatapuram",
+     "lgd_code": "582744",
+     "lgd_name": "M.Venkatapuram",
+     "match": "spelling"
+    },
+    {
+     "as_written": "Davalapeta",
+     "lgd_code": "582742",
+     "lgd_name": "Davalapeta",
+     "match": "exact"
+    },
+    {
+     "as_written": "Budipeta",
+     "lgd_code": null,
+     "lgd_name": null,
+     "match": "unmatched",
+     "note": "No LGD village of that name in Gajapathinagaram mandal (Bhudevipeta is the nearest spelling). Confirm with the DRDA."
+    },
+    {
+     "as_written": "Puritipenta",
+     "lgd_code": "582741",
+     "lgd_name": "Puritipenta",
+     "match": "exact"
+    },
+    {
+     "as_written": "Gangacholapenta",
+     "lgd_code": "582734",
+     "lgd_name": "Gangachollapenta",
+     "match": "spelling"
+    },
+    {
+     "as_written": "Patruvada",
+     "lgd_code": "582740",
+     "lgd_name": "Patruvada",
+     "match": "exact"
+    },
+    {
+     "as_written": "Mutcherla",
+     "lgd_code": "582760",
+     "lgd_name": "Mutcherla",
+     "match": "exact"
+    }
+   ],
+   "mahila_kisans": 300
+  },
+  {
+   "key": "ifc-05",
+   "cluster_code": "IFC-05",
+   "name_en": "Devupalli",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Bondapalli",
+   "villages_as_written": "Devupalli,Gollupalem Gittupalli",
+   "villages": [
+    {
+     "as_written": "Devupalli",
+     "lgd_code": "582870",
+     "lgd_name": "Devupalle",
+     "match": "spelling"
+    },
+    {
+     "as_written": "Gollupalem",
+     "lgd_code": null,
+     "lgd_name": null,
+     "match": "unmatched",
+     "note": "Written \"Gollupalem Gittupalli\" without a comma: read as two villages. No LGD village Gollupalem in Bondapalli mandal (possibly a habitation)."
+    },
+    {
+     "as_written": "Gittupalli",
+     "lgd_code": "582872",
+     "lgd_name": "Gittupalle",
+     "match": "spelling"
+    }
+   ],
+   "mahila_kisans": 250
+  },
+  {
+   "key": "ifc-06",
+   "cluster_code": "IFC-06",
+   "name_en": "Bhimasingi",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Jami",
+   "villages_as_written": "Jami, Bhimasingi, Ramayyapalem, Annamrajupeta",
+   "villages": [
+    {
+     "as_written": "Jami",
+     "lgd_code": "583096",
+     "lgd_name": "Jami",
+     "match": "exact"
+    },
+    {
+     "as_written": "Bhimasingi",
+     "lgd_code": "583109",
+     "lgd_name": "Bheemasingi",
+     "match": "spelling"
+    },
+    {
+     "as_written": "Ramayyapalem",
+     "lgd_code": null,
+     "lgd_name": null,
+     "match": "unmatched",
+     "note": "No LGD village of that name in Jami mandal (possibly a habitation)."
+    },
+    {
+     "as_written": "Annamrajupeta",
+     "lgd_code": "583114",
+     "lgd_name": "Annamrajupeta",
+     "match": "exact"
+    }
+   ],
+   "mahila_kisans": 300
+  },
+  {
+   "key": "ifc-07",
+   "cluster_code": "IFC-07",
+   "name_en": "Nadupuru",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Gurla",
+   "villages_as_written": "Anandapuram, Nadupuru, Bhupalapuram",
+   "villages": [
+    {
+     "as_written": "Anandapuram",
+     "lgd_code": "582848",
+     "lgd_name": "Anandapuram",
+     "match": "exact"
+    },
+    {
+     "as_written": "Nadupuru",
+     "lgd_code": "582847",
+     "lgd_name": "Nadupuru",
+     "match": "exact"
+    },
+    {
+     "as_written": "Bhupalapuram",
+     "lgd_code": null,
+     "lgd_name": null,
+     "match": "unmatched",
+     "note": "No LGD village of that name in Gurla mandal (possibly a habitation)."
+    }
+   ],
+   "mahila_kisans": 260
+  },
+  {
+   "key": "ifc-08",
+   "cluster_code": "IFC-08",
+   "name_en": "Sathivada",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Nellimarla",
+   "villages_as_written": "vommi,Sathivada,Malyada",
+   "villages": [
+    {
+     "as_written": "vommi",
+     "lgd_code": "583153",
+     "lgd_name": "Vommi",
+     "match": "exact"
+    },
+    {
+     "as_written": "Sathivada",
+     "lgd_code": "583154",
+     "lgd_name": "Sathivada",
+     "match": "exact"
+    },
+    {
+     "as_written": "Malyada",
+     "lgd_code": "583162",
+     "lgd_name": "Malyada",
+     "match": "exact"
+    }
+   ],
+   "mahila_kisans": 300
+  },
+  {
+   "key": "ifc-09",
+   "cluster_code": "IFC-09",
+   "name_en": "Kancharam",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Rajam",
+   "villages_as_written": "G Ch Palli, M Jogivalasa, Bomminaiduvalasa",
+   "villages": [
+    {
+     "as_written": "G Ch Palli",
+     "lgd_code": "581321",
+     "lgd_name": "Garraju Cheepurupalli",
+     "match": "abbreviation",
+     "note": "Initials G. Ch. expanded to the only matching LGD village of Rajam mandal."
+    },
+    {
+     "as_written": "M Jogivalasa",
+     "lgd_code": "581319",
+     "lgd_name": "Muddadajogi Valasa",
+     "match": "abbreviation",
+     "note": "Initial M. expanded to the only matching LGD village of Rajam mandal."
+    },
+    {
+     "as_written": "Bomminaiduvalasa",
+     "lgd_code": "581318",
+     "lgd_name": "Bomminaidu Valasa",
+     "match": "spelling"
+    }
+   ],
+   "mahila_kisans": 250
+  },
+  {
+   "key": "ifc-10",
+   "cluster_code": "IFC-10",
+   "name_en": "Mettavalasa",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Bobbili",
+   "villages_as_written": "J Rangarayapuram, Kothapenta, Mettavalasa, M. Bhurjavalasa",
+   "villages": [
+    {
+     "as_written": "J Rangarayapuram",
+     "lgd_code": null,
+     "lgd_name": null,
+     "match": "unmatched",
+     "note": "Two LGD villages match (Janardhana Ranga Rayapuram @ Kintalavanipeta, Janardhanarangarayapuram @ Kunukuvanivalasa). Confirm with the DRDA."
+    },
+    {
+     "as_written": "Kothapenta",
+     "lgd_code": null,
+     "lgd_name": null,
+     "match": "unmatched",
+     "note": "No LGD village of that name in Bobbili mandal (Penta exists)."
+    },
+    {
+     "as_written": "Mettavalasa",
+     "lgd_code": "582344",
+     "lgd_name": "Mettavalasa",
+     "match": "exact"
+    },
+    {
+     "as_written": "M. Bhurjavalasa",
+     "lgd_code": "582348",
+     "lgd_name": "Burjavalasa (Near) Mettavalasa",
+     "match": "abbreviation",
+     "note": "Initial M. = \"near Mettavalasa\", the only matching LGD village of Bobbili mandal."
+    }
+   ],
+   "mahila_kisans": 253
+  },
+  {
+   "key": "ifc-11",
+   "cluster_code": "IFC-11",
+   "name_en": "Koduru",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Badangi",
+   "villages_as_written": "Koduru, Mugada, Golladi",
+   "villages": [
+    {
+     "as_written": "Koduru",
+     "lgd_code": "582551",
+     "lgd_name": "Koduru",
+     "match": "exact"
+    },
+    {
+     "as_written": "Mugada",
+     "lgd_code": "582540",
+     "lgd_name": "Mugada",
+     "match": "exact"
+    },
+    {
+     "as_written": "Golladi",
+     "lgd_code": "582526",
+     "lgd_name": "Golladi",
+     "match": "exact"
+    }
+   ],
+   "mahila_kisans": 262
+  },
+  {
+   "key": "ifc-12",
+   "cluster_code": "IFC-12",
+   "name_en": "Peripi",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Cheepurupalli",
+   "villages_as_written": "Peripi, Pattikayavalasa, Karakam",
+   "villages": [
+    {
+     "as_written": "Peripi",
+     "lgd_code": "582810",
+     "lgd_name": "Peripi",
+     "match": "exact"
+    },
+    {
+     "as_written": "Pattikayavalasa",
+     "lgd_code": "582823",
+     "lgd_name": "Pathikayavalasa",
+     "match": "spelling"
+    },
+    {
+     "as_written": "Karakam",
+     "lgd_code": "582820",
+     "lgd_name": "Karakam",
+     "match": "exact"
+    }
+   ],
+   "mahila_kisans": 328
+  },
+  {
+   "key": "ifc-13",
+   "cluster_code": "IFC-13",
+   "name_en": "Amakam",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Denkada",
+   "villages_as_written": "Amakam, Boddavalasa, D Talavalasa, Akkivaram",
+   "villages": [
+    {
+     "as_written": "Amakam",
+     "lgd_code": "583214",
+     "lgd_name": "Amakam",
+     "match": "exact"
+    },
+    {
+     "as_written": "Boddavalasa",
+     "lgd_code": "583216",
+     "lgd_name": "Boddavalasa",
+     "match": "exact"
+    },
+    {
+     "as_written": "D Talavalasa",
+     "lgd_code": "583223",
+     "lgd_name": "D.Tallavalasa",
+     "match": "spelling"
+    },
+    {
+     "as_written": "Akkivaram",
+     "lgd_code": "583228",
+     "lgd_name": "Akkivaram",
+     "match": "exact"
+    }
+   ],
+   "mahila_kisans": 300
+  },
+  {
+   "key": "ifc-14",
+   "cluster_code": "IFC-14",
+   "name_en": "Kapusambam",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Garividi",
+   "villages_as_written": "Kapusambam, Bondapalli,Gotnandi",
+   "villages": [
+    {
+     "as_written": "Kapusambam",
+     "lgd_code": "582775",
+     "lgd_name": "Kapusambham",
+     "match": "spelling"
+    },
+    {
+     "as_written": "Bondapalli",
+     "lgd_code": "582769",
+     "lgd_name": "Bondapalle",
+     "match": "spelling"
+    },
+    {
+     "as_written": "Gotnandi",
+     "lgd_code": "582768",
+     "lgd_name": "Gotnandi",
+     "match": "exact"
+    }
+   ],
+   "mahila_kisans": 270
+  },
+  {
+   "key": "ifc-15",
+   "cluster_code": "IFC-15",
+   "name_en": "Khasapeta",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Lakkavarapukota",
+   "villages_as_written": "Khasapeta, Talari, Kotyada, Veerabhadrapeta",
+   "villages": [
+    {
+     "as_written": "Khasapeta",
+     "lgd_code": "583032",
+     "lgd_name": "Khasapeta",
+     "match": "exact"
+    },
+    {
+     "as_written": "Talari",
+     "lgd_code": "583054",
+     "lgd_name": "Lakkavarapu Kota Talari",
+     "match": "abbreviation",
+     "note": "The only LGD village of Lakkavarapukota mandal named Talari."
+    },
+    {
+     "as_written": "Kotyada",
+     "lgd_code": "583031",
+     "lgd_name": "Kotyada",
+     "match": "exact"
+    },
+    {
+     "as_written": "Veerabhadrapeta",
+     "lgd_code": "583030",
+     "lgd_name": "Veerabhadrapeta",
+     "match": "exact"
+    }
+   ],
+   "mahila_kisans": 300
+  },
+  {
+   "key": "ifc-16",
+   "cluster_code": "IFC-16",
+   "name_en": "Poram",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Mentada",
+   "villages_as_written": "Poram, Jakkuva, Kuntinavalasa, Pedachamalapalli, Pedamedapalli",
+   "villages": [
+    {
+     "as_written": "Poram",
+     "lgd_code": "582700",
+     "lgd_name": "Poram",
+     "match": "exact"
+    },
+    {
+     "as_written": "Jakkuva",
+     "lgd_code": "582712",
+     "lgd_name": "Jakkuva",
+     "match": "exact"
+    },
+    {
+     "as_written": "Kuntinavalasa",
+     "lgd_code": "582697",
+     "lgd_name": "Kuntinavalasa",
+     "match": "exact"
+    },
+    {
+     "as_written": "Pedachamalapalli",
+     "lgd_code": "582714",
+     "lgd_name": "Pedachamalapalle",
+     "match": "spelling"
+    },
+    {
+     "as_written": "Pedamedapalli",
+     "lgd_code": "582699",
+     "lgd_name": "Pedamedapalle",
+     "match": "spelling"
+    }
+   ],
+   "mahila_kisans": 300
+  },
+  {
+   "key": "ifc-17",
+   "cluster_code": "IFC-17",
+   "name_en": "Garbham",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Merakamudidam",
+   "villages_as_written": "Garbham, Bhyripuram, Chinabantupalli",
+   "villages": [
+    {
+     "as_written": "Garbham",
+     "lgd_code": "582636",
+     "lgd_name": "Garbham",
+     "match": "exact"
+    },
+    {
+     "as_written": "Bhyripuram",
+     "lgd_code": "582637",
+     "lgd_name": "Bhyripuram",
+     "match": "exact"
+    },
+    {
+     "as_written": "Chinabantupalli",
+     "lgd_code": "582642",
+     "lgd_name": "Chinabantupalle",
+     "match": "spelling"
+    }
+   ],
+   "mahila_kisans": 300
+  },
+  {
+   "key": "ifc-18",
+   "cluster_code": "IFC-18",
+   "name_en": "Pusapatirega",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Pusapatirega",
+   "villages_as_written": "Puspatirega, Ch Agraham, Perapuram",
+   "villages": [
+    {
+     "as_written": "Puspatirega",
+     "lgd_code": "583178",
+     "lgd_name": "Pusapatirega",
+     "match": "spelling"
+    },
+    {
+     "as_written": "Ch Agraham",
+     "lgd_code": "583180",
+     "lgd_name": "Chodamma Agraharam",
+     "match": "abbreviation",
+     "note": "Initials Ch. expanded to the only matching LGD village (the paddy sheet names the RSK \"CH AGRAHARAM\" in the same mandal)."
+    },
+    {
+     "as_written": "Perapuram",
+     "lgd_code": "583181",
+     "lgd_name": "Perapuram",
+     "match": "exact"
+    }
+   ],
+   "mahila_kisans": 280
+  },
+  {
+   "key": "ifc-19",
+   "cluster_code": "IFC-19",
+   "name_en": "Appapuram",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Regidi Amadalavalasa",
+   "villages_as_written": "Amadalavalasa, Appapuram, Kandisa, Chinasilam, Sankli",
+   "villages": [
+    {
+     "as_written": "Amadalavalasa",
+     "lgd_code": "580824",
+     "lgd_name": "Amadalavalasa",
+     "match": "exact"
+    },
+    {
+     "as_written": "Appapuram",
+     "lgd_code": "580828",
+     "lgd_name": "Appapuram",
+     "match": "exact"
+    },
+    {
+     "as_written": "Kandisa",
+     "lgd_code": "580819",
+     "lgd_name": "Kandisa",
+     "match": "exact"
+    },
+    {
+     "as_written": "Chinasilam",
+     "lgd_code": "580856",
+     "lgd_name": "China Sirlam",
+     "match": "spelling"
+    },
+    {
+     "as_written": "Sankli",
+     "lgd_code": "580827",
+     "lgd_name": "Sankili",
+     "match": "spelling"
+    }
+   ],
+   "mahila_kisans": 280
+  },
+  {
+   "key": "ifc-20",
+   "cluster_code": "IFC-20",
+   "name_en": "Maidipalli",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Santhakaviti",
+   "villages_as_written": "Maidipalli, Puliti",
+   "villages": [
+    {
+     "as_written": "Maidipalli",
+     "lgd_code": null,
+     "lgd_name": null,
+     "match": "unmatched",
+     "note": "No LGD village of that name in Santhakaviti mandal (Mamidipalle is the nearest spelling). Confirm with the DRDA."
+    },
+    {
+     "as_written": "Puliti",
+     "lgd_code": null,
+     "lgd_name": null,
+     "match": "unmatched",
+     "note": "No LGD village of that name in Santhakaviti mandal (Pullita is the nearest spelling). Confirm with the DRDA."
+    }
+   ],
+   "mahila_kisans": 280
+  },
+  {
+   "key": "ifc-21",
+   "cluster_code": "IFC-21",
+   "name_en": "Z Kumaram",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Srungavarapukota",
+   "villages_as_written": "Z Kumaram, Kapusompuram, Jirayathi",
+   "villages": [
+    {
+     "as_written": "Z Kumaram",
+     "lgd_code": "582959",
+     "lgd_name": "Jirayathi Kumaram",
+     "match": "abbreviation",
+     "note": "Z. (Jirayathi) Kumaram: the only Kumaram of Srungavarapukota mandal."
+    },
+    {
+     "as_written": "Kapusompuram",
+     "lgd_code": "582962",
+     "lgd_name": "Kapusompuram",
+     "match": "exact"
+    },
+    {
+     "as_written": "Jirayathi",
+     "lgd_code": null,
+     "lgd_name": null,
+     "match": "unmatched",
+     "note": "Two LGD villages start with Jirayathi (Jirayathi Kumaram, Jirayathi Mukundapuram). Confirm with the DRDA."
+    }
+   ],
+   "mahila_kisans": 260
+  },
+  {
+   "key": "ifc-22",
+   "cluster_code": "IFC-22",
+   "name_en": "Therlam",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Therlam",
+   "villages_as_written": "Therlam, Chinnayyapeta, velagavalasa",
+   "villages": [
+    {
+     "as_written": "Therlam",
+     "lgd_code": "582578",
+     "lgd_name": "Therlam",
+     "match": "exact"
+    },
+    {
+     "as_written": "Chinnayyapeta",
+     "lgd_code": "582590",
+     "lgd_name": "Chinnayyapeta",
+     "match": "exact"
+    },
+    {
+     "as_written": "velagavalasa",
+     "lgd_code": "582587",
+     "lgd_name": "Velagavalasa",
+     "match": "exact"
+    }
+   ],
+   "mahila_kisans": 270
+  },
+  {
+   "key": "ifc-23",
+   "cluster_code": "IFC-23",
+   "name_en": "MSR Puram",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Vangara",
+   "villages_as_written": "Maddivalasa, MSR Puram",
+   "villages": [
+    {
+     "as_written": "Maddivalasa",
+     "lgd_code": "580788",
+     "lgd_name": "Maddivalasa",
+     "match": "exact"
+    },
+    {
+     "as_written": "MSR Puram",
+     "lgd_code": "580787",
+     "lgd_name": "M S Puram",
+     "match": "spelling"
+    }
+   ],
+   "mahila_kisans": 281
+  },
+  {
+   "key": "ifc-24",
+   "cluster_code": "IFC-24",
+   "name_en": "Vepada",
+   "phase": "III",
+   "phase_as_written": "3",
+   "mandal": "Vepada",
+   "villages_as_written": "Vavilapudu, Khadakonda, Sanjivmetta, Veluparthi",
+   "villages": [
+    {
+     "as_written": "Vavilapudu",
+     "lgd_code": "583006",
+     "lgd_name": "Vavilapadu",
+     "match": "spelling"
+    },
+    {
+     "as_written": "Khadakonda",
+     "lgd_code": null,
+     "lgd_name": null,
+     "match": "unmatched",
+     "note": "No LGD village of that name in Vepada mandal."
+    },
+    {
+     "as_written": "Sanjivmetta",
+     "lgd_code": null,
+     "lgd_name": null,
+     "match": "unmatched",
+     "note": "No LGD village of that name in Vepada mandal."
+    },
+    {
+     "as_written": "Veluparthi",
+     "lgd_code": "583003",
+     "lgd_name": "Veeluparthi",
+     "match": "spelling"
+    }
+   ],
+   "mahila_kisans": 306
+  }
+ ],
+ "chc_centres": [
+  {
+   "key": "chc-01",
+   "mandal": "Badangi",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-02",
+   "mandal": "Bobbili",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-03",
+   "mandal": "Bondapalli",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-04",
+   "mandal": "Cheepurupalli",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-05",
+   "mandal": "Dattarajeru",
+   "status": "operational",
+   "equipment": [
+    {
+     "as_written": "Tractor",
+     "equipment_type": "tractor",
+     "count": 1
+    },
+    {
+     "as_written": "Trolley",
+     "equipment_type": "trailer",
+     "count": 1
+    },
+    {
+     "as_written": "Rotovator",
+     "equipment_type": "rotavator",
+     "count": 1
+    },
+    {
+     "as_written": "Cultivator",
+     "equipment_type": "cultivator",
+     "count": 1
+    },
+    {
+     "as_written": "Power Weeder",
+     "equipment_type": "power_weeder",
+     "count": 1
+    },
+    {
+     "as_written": "Power Sprayer",
+     "equipment_type": "sprayer",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "key": "chc-06",
+   "mandal": "Denkada",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-07",
+   "mandal": "Gajapathinagram",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-08",
+   "mandal": "Gantyada",
+   "status": "operational",
+   "equipment": [
+    {
+     "as_written": "Tractor",
+     "equipment_type": "tractor",
+     "count": 1
+    },
+    {
+     "as_written": "Trolley",
+     "equipment_type": "trailer",
+     "count": 1
+    },
+    {
+     "as_written": "Rotovator",
+     "equipment_type": "rotavator",
+     "count": 1
+    },
+    {
+     "as_written": "Cultivator",
+     "equipment_type": "cultivator",
+     "count": 1
+    },
+    {
+     "as_written": "Power Weeder",
+     "equipment_type": "power_weeder",
+     "count": 1
+    },
+    {
+     "as_written": "Power Sprayer",
+     "equipment_type": "sprayer",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "key": "chc-09",
+   "mandal": "Garividi",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-10",
+   "mandal": "Gurla",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-11",
+   "mandal": "Jami",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-12",
+   "mandal": "Lakkavarapukota",
+   "status": "operational",
+   "equipment": [
+    {
+     "as_written": "Tractor",
+     "equipment_type": "tractor",
+     "count": 1
+    },
+    {
+     "as_written": "Trolley",
+     "equipment_type": "trailer",
+     "count": 1
+    },
+    {
+     "as_written": "Rotovator",
+     "equipment_type": "rotavator",
+     "count": 1
+    },
+    {
+     "as_written": "Cultivator",
+     "equipment_type": "cultivator",
+     "count": 1
+    },
+    {
+     "as_written": "Power Weeder",
+     "equipment_type": "power_weeder",
+     "count": 1
+    },
+    {
+     "as_written": "Power Sprayer",
+     "equipment_type": "sprayer",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "key": "chc-13",
+   "mandal": "Mentada",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-14",
+   "mandal": "Merakamudidam",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-15",
+   "mandal": "Nellimarla",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-16",
+   "mandal": "Pusapatirega",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-17",
+   "mandal": "Rajam",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-18",
+   "mandal": "Ramabadrapuram",
+   "status": "operational",
+   "equipment": [
+    {
+     "as_written": "Tractor",
+     "equipment_type": "tractor",
+     "count": 1
+    },
+    {
+     "as_written": "Trolley",
+     "equipment_type": "trailer",
+     "count": 1
+    },
+    {
+     "as_written": "Rotovator",
+     "equipment_type": "rotavator",
+     "count": 1
+    },
+    {
+     "as_written": "Cultivator",
+     "equipment_type": "cultivator",
+     "count": 1
+    },
+    {
+     "as_written": "Power Weeder",
+     "equipment_type": "power_weeder",
+     "count": 1
+    },
+    {
+     "as_written": "Power Sprayer",
+     "equipment_type": "sprayer",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "key": "chc-19",
+   "mandal": "Regidi Amadalavalasa",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-20",
+   "mandal": "Santhakaviti",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-21",
+   "mandal": "Srungavarapukota",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-22",
+   "mandal": "Therlam",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-23",
+   "mandal": "Vangara",
+   "status": "proposed",
+   "equipment": []
+  },
+  {
+   "key": "chc-24",
+   "mandal": "Vepada",
+   "status": "proposed",
+   "equipment": []
+  }
+ ]
+}

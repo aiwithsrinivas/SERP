@@ -66,6 +66,8 @@
     { "code": "fund.mudra", "category": "credit.fund_source", "name_en": "Mudra", "name_confirmed": true },
     { "code": "fund.lakhpati_didi", "category": "credit.fund_source", "name_en": "Lakhpati Didi", "name_confirmed": true },
     { "code": "fund.svep", "category": "credit.fund_source", "name_en": "SVEP", "full_name_en": "Start-up Village Entrepreneurship Programme", "name_confirmed": true },
-    { "code": "fund.osf", "category": "credit.fund_source", "name_en": "OSF", "name_confirmed": false, "name_note_en": "One Stop Facility (TBC)." }
+    { "code": "fund.osf", "category": "credit.fund_source", "name_en": "OSF", "name_confirmed": false, "name_note_en": "One Stop Facility (TBC)." },
+    { "code": "socsec.pmjjby_pmsby", "category": "social_security", "name_en": "PMJJBY & PMSBY", "name_te": "పీఎంజేజేబీవై & పీఎంఎస్‌బీవై", "full_name_en": "Pradhan Mantri Jeevan Jyoti Bima Yojana & Pradhan Mantri Suraksha Bima Yojana", "name_confirmed": true, "name_note_en": "Added from the DRDA-Velugu Vizianagaram submission of 26-11-2026 (social security note). Telugu is a working transliteration." },
+    { "code": "socsec.swavalambana", "category": "social_security", "name_en": "Swavalambana", "name_te": "స్వావలంబన", "name_confirmed": true, "name_note_en": "Added from the DRDA-Velugu Vizianagaram submission of 26-11-2026 (social security note; the sheet spells it Swavalamabana). Telugu is a working transliteration." }
   ]
 }

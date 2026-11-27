@@ -1,0 +1,15 @@
+{
+  "$comment": "Commodity register entries (mkt.commodities, platform vocabulary) named in the FPO list of the DRDA-Velugu Vizianagaram submission of 26-11-2026. Loaded only while mkt.commodities holds no live row of another (non-demo) source, and each code only when no live row has it (insert-if-missing); kind produce. as_written = the spellings in the FPO list that map to the code (fpo_details.commodities keeps the English name). Telugu names are working translations. The FPO list's \"Agriculture\" (Bondapalli FPO) names no commodity and is not mapped.",
+  "commodities": [
+    { "code": "paddy", "name_en": "Paddy", "name_te": "వరి", "as_written": ["Paddy"] },
+    { "code": "cashew", "name_en": "Cashew", "name_te": "జీడిపప్పు", "as_written": ["Cashew"] },
+    { "code": "vegetables", "name_en": "Vegetables", "name_te": "కూరగాయలు", "as_written": ["Vegetables", "Vegetable", "Vegitables"] },
+    { "code": "mango", "name_en": "Mango", "name_te": "మామిడి", "as_written": ["Mango"] },
+    { "code": "livestock", "name_en": "Livestock", "name_te": "పశువులు", "as_written": ["Livestock"] },
+    { "code": "sugarcane", "name_en": "Sugarcane", "name_te": "చెరకు", "as_written": ["Sugarcane"] },
+    { "code": "maize", "name_en": "Maize", "name_te": "మొక్కజొన్న", "as_written": ["Maize"] },
+    { "code": "pulses", "name_en": "Pulses", "name_te": "పప్పుధాన్యాలు", "as_written": ["Pulses"] },
+    { "code": "banana", "name_en": "Banana", "name_te": "అరటి", "as_written": ["Banana"] },
+    { "code": "fish", "name_en": "Fish", "name_te": "చేపలు", "as_written": ["Fish Vending"] }
+  ]
+}

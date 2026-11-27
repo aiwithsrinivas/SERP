@@ -19,7 +19,7 @@ export const IndicatorsFile = z.object({
   indicators: z.array(z.object({
     code,
     category: word,
-    unit: z.enum(['count', 'percent', 'inr_crore']),
+    unit: z.enum(['count', 'percent', 'inr_crore', 'acres', 'tonnes']),
     shape: z.enum(['value', 'pair']).default('value'),
     dimension: z.enum(['none', 'programme', 'sector']).default('none'),
     direction: z.enum(['up', 'down', 'none']).default('up'),
@@ -43,6 +43,8 @@ export const ProgrammesFile = z.object({
     code,
     category: z.string().regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/),
     name_en: text(160),
+    /** Telugu name, only where the source supplies one (insert-if-missing like the rest of the row). */
+    name_te: text(200).optional(),
     full_name_en: text(300).optional(),
     name_confirmed: z.boolean(),
     name_note_en: text(500).optional(),
@@ -257,9 +259,9 @@ export function programmesSeed(inputs: ProgrammeInputs, permissionCodes: Readonl
   out.push('on conflict (code) do nothing;\n');
 
   out.push('-- Programme registry (ADR-17: schemes and fund lines are data). Insert-if-missing.');
-  out.push('insert into proj.programmes (code, category_code, name_en, full_name_en, name_confirmed, name_note_en, sort_order) values');
+  out.push('insert into proj.programmes (code, category_code, name_en, name_te, full_name_en, name_confirmed, name_note_en, sort_order) values');
   out.push(inputs.programmes.map((p) => `  ${sqlRow([
-    p.code, p.category, p.name_en, opt(p.full_name_en), p.name_confirmed, opt(p.name_note_en), nextOrder(`p:${p.category}`),
+    p.code, p.category, p.name_en, opt(p.name_te), opt(p.full_name_en), p.name_confirmed, opt(p.name_note_en), nextOrder(`p:${p.category}`),
   ])}`).join(',\n'));
   out.push('on conflict on constraint programmes_code_uniq do nothing;\n');
 
