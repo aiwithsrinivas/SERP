@@ -42,7 +42,8 @@
     "iam.user_assignments": "scope is a geography root (scope_geo_unit_id), not a located record",
     "audit.events": "audit log",
     "authz.user_scopes": "derived scope cache",
-    "core.settings": "platform table with optional district override (DATABASE_DESIGN §7.1: no geography)"
+    "core.settings": "platform table with optional district override (DATABASE_DESIGN §7.1: no geography)",
+    "proj.project_types": "versioned templates: district_id null = a state template, else a district template; configuration, no geography (DATABASE_DESIGN §14.1.2)"
   },
   "nullableDistrict": {
     "proj.aggregate_reports": "district_id null = a state-wide figure (SERP state view); standard columns, geo_path trigger and RLS still checked (DATABASE_DESIGN §14.1.1)"

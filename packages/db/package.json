@@ -12,6 +12,7 @@
     "./dashboard": "./src/dashboard.ts",
     "./chc": "./src/chc.ts",
     "./ifc": "./src/ifc.ts",
+    "./projects": "./src/projects.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

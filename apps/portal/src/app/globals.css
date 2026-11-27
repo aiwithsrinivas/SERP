@@ -949,3 +949,89 @@ a.qa:hover {
 [data-help-key='ifc.clusters'] .grid > * {
   min-width: 0;
 }
+
+/* ---------- Projects and the entrepreneur pipeline (project spine slice 1; DESIGN_DIRECTION §5) ---------- */
+.proj-track {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+}
+.proj-track-step {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 10px 12px 10px 28px;
+  border: 1px solid var(--serp-border-subtle);
+  border-radius: var(--radius-control);
+}
+.proj-track-dot {
+  position: absolute;
+  top: 14px;
+  left: 10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--serp-border-subtle);
+}
+.proj-track-step[data-state='reached'] .proj-track-dot { background: var(--serp-success); }
+.proj-track-step[data-state='reached_late'] .proj-track-dot { background: var(--serp-warning); }
+.proj-track-step[data-state='overdue'] .proj-track-dot { background: var(--serp-danger); }
+.proj-timeline {
+  display: grid;
+  gap: 0;
+}
+.proj-timeline-item {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0 10px 16px;
+  border-left: 2px solid var(--serp-border-subtle);
+}
+.proj-timeline-item + .proj-timeline-item {
+  border-top: 1px dashed var(--serp-border-subtle);
+}
+.proj-steps {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+.proj-steps li {
+  padding: 8px 10px;
+  border: 1px solid var(--serp-border-subtle);
+  border-radius: var(--radius-control);
+}
+.proj-steps li[data-state='done'] {
+  border-color: color-mix(in srgb, var(--serp-success) 45%, transparent);
+}
+.proj-steps li[data-state='current'] {
+  border-color: var(--serp-primary);
+  background: color-mix(in srgb, var(--serp-primary) 10%, transparent);
+}
+.proj-steps li[data-state='held'] {
+  border-color: color-mix(in srgb, var(--serp-warning) 55%, transparent);
+}
+.proj-funnel {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.proj-funnel-stage {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 12px 14px;
+  border: 1px solid var(--serp-border-subtle);
+  border-radius: var(--radius-control);
+}
+.proj-funnel-n {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--serp-fg);
+}
+[data-help-key='projects.register'],
+[data-help-key='projects.register'] .grid > *,
+[data-help-key='entrepreneurs.pipeline'],
+[data-help-key='entrepreneurs.pipeline'] .grid > * {
+  min-width: 0;
+}
