@@ -16,6 +16,7 @@
     { "key": "ifc", "name_en": "Integrated Farming Clusters", "kind": "operations", "is_core": false, "depends_on": ["core", "geography", "identity"], "version": "0.1.0" },
     { "key": "projects", "name_en": "Projects and the women-entrepreneur pipeline", "kind": "domain", "is_core": false, "depends_on": ["core", "geography", "identity", "programmes", "institutions"], "version": "0.1.0" },
     { "key": "schemes", "name_en": "Scheme catalogue and targets", "kind": "domain", "is_core": false, "depends_on": ["core", "geography", "identity", "programmes"], "version": "0.1.0" },
-    { "key": "market", "name_en": "Produce and buyers", "kind": "operations", "is_core": false, "depends_on": ["core", "geography", "identity", "institutions"], "version": "0.1.0" }
+    { "key": "market", "name_en": "Produce and buyers", "kind": "operations", "is_core": false, "depends_on": ["core", "geography", "identity", "institutions"], "version": "0.1.0" },
+    { "key": "work", "name_en": "Tasks, reminders and escalation", "kind": "operations", "is_core": false, "depends_on": ["core", "geography", "identity", "projects"], "version": "0.1.0" }
   ]
 }

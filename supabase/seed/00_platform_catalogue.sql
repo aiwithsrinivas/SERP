@@ -20,7 +20,8 @@ insert into core.modules (key, name_en, kind, is_core, depends_on, version) valu
   ('ifc', 'Integrated Farming Clusters', 'operations', false, array['core', 'geography', 'identity']::text[], '0.1.0'),
   ('projects', 'Projects and the women-entrepreneur pipeline', 'domain', false, array['core', 'geography', 'identity', 'programmes', 'institutions']::text[], '0.1.0'),
   ('schemes', 'Scheme catalogue and targets', 'domain', false, array['core', 'geography', 'identity', 'programmes']::text[], '0.1.0'),
-  ('market', 'Produce and buyers', 'operations', false, array['core', 'geography', 'identity', 'institutions']::text[], '0.1.0')
+  ('market', 'Produce and buyers', 'operations', false, array['core', 'geography', 'identity', 'institutions']::text[], '0.1.0'),
+  ('work', 'Tasks, reminders and escalation', 'operations', false, array['core', 'geography', 'identity', 'projects']::text[], '0.1.0')
 on conflict (key) do update
   set name_en = excluded.name_en, kind = excluded.kind, is_core = excluded.is_core,
       depends_on = excluded.depends_on, version = excluded.version
@@ -100,7 +101,16 @@ insert into iam.permissions (code, module_key, action, description) values
   ('mkt.enquiry.reveal', 'market', 'approve', 'Move a matched enquiry to Introduced: the buyer and the matched producers receive each other''s contact (ADR-19). Written to the audit log.'),
   ('mkt.buyer.read', 'market', 'read', 'See the buyer registry with masked contacts (full contact on the record, audited).'),
   ('mkt.buyer.manage', 'market', 'update', 'Add and change buyer organisations in the registry.'),
-  ('mkt.commodity.manage', 'market', 'admin', 'Add and change commodities of the platform commodity register (state level).')
+  ('mkt.commodity.manage', 'market', 'admin', 'Add and change commodities of the platform commodity register (state level).'),
+  ('work.task.mine', 'work', 'read', 'Use My tasks: see the tasks you own (yourself or as one of an owner group), watch or that were escalated to you, change the status, note and checklist of your own, and acknowledge escalations to you (DATABASE_DESIGN §8.1).'),
+  ('work.task.read', 'work', 'read', 'See the tasks of the district within your scope (team and district board), with their reminders and escalations.'),
+  ('work.task.create', 'work', 'create', 'Create a manual task for yourself or for a person of the district, within your scope.'),
+  ('work.task.update', 'work', 'update', 'Change a task''s title, due date, priority and place, cancel it with a note, add and remove watchers, Remind owner and Escalate now, within your scope.'),
+  ('work.task.assign', 'work', 'update', 'Give a task to another person (one owner per task), within your scope.'),
+  ('work.template.manage', 'work', 'admin', 'Create, change and switch on or off the district''s task templates (the reporting calendar). Delegable (task_templates.manage): needs a delegation allow; the Super Admin always may.'),
+  ('work.reminder_rule.manage', 'work', 'admin', 'Set the district''s override of the reminder rules: only the fields the delegation reminder_rules.override allows (limits.fields, limits.channels).'),
+  ('work.escalation.receive', 'work', 'read', 'Receive escalations of overdue or blocked tasks within your scope: the nearest supervisor on the default ladder (CORE_FOUNDATION §14.7.1).'),
+  ('work.escalation.top', 'work', 'read', 'Receive the district''s top-level escalations (the last step of the default ladder).')
 on conflict (code) do update
   set module_key = excluded.module_key, action = excluded.action, description = excluded.description
   where (iam.permissions.module_key, iam.permissions.action, iam.permissions.description)
@@ -170,6 +180,8 @@ select r.id, v.permission_code
     ('state_admin', 'proj.target.verify'),
     ('state_admin', 'mkt.lot.read'),
     ('state_admin', 'mkt.commodity.manage'),
+    ('state_admin', 'work.task.mine'),
+    ('state_admin', 'work.task.read'),
     ('project_director', 'core.district.read'),
     ('project_director', 'geo.unit.read'),
     ('project_director', 'iam.user.read'),
@@ -207,6 +219,12 @@ select r.id, v.permission_code
     ('project_director', 'mkt.enquiry.reveal'),
     ('project_director', 'mkt.buyer.read'),
     ('project_director', 'mkt.buyer.manage'),
+    ('project_director', 'work.task.mine'),
+    ('project_director', 'work.task.read'),
+    ('project_director', 'work.task.create'),
+    ('project_director', 'work.template.manage'),
+    ('project_director', 'work.reminder_rule.manage'),
+    ('project_director', 'work.escalation.top'),
     ('district_admin', 'core.district.read'),
     ('district_admin', 'core.district.update'),
     ('district_admin', 'core.module.enable'),
@@ -244,6 +262,13 @@ select r.id, v.permission_code
     ('district_admin', 'proj.target.read'),
     ('district_admin', 'proj.target.set'),
     ('district_admin', 'mkt.lot.read'),
+    ('district_admin', 'work.task.mine'),
+    ('district_admin', 'work.task.read'),
+    ('district_admin', 'work.task.create'),
+    ('district_admin', 'work.task.update'),
+    ('district_admin', 'work.task.assign'),
+    ('district_admin', 'work.template.manage'),
+    ('district_admin', 'work.reminder_rule.manage'),
     ('dpm', 'core.district.read'),
     ('dpm', 'geo.unit.read'),
     ('dpm', 'iam.user.read'),
@@ -291,6 +316,12 @@ select r.id, v.permission_code
     ('dpm', 'mkt.enquiry.reveal'),
     ('dpm', 'mkt.buyer.read'),
     ('dpm', 'mkt.buyer.manage'),
+    ('dpm', 'work.task.mine'),
+    ('dpm', 'work.task.read'),
+    ('dpm', 'work.task.create'),
+    ('dpm', 'work.task.update'),
+    ('dpm', 'work.task.assign'),
+    ('dpm', 'work.escalation.receive'),
     ('module_admin', 'core.district.read'),
     ('module_admin', 'geo.unit.read'),
     ('module_admin', 'content.page.read'),
@@ -329,6 +360,9 @@ select r.id, v.permission_code
     ('module_admin', 'mkt.enquiry.read'),
     ('module_admin', 'mkt.enquiry.match'),
     ('module_admin', 'mkt.buyer.read'),
+    ('module_admin', 'work.task.mine'),
+    ('module_admin', 'work.task.read'),
+    ('module_admin', 'work.task.create'),
     ('apm', 'core.district.read'),
     ('apm', 'geo.unit.read'),
     ('apm', 'iam.user.read'),
@@ -356,6 +390,12 @@ select r.id, v.permission_code
     ('apm', 'proj.target.read'),
     ('apm', 'mkt.lot.read'),
     ('apm', 'mkt.lot.check'),
+    ('apm', 'work.task.mine'),
+    ('apm', 'work.task.read'),
+    ('apm', 'work.task.create'),
+    ('apm', 'work.task.update'),
+    ('apm', 'work.task.assign'),
+    ('apm', 'work.escalation.receive'),
     ('district_coordinator', 'core.district.read'),
     ('district_coordinator', 'geo.unit.read'),
     ('district_coordinator', 'content.page.read'),
@@ -377,6 +417,11 @@ select r.id, v.permission_code
     ('district_coordinator', 'proj.programme.read'),
     ('district_coordinator', 'proj.target.read'),
     ('district_coordinator', 'mkt.lot.read'),
+    ('district_coordinator', 'work.task.mine'),
+    ('district_coordinator', 'work.task.read'),
+    ('district_coordinator', 'work.task.create'),
+    ('district_coordinator', 'work.task.update'),
+    ('district_coordinator', 'work.task.assign'),
     ('content_editor', 'core.district.read'),
     ('content_editor', 'geo.unit.read'),
     ('content_editor', 'content.page.read'),
@@ -400,6 +445,11 @@ select r.id, v.permission_code
     ('ifc_anchor', 'proj.programme.read'),
     ('ifc_anchor', 'proj.target.read'),
     ('ifc_anchor', 'mkt.lot.read'),
+    ('ifc_anchor', 'work.task.mine'),
+    ('ifc_anchor', 'work.task.read'),
+    ('ifc_anchor', 'work.task.create'),
+    ('ifc_anchor', 'work.task.update'),
+    ('ifc_anchor', 'work.task.assign'),
     ('crp', 'core.district.read'),
     ('crp', 'geo.unit.read'),
     ('crp', 'content.page.read'),
@@ -416,6 +466,7 @@ select r.id, v.permission_code
     ('crp', 'proj.event.create'),
     ('crp', 'proj.programme.read'),
     ('crp', 'proj.target.read'),
+    ('crp', 'work.task.mine'),
     ('viewer', 'core.district.read'),
     ('viewer', 'geo.unit.read')
   ) as v(role_key, permission_code)
@@ -454,7 +505,11 @@ select v.capability, r.id, null, v.effect, v.limits, v.reason
     ('target.set', 'state_admin', 'allow', '{}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (State Admin C U): set scheme targets for any district (DATABASE_DESIGN §14.1.3).'),
     ('target.set', 'district_admin', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (District Admin U): set scheme targets in their own district (OPEN_DECISIONS #123).'),
     ('target.set', 'dpm', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (DPM C U): set scheme targets in their own district (OPEN_DECISIONS #123).'),
-    ('target.set', 'module_admin', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (Module Admin C U): set scheme targets in their own district (OPEN_DECISIONS #123).')
+    ('target.set', 'module_admin', 'allow', '{"own_district":true}'::jsonb, 'ROLE_PERMISSION_MATRIX §3 (Module Admin C U): set scheme targets in their own district (OPEN_DECISIONS #123).'),
+    ('reminder_rules.override', 'project_director', 'allow', '{"fields":["before_days","overdue_daily","holiday_shift","channels"],"channels":["inapp","email"],"own_district":true}'::jsonb, 'CORE_FOUNDATION §14.7.1: PD may override reminder offsets, overdue reminders, holiday shift and in-app / email channels for their district; ladder, blocked threshold, acknowledge hold and SMS / WhatsApp stay with the Super Admin.'),
+    ('reminder_rules.override', 'district_admin', 'allow', '{"fields":["before_days","overdue_daily","holiday_shift","channels"],"channels":["inapp","email"],"own_district":true}'::jsonb, 'CORE_FOUNDATION §14.7.1: District Admin, same fields as the PD (DATABASE_DESIGN §7.2 seeded defaults).'),
+    ('task_templates.manage', 'project_director', 'allow', '{"own_district":true}'::jsonb, 'Tasks slice 1 (OPEN_DECISIONS #223): the PD keeps the district reporting calendar (task templates).'),
+    ('task_templates.manage', 'district_admin', 'allow', '{"own_district":true}'::jsonb, 'Tasks slice 1 (OPEN_DECISIONS #223): District Admin, platform administration M (D) (ROLE_PERMISSION_MATRIX §3).')
   ) as v(capability, role_key, effect, limits, reason)
   join iam.roles r on r.key = v.role_key and r.district_id is null
 on conflict on constraint delegation_policies_uniq do nothing;
@@ -465,8 +520,8 @@ begin
   then
     raise exception 'seed: platform settings incomplete';
   end if;
-  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics', 'institutions', 'exchange', 'dashboard', 'programmes', 'chc', 'ifc', 'projects', 'schemes', 'market']::text[])) <> 16
-     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'inst.institution.read', 'inst.institution.create', 'inst.institution.update', 'inst.institution.verify', 'exchange.import.read', 'exchange.import.run', 'exchange.import.commit', 'dashboard.district.view', 'proj.aggregate.read', 'proj.aggregate.create', 'proj.aggregate.verify', 'chc.centre.read', 'chc.centre.create', 'chc.centre.update', 'chc.centre.verify', 'ifc.cluster.read', 'ifc.cluster.create', 'ifc.cluster.update', 'ifc.cluster.verify', 'proj.project.read', 'proj.project.create', 'proj.project.update', 'proj.unit.read', 'proj.unit.create', 'proj.unit.update', 'proj.event.create', 'proj.event.review', 'proj.programme.read', 'proj.programme.manage', 'proj.programme_district.manage', 'proj.target.read', 'proj.target.set', 'proj.target.verify', 'mkt.lot.read', 'mkt.lot.create', 'mkt.lot.update', 'mkt.lot.check', 'mkt.lot.publish', 'mkt.enquiry.read', 'mkt.enquiry.create', 'mkt.enquiry.update', 'mkt.enquiry.match', 'mkt.enquiry.reveal', 'mkt.buyer.read', 'mkt.buyer.manage', 'mkt.commodity.manage']::text[])) <> 73
+  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics', 'institutions', 'exchange', 'dashboard', 'programmes', 'chc', 'ifc', 'projects', 'schemes', 'market', 'work']::text[])) <> 17
+     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'inst.institution.read', 'inst.institution.create', 'inst.institution.update', 'inst.institution.verify', 'exchange.import.read', 'exchange.import.run', 'exchange.import.commit', 'dashboard.district.view', 'proj.aggregate.read', 'proj.aggregate.create', 'proj.aggregate.verify', 'chc.centre.read', 'chc.centre.create', 'chc.centre.update', 'chc.centre.verify', 'ifc.cluster.read', 'ifc.cluster.create', 'ifc.cluster.update', 'ifc.cluster.verify', 'proj.project.read', 'proj.project.create', 'proj.project.update', 'proj.unit.read', 'proj.unit.create', 'proj.unit.update', 'proj.event.create', 'proj.event.review', 'proj.programme.read', 'proj.programme.manage', 'proj.programme_district.manage', 'proj.target.read', 'proj.target.set', 'proj.target.verify', 'mkt.lot.read', 'mkt.lot.create', 'mkt.lot.update', 'mkt.lot.check', 'mkt.lot.publish', 'mkt.enquiry.read', 'mkt.enquiry.create', 'mkt.enquiry.update', 'mkt.enquiry.match', 'mkt.enquiry.reveal', 'mkt.buyer.read', 'mkt.buyer.manage', 'mkt.commodity.manage', 'work.task.mine', 'work.task.read', 'work.task.create', 'work.task.update', 'work.task.assign', 'work.template.manage', 'work.reminder_rule.manage', 'work.escalation.receive', 'work.escalation.top']::text[])) <> 82
      or (select count(*) from iam.roles where district_id is null and key = any (array['platform_super_admin', 'state_admin', 'project_director', 'district_admin', 'dpm', 'module_admin', 'apm', 'district_coordinator', 'content_editor', 'ifc_anchor', 'crp', 'partner_user', 'viewer']::text[])) <> 13
   then
     raise exception 'seed: platform catalogue incomplete';
