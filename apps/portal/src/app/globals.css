@@ -1102,3 +1102,10 @@ a.qa:hover {
   max-width: 44rem;
   border-style: dashed;
 }
+
+/* Rail mode keeps the flyouts (.side-scroll overflow: visible), so when the menu is taller than the window the side grows with the
+   page instead of pushing the footer (Expand menu, account) out of reach below a fixed-height sticky column (tasks slice 1). */
+.app[data-rail='true'] .side {
+  height: auto;
+  min-height: calc(100vh - var(--dev-banner-h, 0px));
+}
