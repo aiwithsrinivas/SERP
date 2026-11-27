@@ -21,7 +21,8 @@
         "proj.programme.read", "proj.programme.manage", "proj.programme_district.manage", "proj.target.read", "proj.target.set", "proj.target.verify",
         "mkt.lot.read", "mkt.commodity.manage",
         "core.setting.read", "core.setting.update", "config.designation.manage",
-        "fieldapp.use", "fieldapp.sync.monitor"
+        "fieldapp.use", "fieldapp.sync.monitor",
+        "field.visit.read", "field.report.read", "field.evidence.read"
       ]
     },
     {
@@ -36,7 +37,8 @@
         "proj.programme.read", "proj.target.read", "proj.target.verify",
         "mkt.lot.read", "mkt.lot.create", "mkt.lot.update", "mkt.lot.check", "mkt.lot.publish", "mkt.enquiry.read", "mkt.enquiry.create", "mkt.enquiry.update", "mkt.enquiry.match", "mkt.enquiry.reveal", "mkt.buyer.read", "mkt.buyer.manage",
         "core.setting.read", "core.setting.update",
-        "fieldapp.use", "fieldapp.sync.monitor"
+        "fieldapp.use", "fieldapp.sync.monitor",
+        "field.visit.read", "field.visit.create", "field.report.read", "field.report.verify", "field.evidence.read"
       ]
     },
     {
@@ -54,7 +56,8 @@
         "proj.programme.read", "proj.programme_district.manage", "proj.target.read", "proj.target.set",
         "mkt.lot.read",
         "core.setting.read", "core.setting.update",
-        "fieldapp.use", "fieldapp.sync.monitor"
+        "fieldapp.use", "fieldapp.sync.monitor",
+        "field.visit.read", "field.report.read", "field.evidence.read"
       ]
     },
     {
@@ -68,7 +71,8 @@
         "proj.project.read", "proj.project.create", "proj.project.update", "proj.unit.read", "proj.unit.create", "proj.unit.update", "proj.event.create", "proj.event.review",
         "proj.programme.read", "proj.target.read", "proj.target.set", "proj.target.verify",
         "mkt.lot.read", "mkt.lot.create", "mkt.lot.update", "mkt.enquiry.read", "mkt.enquiry.create", "mkt.enquiry.update", "mkt.enquiry.match", "mkt.enquiry.reveal", "mkt.buyer.read", "mkt.buyer.manage",
-        "fieldapp.use", "fieldapp.sync.monitor"
+        "fieldapp.use", "fieldapp.sync.monitor",
+        "field.visit.read", "field.visit.create", "field.report.read", "field.report.verify", "field.evidence.read"
       ]
     },
     {
@@ -81,7 +85,8 @@
         "chc.centre.read", "chc.centre.create", "chc.centre.update", "chc.centre.verify", "ifc.cluster.read", "ifc.cluster.create", "ifc.cluster.update", "ifc.cluster.verify",
         "proj.project.read", "proj.project.create", "proj.project.update", "proj.unit.read", "proj.unit.create", "proj.unit.update", "proj.event.create", "proj.event.review",
         "proj.programme.read", "proj.target.read", "proj.target.set", "proj.target.verify",
-        "mkt.lot.read", "mkt.enquiry.read", "mkt.enquiry.match", "mkt.buyer.read"
+        "mkt.lot.read", "mkt.enquiry.read", "mkt.enquiry.match", "mkt.buyer.read",
+        "field.visit.read", "field.report.read", "field.report.verify", "field.evidence.read"
       ]
     },
     {
@@ -95,7 +100,8 @@
         "proj.project.read", "proj.unit.read", "proj.unit.create", "proj.unit.update", "proj.event.create",
         "proj.programme.read", "proj.target.read",
         "mkt.lot.read", "mkt.lot.check",
-        "fieldapp.use", "fieldapp.sync.monitor"
+        "fieldapp.use", "fieldapp.sync.monitor",
+        "field.visit.read", "field.visit.create", "field.report.read", "field.report.verify", "field.evidence.read"
       ]
     },
     {
@@ -109,7 +115,8 @@
         "proj.project.read", "proj.unit.read", "proj.unit.create", "proj.unit.update", "proj.event.create",
         "proj.programme.read", "proj.target.read",
         "mkt.lot.read",
-        "fieldapp.use"
+        "fieldapp.use",
+        "field.visit.read", "field.visit.create", "field.report.read", "field.report.verify", "field.evidence.read"
       ]
     },
     {
@@ -129,7 +136,8 @@
         "proj.project.read", "proj.unit.read", "proj.event.create",
         "proj.programme.read", "proj.target.read",
         "mkt.lot.read",
-        "fieldapp.use"
+        "fieldapp.use",
+        "field.visit.read", "field.visit.create", "field.report.read", "field.report.create", "field.evidence.read", "field.evidence.create"
       ]
     },
     {
@@ -141,7 +149,8 @@
         "chc.centre.read", "ifc.cluster.read",
         "proj.project.read", "proj.unit.read", "proj.unit.create", "proj.unit.update", "proj.event.create",
         "proj.programme.read", "proj.target.read",
-        "fieldapp.use"
+        "fieldapp.use",
+        "field.visit.create", "field.report.create", "field.evidence.create"
       ]
     },
     {

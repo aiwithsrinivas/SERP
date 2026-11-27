@@ -47,6 +47,8 @@ const PLANS: Plan[] = [
   { key: 'da1', name: 'Demo District Admin', roleKey: 'district_admin', district: 'pilot1', enrolTotp: true, note: 'District Admin of the first pilot: can invite. Two-step verification turned on (pre-enrolled).' },
   { key: 'dpm1', name: 'Demo DPM', roleKey: 'dpm', district: 'pilot1', enrolTotp: false, note: 'DPM of the first pilot. Two-step verification off.' },
   { key: 'apm1', name: 'Demo APM', roleKey: 'apm', district: 'pilot1', scope: 'first_mandal', enrolTotp: false, note: 'APM scoped to one mandal of the first pilot.' },
+  { key: 'crp1', name: 'Demo CRP', roleKey: 'crp', district: 'pilot1', scope: 'first_mandal', enrolTotp: false, note: 'Community Resource Person in the same mandal as the demo APM (first pilot): records visits and sends field reports (field slice).' },
+  { key: 'ifc1', name: 'Demo IFC Anchor', roleKey: 'ifc_anchor', district: 'pilot1', scope: 'first_mandal', enrolTotp: false, note: 'IFC Anchor Person in the same mandal as the demo APM (first pilot): IFC consolidated reports (field slice).' },
   { key: 'ended1', name: 'Demo Ended Assignment', roleKey: 'dpm', district: 'pilot1', ended: true, enrolTotp: false, note: 'Assignment ended yesterday: signs in, then sees "no access".' },
 ];
 

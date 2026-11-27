@@ -1177,3 +1177,148 @@ a.qa:hover {
   z-index: 1;
   background: var(--serp-sidebar);
 }
+
+/* ---------- Field visits and reports (field slice 1; MOBILE_ARCHITECTURE §6: large touch targets, one question group per step) ---------- */
+.fld-section {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.fld-section > legend {
+  margin-bottom: 4px;
+}
+.fld-question {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.fld-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fld-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--serp-border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--serp-surface);
+  cursor: pointer;
+}
+.fld-choice[data-checked='true'] {
+  border-color: var(--serp-primary);
+  background: color-mix(in srgb, var(--serp-primary) 12%, transparent);
+}
+.fld-choice input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--serp-primary);
+}
+.fld-choice:focus-within {
+  outline: 2px solid var(--serp-primary);
+  outline-offset: 2px;
+}
+.fld-stepper {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 8rem) 48px;
+  gap: 6px;
+  align-items: center;
+}
+.fld-stepper .btn {
+  min-height: 48px;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+.fld-textarea {
+  min-height: 5rem;
+}
+.fld-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--serp-border-subtle);
+  overflow: hidden;
+}
+.fld-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--serp-primary);
+}
+.fld-answers {
+  display: grid;
+  gap: 0;
+}
+.fld-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--serp-border-subtle);
+}
+.fld-answer dt {
+  color: var(--serp-muted);
+  font-size: 0.875rem;
+}
+.fld-answer dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .fld-answer { grid-template-columns: minmax(0, 1fr) auto; }
+  .fld-answer dt { grid-column: 1 / -1; }
+}
+.fld-evidence {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+}
+.fld-evidence-item {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+}
+.fld-thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--serp-border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--serp-surface-raised);
+  color: var(--serp-muted);
+  font-weight: 600;
+}
+.fld-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fld-thumb-wait {
+  font-size: 0.75rem;
+  font-weight: 400;
+  padding: 8px;
+  text-align: center;
+}
+.fld-todo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--serp-border-subtle);
+}
+/* Rail: when a role has more entries than fit the screen height, the (visible-overflow) item list must not cover the footer
+   with "Expand menu" (found with the field slice's extra entries; the footer stays on top and reachable). */
+.app[data-rail='true'] .side-scroll {
+  min-height: 0;
+}
+.app[data-rail='true'] .side-foot {
+  position: relative;
+  z-index: 2;
+  background: var(--serp-sidebar);
+}

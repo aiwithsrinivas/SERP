@@ -19,6 +19,8 @@
     "./settings": "./src/settings.ts",
     "./fieldapp": "./src/fieldapp.ts",
     "./products": "./src/products.ts",
+    "./forms": "./src/forms.ts",
+    "./field": "./src/field.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

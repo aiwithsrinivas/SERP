@@ -193,6 +193,16 @@
         }
       ],
       "description": "Product categories of the public \"Buy from SHGs\" pages and the Website Manager product form, in display order (DATABASE_DESIGN §10.3): array of {key, name_en, name_te, icon, tone}; key ^[a-z][a-z0-9_]{0,39}$, icon and tone from the public design kit (unknown values fall back to the default look). Platform default derived from the DRDA Vizianagaram product list of 26-11-2026 (Telugu labels are working translations, OPEN_DECISIONS #53); a district override replaces the whole list. Written by the Super Admin until the settings registry delegates it (OPEN_DECISIONS #323)."
+    },
+    {
+      "key": "field.evidence.max_bytes",
+      "value": 4194304,
+      "description": "Largest evidence file (photo or PDF) a field visit or report accepts, in bytes (DATABASE_DESIGN §8.2). Platform default 4 MiB, under the 4.5 MB request limit of the hosting platform; a district may set a lower value. Integer 102400-4194304; checked by the database (field.tg_evidence_guard) and the portal."
+    },
+    {
+      "key": "field.report.review_due_days",
+      "value": 7,
+      "description": "Days a sent field report may wait for review before the field overview and the review queue show it as overdue (MOBILE_ARCHITECTURE §6.1). Integer 1-60."
     }
   ]
 }

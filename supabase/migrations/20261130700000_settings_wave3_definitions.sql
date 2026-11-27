@@ -72,3 +72,21 @@ values ('public_site.product_categories', 'content', 40, 'json', null, null, nul
         'పబ్లిక్ "SHGల నుండి కొనండి" పేజీలు మరియు ఉత్పత్తి ఫారమ్ వర్గాలు, చూపే క్రమంలో. అన్ని జిల్లాలకు ఒకటే; సూపర్ అడ్మిన్ నిర్ణయిస్తారు.',
         'DATABASE_DESIGN §10.3; PUBLIC_WEBSITE_SITEMAP /products')
 on conflict (key) do nothing;
+
+-- Settings catalogue entries for the field visits and reports slice (OPEN_DECISIONS #249, #251).
+insert into config.setting_definitions (key, module_key, sort_order, value_type, allowed_values, min_value, max_value, max_length,
+  nullable, unit_en, unit_te, district_override, district_permission, editable_in_portal, label_en, label_te, help_en, help_te, source_note_en)
+values
+  ('field.evidence.max_bytes', 'field', 10, 'integer', null, 102400, 4194304, null, false, 'bytes', 'బైట్లు',
+   true, null, true,
+   'Largest evidence file', 'గరిష్ఠ ఆధార ఫైల్ పరిమాణం',
+   'Largest photo or PDF a field visit or report accepts, in bytes. Platform default 4 MiB (the hosting request limit); a district may set a lower value. Set by the Super Admin until delegated.',
+   'ఫీల్డ్ సందర్శన లేదా నివేదికకు జత చేసే ఫోటో లేదా PDF గరిష్ఠ పరిమాణం (బైట్లలో). డిఫాల్ట్ 4 MiB; జిల్లా తక్కువ విలువ పెట్టవచ్చు.',
+   'DATABASE_DESIGN §8.2; OPEN_DECISIONS #249'),
+  ('field.report.review_due_days', 'field', 20, 'integer', null, 1, 60, null, false, 'days', 'రోజులు',
+   true, 'core.setting.update', true,
+   'Report review due (days)', 'నివేదిక సమీక్ష గడువు (రోజులు)',
+   'Days a sent field report may wait for review before the field overview and the review queue show it as overdue.',
+   'పంపిన ఫీల్డ్ నివేదిక సమీక్ష కోసం ఎన్ని రోజులు వేచి ఉంటే గడువు మీరినట్లు చూపాలి.',
+   'MOBILE_ARCHITECTURE §6.1; OPEN_DECISIONS #251')
+on conflict (key) do nothing;

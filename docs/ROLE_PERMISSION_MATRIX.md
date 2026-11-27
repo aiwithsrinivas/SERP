@@ -337,6 +337,21 @@ A district-specific `deny` row in `core.delegation_policies` (Super Admin) takes
 only, e.g. "the State sets this district's targets" (tested in pgTAP `190`). The Super Admin holds everything; partner
 users, viewers and the public website editor hold none of these codes. Targets never appear on the public site.
 
+**Field visits, reports and evidence** (field slice 1, DATABASE_DESIGN §7.4, §8.2; seeded in `supabase/seed/data/permissions.json` and the role bundles in `roles.json`, module `field`). These codes implement the *Field reports* and *Evidence files* rows of the matrix above (and visits, CORE_FOUNDATION §14.2). Checked in the database (`authz.can` over the row's district and place; the reporter / visitor / uploader always reads their own rows), never by role name. A CRP holds no read code: they see only their own work (`O`, OPEN_DECISIONS #242).
+
+| Code | What it allows | Default holders (scope) |
+|---|---|---|
+| `field.visit.read` | See visits in scope (own visits always) | State Admin (S); District Admin, PD, DPM, Module Admin (D); APM, District Coordinator, IFC Anchor (G) |
+| `field.visit.create` | Record a visit and correct one's own | PD, DPM (D); APM, District Coordinator, IFC Anchor (G); CRP (O) |
+| `field.report.read` | See reports, answers, history in scope (own reports always) | State Admin (S); District Admin, PD, DPM, Module Admin (D); APM, District Coordinator, IFC Anchor (G: the anchor pulls in CRP reports) |
+| `field.report.create` | Fill in, save and send reports and IFC summaries; correct a returned one | IFC Anchor (G); CRP (O) |
+| `field.report.verify` | Accept or send back (with a reason) a sent report; **never one's own** (enforced in the database) | PD (D, the matrix's *A* as the verify step of slice 1, #241), DPM, Module Admin (D); APM, District Coordinator (G) |
+| `field.evidence.read` | Open evidence files in scope (own files always) | as `field.report.read` |
+| `field.evidence.create` | Add photos / PDFs to one's own visits and reports | IFC Anchor (G); CRP (O) |
+| `config.form.manage` | Add forms and versions, publish or retire versions (configuration) | Super Admin only (no bundle) |
+
+State Admin and District Admin read only (no Verify or Return). Partner users, viewers and the website editor hold none of these codes. Menu entries: *Field work* (`field.report.read`), *My field reports* (`field.report.create`), *Field reports to review* (`field.report.verify`).
+
 ## 4. Separation of duties
 
 | Rule | Enforcement |

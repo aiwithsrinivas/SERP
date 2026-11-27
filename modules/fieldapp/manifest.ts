@@ -17,7 +17,7 @@ export default defineModule({
       group: 'field_ops',
       labelKey: 'nav.items.fieldApp',
       icon: 'phone',
-      href: '/field',
+      href: '/field-app',
       permission: 'fieldapp.use',
       order: 10,
       helpKey: 'fieldapp.app',

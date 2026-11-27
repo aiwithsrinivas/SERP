@@ -110,7 +110,7 @@ create policy product_public_read on content.products for select to anon
 | Bucket | Access | Path convention |
 |---|---|---|
 | `public-media` | Public read. Write only by `content.publish` users. | `d/{district_code}/content/{yyyy}/{uuid}.{ext}` |
-| `field-evidence` | Private. Signed URLs (5-minute expiry) for users with read on the linked report. | `d/{district_id}/evidence/{report_id}/{uuid}.{ext}` |
+| `field-evidence` | Private. Signed URLs (5-minute expiry) for the uploader and holders of `field.evidence.read` over the place (storage policies call `authz.field_evidence_object`, the same rule as the row RLS; DATABASE_DESIGN §8.2). JPEG, PNG, WebP, PDF; 4 MiB. Image metadata (EXIF) removed on upload. | `district/{district_code}/field/{yyyy}/{mm}/{evidence_id}.{ext}` (set by the database; OPEN_DECISIONS #247) |
 | `imports` | Private. Uploader and data-exchange admins only. Auto-delete after 90 days (confirm). | `d/{district_id}/imports/{batch_id}/{file}` |
 | `exports` | Private. Requester only. Expires after 24 h. | `d/{district_id}/exports/{user_id}/{uuid}.xlsx` |
 

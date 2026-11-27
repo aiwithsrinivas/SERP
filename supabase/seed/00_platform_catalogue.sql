@@ -21,7 +21,8 @@ insert into core.modules (key, name_en, kind, is_core, depends_on, version) valu
   ('projects', 'Projects and the women-entrepreneur pipeline', 'domain', false, array['core', 'geography', 'identity', 'programmes', 'institutions']::text[], '0.1.0'),
   ('schemes', 'Scheme catalogue and targets', 'domain', false, array['core', 'geography', 'identity', 'programmes']::text[], '0.1.0'),
   ('market', 'Produce and buyers', 'operations', false, array['core', 'geography', 'identity', 'institutions']::text[], '0.1.0'),
-  ('fieldapp', 'Field app (offline phone app)', 'operations', false, array['core', 'geography', 'identity', 'projects']::text[], '0.1.0')
+  ('fieldapp', 'Field app (offline phone app)', 'operations', false, array['core', 'geography', 'identity', 'projects']::text[], '0.1.0'),
+  ('field', 'Field visits and reports', 'operations', false, array['core', 'geography', 'identity']::text[], '0.1.0')
 on conflict (key) do update
   set name_en = excluded.name_en, kind = excluded.kind, is_core = excluded.is_core,
       depends_on = excluded.depends_on, version = excluded.version
@@ -106,7 +107,15 @@ insert into iam.permissions (code, module_key, action, description) values
   ('core.setting.update', 'core', 'update', 'Change a district''s own value of a setting whose definition names this permission, where the Super Admin has delegated settings.write:<key> (DATABASE_DESIGN §7.1).'),
   ('config.designation.manage', 'identity', 'admin', 'Confirm or change the role template suggested for a designation; needs the delegated designation.confirm (DATABASE_DESIGN §7.3, OPEN_DECISIONS #209).'),
   ('fieldapp.use', 'fieldapp', 'create', 'Use the installable field app (/f/{district}): record updates offline and send them when there is signal (MOBILE_ARCHITECTURE §6). Field staff daily; supervisors may preview.'),
-  ('fieldapp.sync.monitor', 'fieldapp', 'read', 'Open the Sync monitor: phones, last sync, items needing attention and phones not synced within the district threshold, inside the holder''s geography (MOBILE_ARCHITECTURE §6.3).')
+  ('fieldapp.sync.monitor', 'fieldapp', 'read', 'Open the Sync monitor: phones, last sync, items needing attention and phones not synced within the district threshold, inside the holder''s geography (MOBILE_ARCHITECTURE §6.3).'),
+  ('field.visit.read', 'field', 'read', 'See field visits within your scope (your own visits are always visible to you).'),
+  ('field.visit.create', 'field', 'create', 'Record a field visit (place, optional subject, purpose, notes; location only with consent) within your scope, and correct your own visits.'),
+  ('field.report.read', 'field', 'read', 'See field reports, their answers, history and evidence within your scope (your own reports are always visible to you).'),
+  ('field.report.create', 'field', 'create', 'Fill in and send field reports (drafts, corrections after a return) and IFC consolidated reports within your scope.'),
+  ('field.report.verify', 'field', 'verify', 'Accept a sent field report or return it with a reason, within your scope. Never your own report (separation of duties).'),
+  ('field.evidence.read', 'field', 'read', 'Open evidence files (photos, PDFs) of visits and reports within your scope through short-lived links.'),
+  ('field.evidence.create', 'field', 'create', 'Add evidence files to your own visits and reports within your scope.'),
+  ('config.form.manage', 'field', 'admin', 'Add forms and form versions to the form registry and publish or retire versions (configuration; Super Admin until the form builder, Wave 4).')
 on conflict (code) do update
   set module_key = excluded.module_key, action = excluded.action, description = excluded.description
   where (iam.permissions.module_key, iam.permissions.action, iam.permissions.description)
@@ -181,6 +190,9 @@ select r.id, v.permission_code
     ('state_admin', 'config.designation.manage'),
     ('state_admin', 'fieldapp.use'),
     ('state_admin', 'fieldapp.sync.monitor'),
+    ('state_admin', 'field.visit.read'),
+    ('state_admin', 'field.report.read'),
+    ('state_admin', 'field.evidence.read'),
     ('project_director', 'core.district.read'),
     ('project_director', 'geo.unit.read'),
     ('project_director', 'iam.user.read'),
@@ -222,6 +234,11 @@ select r.id, v.permission_code
     ('project_director', 'core.setting.update'),
     ('project_director', 'fieldapp.use'),
     ('project_director', 'fieldapp.sync.monitor'),
+    ('project_director', 'field.visit.read'),
+    ('project_director', 'field.visit.create'),
+    ('project_director', 'field.report.read'),
+    ('project_director', 'field.report.verify'),
+    ('project_director', 'field.evidence.read'),
     ('district_admin', 'core.district.read'),
     ('district_admin', 'core.district.update'),
     ('district_admin', 'core.module.enable'),
@@ -263,6 +280,9 @@ select r.id, v.permission_code
     ('district_admin', 'core.setting.update'),
     ('district_admin', 'fieldapp.use'),
     ('district_admin', 'fieldapp.sync.monitor'),
+    ('district_admin', 'field.visit.read'),
+    ('district_admin', 'field.report.read'),
+    ('district_admin', 'field.evidence.read'),
     ('dpm', 'core.district.read'),
     ('dpm', 'geo.unit.read'),
     ('dpm', 'iam.user.read'),
@@ -313,6 +333,11 @@ select r.id, v.permission_code
     ('dpm', 'mkt.buyer.manage'),
     ('dpm', 'fieldapp.use'),
     ('dpm', 'fieldapp.sync.monitor'),
+    ('dpm', 'field.visit.read'),
+    ('dpm', 'field.visit.create'),
+    ('dpm', 'field.report.read'),
+    ('dpm', 'field.report.verify'),
+    ('dpm', 'field.evidence.read'),
     ('module_admin', 'core.district.read'),
     ('module_admin', 'geo.unit.read'),
     ('module_admin', 'content.page.read'),
@@ -351,6 +376,10 @@ select r.id, v.permission_code
     ('module_admin', 'mkt.enquiry.read'),
     ('module_admin', 'mkt.enquiry.match'),
     ('module_admin', 'mkt.buyer.read'),
+    ('module_admin', 'field.visit.read'),
+    ('module_admin', 'field.report.read'),
+    ('module_admin', 'field.report.verify'),
+    ('module_admin', 'field.evidence.read'),
     ('apm', 'core.district.read'),
     ('apm', 'geo.unit.read'),
     ('apm', 'iam.user.read'),
@@ -380,6 +409,11 @@ select r.id, v.permission_code
     ('apm', 'mkt.lot.check'),
     ('apm', 'fieldapp.use'),
     ('apm', 'fieldapp.sync.monitor'),
+    ('apm', 'field.visit.read'),
+    ('apm', 'field.visit.create'),
+    ('apm', 'field.report.read'),
+    ('apm', 'field.report.verify'),
+    ('apm', 'field.evidence.read'),
     ('district_coordinator', 'core.district.read'),
     ('district_coordinator', 'geo.unit.read'),
     ('district_coordinator', 'content.page.read'),
@@ -402,6 +436,11 @@ select r.id, v.permission_code
     ('district_coordinator', 'proj.target.read'),
     ('district_coordinator', 'mkt.lot.read'),
     ('district_coordinator', 'fieldapp.use'),
+    ('district_coordinator', 'field.visit.read'),
+    ('district_coordinator', 'field.visit.create'),
+    ('district_coordinator', 'field.report.read'),
+    ('district_coordinator', 'field.report.verify'),
+    ('district_coordinator', 'field.evidence.read'),
     ('content_editor', 'core.district.read'),
     ('content_editor', 'geo.unit.read'),
     ('content_editor', 'content.page.read'),
@@ -426,6 +465,12 @@ select r.id, v.permission_code
     ('ifc_anchor', 'proj.target.read'),
     ('ifc_anchor', 'mkt.lot.read'),
     ('ifc_anchor', 'fieldapp.use'),
+    ('ifc_anchor', 'field.visit.read'),
+    ('ifc_anchor', 'field.visit.create'),
+    ('ifc_anchor', 'field.report.read'),
+    ('ifc_anchor', 'field.report.create'),
+    ('ifc_anchor', 'field.evidence.read'),
+    ('ifc_anchor', 'field.evidence.create'),
     ('crp', 'core.district.read'),
     ('crp', 'geo.unit.read'),
     ('crp', 'content.page.read'),
@@ -443,6 +488,9 @@ select r.id, v.permission_code
     ('crp', 'proj.programme.read'),
     ('crp', 'proj.target.read'),
     ('crp', 'fieldapp.use'),
+    ('crp', 'field.visit.create'),
+    ('crp', 'field.report.create'),
+    ('crp', 'field.evidence.create'),
     ('viewer', 'core.district.read'),
     ('viewer', 'geo.unit.read')
   ) as v(role_key, permission_code)
@@ -465,7 +513,9 @@ insert into core.settings (key, district_id, value, description) values
   ('mkt.buyer.reveal_level', null, '"district"'::jsonb, 'How precisely the public "For buyers" pages show where a lot is before the DRDA introduces the producer (ADR-19, DATABASE_DESIGN §7.1, §14.6.1): district (default) or state. Finer levels need a new ADR. Written by the Super Admin until the mkt.cfg setting screen exists (OPEN_DECISIONS #150).'),
   ('demo.data.present', null, 'false'::jsonb, 'Whether the removable demo data pack (tools/demo-data, supabase/demo/load.sql) is loaded for a district: the portal shows a "Demo data" banner on every page of the district while true. Platform default false; the pack writes the district override true on load and deletes it on removal (OPEN_DECISIONS #180-#189). Boolean.'),
   ('field.sync.stale_hours', null, '24'::jsonb, 'Hours a field phone may go without syncing before it counts as not synced (MOBILE_ARCHITECTURE §6.4, DATABASE_DESIGN §7.1): the Sync monitor''s not-synced count, filter and row status, and the field app''s amber status and Not synced since card. Allowed 12, 24, 48, 72, 168 (database check settings_field_sync_stale_hours). Platform default 24; a district override wins. Written by the Super Admin until the threshold editor with field.sync.configure exists (OPEN_DECISIONS #266).'),
-  ('public_site.product_categories', null, '[{"key":"pickles","name_en":"Pickles and pastes","name_te":"పచ్చళ్ళు, పేస్ట్‌లు","icon":"basket","tone":"terra"},{"key":"millets","name_en":"Flours and millet foods","name_te":"పిండ్లు, చిరుధాన్యాల ఆహారాలు","icon":"millet","tone":"mango"},{"key":"spices","name_en":"Spices and powders","name_te":"మసాలాలు, పొడులు","icon":"leaf","tone":"terra"},{"key":"moringa","name_en":"Moringa products","name_te":"మునగ ఉత్పత్తులు","icon":"sprout","tone":"leaf"},{"key":"oils","name_en":"Edible oils","name_te":"వంట నూనెలు","icon":"sun","tone":"mango"},{"key":"snacks","name_en":"Snacks and traditional foods","name_te":"చిరుతిళ్ళు, సంప్రదాయ ఆహారాలు","icon":"basket","tone":"mango"},{"key":"nuts","name_en":"Cashew, nuts and dry fruit","name_te":"జీడిపప్పు, గింజలు, డ్రై ఫ్రూట్స్","icon":"package","tone":"terra"},{"key":"preserves","name_en":"Jaggery, preserves and dried foods","name_te":"బెల్లం, తాండ్ర, ఎండబెట్టిన ఆహారాలు","icon":"package","tone":"mango"},{"key":"honey_juices","name_en":"Honey and juices","name_te":"తేనె, పండ్ల రసాలు","icon":"spark","tone":"leaf"},{"key":"bamboo","name_en":"Bamboo products","name_te":"వెదురు ఉత్పత్తులు","icon":"leaf","tone":"leaf"},{"key":"bags","name_en":"Bags","name_te":"సంచులు","icon":"store","tone":"plum"},{"key":"home_decor","name_en":"Home and décor","name_te":"ఇంటి అలంకరణ","icon":"home","tone":"plum"},{"key":"terracotta_coir","name_en":"Terracotta and coir","name_te":"మట్టి, కొబ్బరి పీచు ఉత్పత్తులు","icon":"home","tone":"terra"},{"key":"cleaning","name_en":"Soaps and cleaning products","name_te":"సబ్బులు, శుభ్రత ఉత్పత్తులు","icon":"spark","tone":"river"},{"key":"disposables","name_en":"Eco-friendly disposables","name_te":"పర్యావరణ హిత వాడి పారేసే వస్తువులు","icon":"leaf","tone":"river"},{"key":"textiles","name_en":"Textiles and garments","name_te":"వస్త్రాలు, దుస్తులు","icon":"store","tone":"plum"}]'::jsonb, 'Product categories of the public "Buy from SHGs" pages and the Website Manager product form, in display order (DATABASE_DESIGN §10.3): array of {key, name_en, name_te, icon, tone}; key ^[a-z][a-z0-9_]{0,39}$, icon and tone from the public design kit (unknown values fall back to the default look). Platform default derived from the DRDA Vizianagaram product list of 26-11-2026 (Telugu labels are working translations, OPEN_DECISIONS #53); a district override replaces the whole list. Written by the Super Admin until the settings registry delegates it (OPEN_DECISIONS #323).')
+  ('public_site.product_categories', null, '[{"key":"pickles","name_en":"Pickles and pastes","name_te":"పచ్చళ్ళు, పేస్ట్‌లు","icon":"basket","tone":"terra"},{"key":"millets","name_en":"Flours and millet foods","name_te":"పిండ్లు, చిరుధాన్యాల ఆహారాలు","icon":"millet","tone":"mango"},{"key":"spices","name_en":"Spices and powders","name_te":"మసాలాలు, పొడులు","icon":"leaf","tone":"terra"},{"key":"moringa","name_en":"Moringa products","name_te":"మునగ ఉత్పత్తులు","icon":"sprout","tone":"leaf"},{"key":"oils","name_en":"Edible oils","name_te":"వంట నూనెలు","icon":"sun","tone":"mango"},{"key":"snacks","name_en":"Snacks and traditional foods","name_te":"చిరుతిళ్ళు, సంప్రదాయ ఆహారాలు","icon":"basket","tone":"mango"},{"key":"nuts","name_en":"Cashew, nuts and dry fruit","name_te":"జీడిపప్పు, గింజలు, డ్రై ఫ్రూట్స్","icon":"package","tone":"terra"},{"key":"preserves","name_en":"Jaggery, preserves and dried foods","name_te":"బెల్లం, తాండ్ర, ఎండబెట్టిన ఆహారాలు","icon":"package","tone":"mango"},{"key":"honey_juices","name_en":"Honey and juices","name_te":"తేనె, పండ్ల రసాలు","icon":"spark","tone":"leaf"},{"key":"bamboo","name_en":"Bamboo products","name_te":"వెదురు ఉత్పత్తులు","icon":"leaf","tone":"leaf"},{"key":"bags","name_en":"Bags","name_te":"సంచులు","icon":"store","tone":"plum"},{"key":"home_decor","name_en":"Home and décor","name_te":"ఇంటి అలంకరణ","icon":"home","tone":"plum"},{"key":"terracotta_coir","name_en":"Terracotta and coir","name_te":"మట్టి, కొబ్బరి పీచు ఉత్పత్తులు","icon":"home","tone":"terra"},{"key":"cleaning","name_en":"Soaps and cleaning products","name_te":"సబ్బులు, శుభ్రత ఉత్పత్తులు","icon":"spark","tone":"river"},{"key":"disposables","name_en":"Eco-friendly disposables","name_te":"పర్యావరణ హిత వాడి పారేసే వస్తువులు","icon":"leaf","tone":"river"},{"key":"textiles","name_en":"Textiles and garments","name_te":"వస్త్రాలు, దుస్తులు","icon":"store","tone":"plum"}]'::jsonb, 'Product categories of the public "Buy from SHGs" pages and the Website Manager product form, in display order (DATABASE_DESIGN §10.3): array of {key, name_en, name_te, icon, tone}; key ^[a-z][a-z0-9_]{0,39}$, icon and tone from the public design kit (unknown values fall back to the default look). Platform default derived from the DRDA Vizianagaram product list of 26-11-2026 (Telugu labels are working translations, OPEN_DECISIONS #53); a district override replaces the whole list. Written by the Super Admin until the settings registry delegates it (OPEN_DECISIONS #323).'),
+  ('field.evidence.max_bytes', null, '4194304'::jsonb, 'Largest evidence file (photo or PDF) a field visit or report accepts, in bytes (DATABASE_DESIGN §8.2). Platform default 4 MiB, under the 4.5 MB request limit of the hosting platform; a district may set a lower value. Integer 102400-4194304; checked by the database (field.tg_evidence_guard) and the portal.'),
+  ('field.report.review_due_days', null, '7'::jsonb, 'Days a sent field report may wait for review before the field overview and the review queue show it as overdue (MOBILE_ARCHITECTURE §6.1). Integer 1-60.')
 on conflict on constraint settings_key_district_uniq do nothing;
 
 insert into core.delegation_policies (capability, grantee_role_id, district_id, effect, limits, reason)
@@ -496,12 +546,12 @@ on conflict on constraint delegation_policies_uniq do nothing;
 
 do $$
 begin
-  if (select count(*) from core.settings where district_id is null and key = any (array['iam.invitation.ttl_hours', 'auth.signin.backoff', 'auth.reset.ttl_minutes', 'public_site.enabled', 'public_site.helpline', 'public_site.grievance_url', 'inst.completeness.low_threshold', 'exchange.import.max_rows', 'exchange.import.max_bytes', 'exchange.commit.self_max_rows', 'dashboard.register_counts.enabled', 'mkt.buyer.reveal_level', 'demo.data.present', 'field.sync.stale_hours', 'public_site.product_categories']::text[])) <> 15
+  if (select count(*) from core.settings where district_id is null and key = any (array['iam.invitation.ttl_hours', 'auth.signin.backoff', 'auth.reset.ttl_minutes', 'public_site.enabled', 'public_site.helpline', 'public_site.grievance_url', 'inst.completeness.low_threshold', 'exchange.import.max_rows', 'exchange.import.max_bytes', 'exchange.commit.self_max_rows', 'dashboard.register_counts.enabled', 'mkt.buyer.reveal_level', 'demo.data.present', 'field.sync.stale_hours', 'public_site.product_categories', 'field.evidence.max_bytes', 'field.report.review_due_days']::text[])) <> 17
   then
     raise exception 'seed: platform settings incomplete';
   end if;
-  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics', 'institutions', 'exchange', 'dashboard', 'programmes', 'chc', 'ifc', 'projects', 'schemes', 'market', 'fieldapp']::text[])) <> 17
-     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'inst.institution.read', 'inst.institution.create', 'inst.institution.update', 'inst.institution.verify', 'exchange.import.read', 'exchange.import.run', 'exchange.import.commit', 'dashboard.district.view', 'proj.aggregate.read', 'proj.aggregate.create', 'proj.aggregate.verify', 'chc.centre.read', 'chc.centre.create', 'chc.centre.update', 'chc.centre.verify', 'ifc.cluster.read', 'ifc.cluster.create', 'ifc.cluster.update', 'ifc.cluster.verify', 'proj.project.read', 'proj.project.create', 'proj.project.update', 'proj.unit.read', 'proj.unit.create', 'proj.unit.update', 'proj.event.create', 'proj.event.review', 'proj.programme.read', 'proj.programme.manage', 'proj.programme_district.manage', 'proj.target.read', 'proj.target.set', 'proj.target.verify', 'mkt.lot.read', 'mkt.lot.create', 'mkt.lot.update', 'mkt.lot.check', 'mkt.lot.publish', 'mkt.enquiry.read', 'mkt.enquiry.create', 'mkt.enquiry.update', 'mkt.enquiry.match', 'mkt.enquiry.reveal', 'mkt.buyer.read', 'mkt.buyer.manage', 'mkt.commodity.manage', 'core.setting.read', 'core.setting.update', 'config.designation.manage', 'fieldapp.use', 'fieldapp.sync.monitor']::text[])) <> 78
+  if (select count(*) from core.modules where key = any (array['core', 'geography', 'identity', 'audit', 'platform-control', 'content', 'analytics', 'institutions', 'exchange', 'dashboard', 'programmes', 'chc', 'ifc', 'projects', 'schemes', 'market', 'fieldapp', 'field']::text[])) <> 18
+     or (select count(*) from iam.permissions where code = any (array['platform.full_control', 'platform.delegation.manage', 'platform.module.manage', 'platform.permission.manage', 'core.district.read', 'core.district.create', 'core.district.update', 'core.domain.manage', 'core.module.enable', 'core.delegation.read', 'geo.unit.read', 'geo.unit.create', 'geo.unit.update', 'iam.user.read', 'iam.user.invite', 'iam.user.update', 'iam.assignment.read', 'iam.assignment.manage', 'iam.role.manage', 'audit.event.read', 'content.page.read', 'content.page.create', 'content.page.update', 'content.page.approve', 'content.publish', 'analytics.figure.read', 'analytics.figure.publish', 'inst.institution.read', 'inst.institution.create', 'inst.institution.update', 'inst.institution.verify', 'exchange.import.read', 'exchange.import.run', 'exchange.import.commit', 'dashboard.district.view', 'proj.aggregate.read', 'proj.aggregate.create', 'proj.aggregate.verify', 'chc.centre.read', 'chc.centre.create', 'chc.centre.update', 'chc.centre.verify', 'ifc.cluster.read', 'ifc.cluster.create', 'ifc.cluster.update', 'ifc.cluster.verify', 'proj.project.read', 'proj.project.create', 'proj.project.update', 'proj.unit.read', 'proj.unit.create', 'proj.unit.update', 'proj.event.create', 'proj.event.review', 'proj.programme.read', 'proj.programme.manage', 'proj.programme_district.manage', 'proj.target.read', 'proj.target.set', 'proj.target.verify', 'mkt.lot.read', 'mkt.lot.create', 'mkt.lot.update', 'mkt.lot.check', 'mkt.lot.publish', 'mkt.enquiry.read', 'mkt.enquiry.create', 'mkt.enquiry.update', 'mkt.enquiry.match', 'mkt.enquiry.reveal', 'mkt.buyer.read', 'mkt.buyer.manage', 'mkt.commodity.manage', 'core.setting.read', 'core.setting.update', 'config.designation.manage', 'fieldapp.use', 'fieldapp.sync.monitor', 'field.visit.read', 'field.visit.create', 'field.report.read', 'field.report.create', 'field.report.verify', 'field.evidence.read', 'field.evidence.create', 'config.form.manage']::text[])) <> 86
      or (select count(*) from iam.roles where district_id is null and key = any (array['platform_super_admin', 'state_admin', 'project_director', 'district_admin', 'dpm', 'module_admin', 'apm', 'district_coordinator', 'content_editor', 'ifc_anchor', 'crp', 'partner_user', 'viewer']::text[])) <> 13
   then
     raise exception 'seed: platform catalogue incomplete';

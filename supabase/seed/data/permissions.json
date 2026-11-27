@@ -78,6 +78,14 @@
     { "code": "core.setting.update", "module_key": "core", "action": "update", "description": "Change a district's own value of a setting whose definition names this permission, where the Super Admin has delegated settings.write:<key> (DATABASE_DESIGN §7.1)." },
     { "code": "config.designation.manage", "module_key": "identity", "action": "admin", "description": "Confirm or change the role template suggested for a designation; needs the delegated designation.confirm (DATABASE_DESIGN §7.3, OPEN_DECISIONS #209)." },
     { "code": "fieldapp.use", "module_key": "fieldapp", "action": "create", "description": "Use the installable field app (/f/{district}): record updates offline and send them when there is signal (MOBILE_ARCHITECTURE §6). Field staff daily; supervisors may preview." },
-    { "code": "fieldapp.sync.monitor", "module_key": "fieldapp", "action": "read", "description": "Open the Sync monitor: phones, last sync, items needing attention and phones not synced within the district threshold, inside the holder's geography (MOBILE_ARCHITECTURE §6.3)." }
+    { "code": "fieldapp.sync.monitor", "module_key": "fieldapp", "action": "read", "description": "Open the Sync monitor: phones, last sync, items needing attention and phones not synced within the district threshold, inside the holder's geography (MOBILE_ARCHITECTURE §6.3)." },
+    { "code": "field.visit.read", "module_key": "field", "action": "read", "description": "See field visits within your scope (your own visits are always visible to you)." },
+    { "code": "field.visit.create", "module_key": "field", "action": "create", "description": "Record a field visit (place, optional subject, purpose, notes; location only with consent) within your scope, and correct your own visits." },
+    { "code": "field.report.read", "module_key": "field", "action": "read", "description": "See field reports, their answers, history and evidence within your scope (your own reports are always visible to you)." },
+    { "code": "field.report.create", "module_key": "field", "action": "create", "description": "Fill in and send field reports (drafts, corrections after a return) and IFC consolidated reports within your scope." },
+    { "code": "field.report.verify", "module_key": "field", "action": "verify", "description": "Accept a sent field report or return it with a reason, within your scope. Never your own report (separation of duties)." },
+    { "code": "field.evidence.read", "module_key": "field", "action": "read", "description": "Open evidence files (photos, PDFs) of visits and reports within your scope through short-lived links." },
+    { "code": "field.evidence.create", "module_key": "field", "action": "create", "description": "Add evidence files to your own visits and reports within your scope." },
+    { "code": "config.form.manage", "module_key": "field", "action": "admin", "description": "Add forms and form versions to the form registry and publish or retire versions (configuration; Super Admin until the form builder, Wave 4)." }
   ]
 }

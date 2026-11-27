@@ -57,7 +57,11 @@ test.describe('district and geography scope (RLS end to end)', () => {
     const apmPage = await (await browser.newContext()).newPage();
     const apm = await signIn(apmPage, 'apm1');
     await apmPage.goto(`/d/${apm.districtCode}/staff`);
-    await expect(apmPage.getByTestId('staff-table').getByTestId('staff-card')).toHaveCount(1);
+    // The APM's mandal holds the APM and the demo CRP and IFC Anchor of that mandal (field slice); district staff stay out of scope.
+    const cards = apmPage.getByTestId('staff-table').getByTestId('staff-card');
+    await expect(cards).toHaveCount(3);
+    await expect(cards.filter({ hasText: 'Demo APM' })).toHaveCount(1);
+    await expect(cards.filter({ hasText: 'Demo DPM' })).toHaveCount(0);
   });
 
   test('Super Admin chooses among all districts', async ({ page }) => {

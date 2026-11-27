@@ -30,7 +30,7 @@ const config: NextConfig = {
     '@serp/module-core', '@serp/module-geography', '@serp/module-identity', '@serp/module-content',
     '@serp/module-institutions', '@serp/module-exchange', '@serp/module-dashboard', '@serp/module-programmes',
     '@serp/module-ifc', '@serp/module-chc', '@serp/module-projects', '@serp/module-schemes', '@serp/module-market',
-    '@serp/module-fieldapp',
+    '@serp/module-fieldapp', '@serp/module-field',
     ...(isProductionBuild ? [] : ['@serp/local-stack']),
   ],
   // PGlite loads its WASM and data files at runtime; it must not be bundled.

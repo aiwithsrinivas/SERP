@@ -1118,6 +1118,62 @@ export type Database = {
         Args: { "p_district_code": string; "p_template_code": string; "p_external_system": string; "p_file_name": string; "p_file_kind": string; "p_file_sha256": string; "p_file_bytes": number; "p_sheet_name": string; "p_headers": string; "p_rows": string };
         Returns: string;
       };
+      "field_add_evidence": {
+        Args: { "p_district_code": string; "p_visit_id": string; "p_report_id": string; "p_mime_type": string; "p_bytes": number; "p_sha256": string; "p_caption": string; "p_captured_at": unknown; "p_location_consent": boolean; "p_location_precision": string; "p_latitude": number; "p_longitude": number; "p_accuracy_m": number; "p_client_uuid": string };
+        Returns: unknown[];
+      };
+      "field_confirm_evidence": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown;
+      };
+      "field_evidence": {
+        Args: { "p_district_code": string; "p_visit_id": string; "p_report_id": string; "p_id": string };
+        Returns: unknown[];
+      };
+      "field_forms": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "field_link_candidates": {
+        Args: { "p_district_code": string; "p_report_id": string };
+        Returns: unknown[];
+      };
+      "field_overview": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "field_report": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: Json;
+      };
+      "field_reports": {
+        Args: { "p_district_code": string; "p_id": string; "p_scope": string };
+        Returns: unknown[];
+      };
+      "field_review_report": {
+        Args: { "p_district_code": string; "p_id": string; "p_decision": string; "p_note": string };
+        Returns: string;
+      };
+      "field_save_report": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_form_version_id": string; "p_geo_unit_id": string; "p_subject_type": string; "p_subject_id": string; "p_period_start": string; "p_period_end": string; "p_answers": Json; "p_submit": boolean; "p_task_id": string; "p_visit_id": string; "p_source": string; "p_client_uuid": string };
+        Returns: unknown[];
+      };
+      "field_save_visit": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_geo_unit_id": string; "p_subject_type": string; "p_subject_id": string; "p_visited_on": string; "p_purpose": string; "p_notes": string; "p_location_consent": boolean; "p_location_precision": string; "p_latitude": number; "p_longitude": number; "p_accuracy_m": number; "p_task_id": string; "p_source": string; "p_client_uuid": string };
+        Returns: unknown[];
+      };
+      "field_set_links": {
+        Args: { "p_district_code": string; "p_report_id": string; "p_linked": Json };
+        Returns: number;
+      };
+      "field_subject_options": {
+        Args: { "p_district_code": string; "p_subject_type": string; "p_search": string };
+        Returns: unknown[];
+      };
+      "field_visits": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
+      };
       "fieldapp_capabilities": {
         Args: { "p_district_code": string; "p_functions": Json };
         Returns: Json;

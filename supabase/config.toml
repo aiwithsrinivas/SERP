@@ -60,3 +60,14 @@ max_enrolled_factors = 10
 [auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true
+
+# Storage (local CLI only; the hosted bucket is created by migration 20261130200000_field_forms_and_reports.sql when the lead
+# applies it). Field evidence: private, 4 MiB, photos and PDFs; access through the storage.objects policies of that
+# migration (authz.field_evidence_object, DATABASE_DESIGN §8.2).
+[storage]
+enabled = true
+
+[storage.buckets.field-evidence]
+public = false
+file_size_limit = "4MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp", "application/pdf"]

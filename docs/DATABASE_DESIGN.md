@@ -31,7 +31,7 @@ Domain schemas keep ownership clear and make RLS review manageable.
 | `mkt` | Produce, supply, buyers and trade leads (§14.6) | **no** (staff: `portal.mkt_*` functions; public site: `public_site.buyer_lots` / `buyer_lot`, §14.6.1) |
 | `support` | Support desk (§14.7) | yes |
 | `credit` | fund sources, MCPs, loans/linkages, recovery | yes |
-| `field` | visits, field reports, evidence, device sync | **no** in slice 1 (phone and staff: `portal.fieldapp_*`, §8.2) |
+| `field` | visits, field reports, evidence, device sync | **no** in slice 1 (staff: `portal.field_*`, §8.2; phone sync: `portal.fieldapp_*`, §8.3) |
 | `work` | tasks from every source (field, projects, circulars, visits), task templates and reporting calendar, reminder rules, reminders, escalations | yes |
 | `config` | forms, workflows, dashboards, menus, indicators metadata | yes (admin) |
 | `data` | form submissions (metadata-driven payloads) | yes |
@@ -724,7 +724,7 @@ Simple values that change behaviour without code, such as alert thresholds, reco
 - **As seeded (product catalogue slice 1, 30-Nov-2026):** `public_site.product_categories`: jsonb array of `{key, name_en, name_te, icon, tone}` (16 categories, §10.3); a district override replaces the list. A `public_site.*` key, so the public site reads it through `authz.public_setting`. Written by the Super Admin (OPEN_DECISIONS #323).
 
 - **As seeded (demo data pack, 29-Nov-2026):** `demo.data.present` (boolean, platform default `false`). The removable demo data pack (`tools/demo-data`, `supabase/demo/load.sql`) writes the district row `true` and `supabase/demo/remove.sql` deletes it; while it is true the portal shows a "Demo data" banner on every page of the district (`portal.demo_status`, OPEN_DECISIONS #180–#189). Written only by the pack as the database owner, never from a screen.
-- **As seeded (field app slice 1, 30-Nov-2026):** `field.sync.stale_hours` (number of hours, platform default 24, allowed 12 · 24 · 48 · 72 · 168, database check `settings_field_sync_stale_hours`). Read by `field.sync_stale_hours` (§8.2); written by the Super Admin until `field.sync.configure` and the editor exist (OPEN_DECISIONS #266).
+- **As seeded (field app slice 1, 30-Nov-2026):** `field.sync.stale_hours` (number of hours, platform default 24, allowed 12 · 24 · 48 · 72 · 168, database check `settings_field_sync_stale_hours`). Read by `field.sync_stale_hours` (§8.3); since the Wave 3 merge described in `config.setting_definitions` and editable per district by the PD and District Admin (delegated, OPEN_DECISIONS #316).
 
 ### 7.2 Delegation policies (`core.delegation_policies`)
 
@@ -810,6 +810,54 @@ templates without `platform.*` permissions, `config.suggestible_role`), `designa
 Not built: reporting lines between designations, district-specific designations and a designation field on staff
 profiles / invitations (next step with the invitation screen, #312).
 
+### 7.4 Form registry and submissions (minimal, as migrated 30-Nov-2026)
+
+Migration `supabase/migrations/20261130200000_field_forms_and_reports.sql` (module `field`). The minimal registry the field
+reports need; the form builder screen and district forms come in Wave 4 (OPEN_DECISIONS #243). Versions are configuration
+the Super Admin manages (`config.form.manage`; no screen yet). pgTAP: `supabase/tests/database/260_forms_registry.test.sql`.
+
+| Table | Columns (beyond housekeeping) | Rules |
+|---|---|---|
+| `config.forms` (platform) | `key` PK (`field.visit_note_sample`), `module_key`, `purpose` (`field_report` · `ifc_consolidated`), `title_en/te`, `description_en/te`, `read_permission`, `submit_permission`, `is_sample`, `sort_order` | Members read; insert / update need `config.form.manage` (Super Admin). Which permission reads and submits a form is data, used by `authz.can_read_form_submission` / `authz.can_submit_form` |
+| `config.form_versions` (platform) | `id`, `form_key` → forms, `version` (unique per form), `status` (`draft` · `published` · `retired`), `definition` jsonb, `change_note`, `published_at`, `retired_at` | `config.tg_form_version_guard`: definition checked by `config.form_definition_problem`; a draft may change; **a published version is immutable** (only published → retired). Only published versions are filled in |
+| `data.form_submissions` (district) | standard columns, `form_version_id` → versions, `form_key`, `form_version` (copied), `answers` jsonb, `state` (`draft` · `final`), `finalized_at`, `previous_id` (the version it corrects), `client_uuid` unique | `data.tg_submission_guard`: answers checked by **`config.form_answer_errors`** (drafts: types and limits; final: required answers too) — a submission that does not match its version is refused (`22023 forms: answer <key>: <code>`, all errors as JSON in DETAIL). A final submission never changes; only its trust level follows the report's review. RLS: the author, or the form's `read_permission` over the place; writes need the form's `submit_permission` |
+
+**Definition format** (`config.form_versions.definition`; the same rules in TypeScript: `@serp/db/forms` `formDefinitionSchema`,
+`answerErrors`, `answersSchema` — "Zod generated from the form JSON"; unknown properties are refused):
+
+```json
+{ "note_en": "…", "note_te": "…",
+  "sections": [ { "key": "meeting", "title_en": "The meeting", "title_te": "…", "description_en": "…",
+    "fields": [
+      { "key": "meeting_held", "type": "yes_no", "required": true, "label_en": "Was the meeting held?", "label_te": "…" },
+      { "key": "members_present", "type": "count", "min": 0, "max": 2000, "required": true, "label_en": "Members present (total)",
+        "help_en": "A number only; no names.", "show_if": { "field": "meeting_held", "equals": true } },
+      { "key": "savings_collected", "type": "number", "min": 0, "decimals": 2, "unit_en": "₹", "label_en": "Savings collected" },
+      { "key": "follow_up_by", "type": "date", "not_future": false, "label_en": "Follow up by" },
+      { "key": "overall", "type": "select", "options": [ { "value": "good", "label_en": "Going well", "label_te": "…" } ] },
+      { "key": "topics", "type": "multi_select", "min_choices": 1, "max_choices": 3, "options": [ … ] },
+      { "key": "note", "type": "text", "max_length": 300, "label_en": "Anything else?" } ] } ] }
+```
+
+Types: `text` (`max_length` 1-2000, default 300) · `number` (`min`, `max`, `decimals` 0-4 default 2, `unit_en/te`) · `count`
+(whole number, `min` default 0, `max`, unit) · `date` (`not_future`, IST) · `select` · `yes_no` · `multi_select` (`min_choices`,
+`max_choices`). Sections are the section headers (one step per section in the field app). `show_if` refers to an earlier
+field; a skipped field must not be answered. Answers: text = string, number / count = number, date = `YYYY-MM-DD`, select =
+option value, yes_no = boolean, multi_select = array of option values. Error codes (shared by SQL and TS, i18n
+`forms.errors.*`): `required`, `unknown_field`, `not_shown`, `type`, `empty`, `too_long`, `min`, `max`, `decimals`,
+`whole_number`, `date`, `future`, `not_option`, `duplicate`, `too_few`, `too_many`.
+
+**Seeded (samples only, OPEN_DECISIONS #240):** the docs do not list the fields of the CRP or IFC report formats (the
+prototype's four forms are labelled samples), so two clearly labelled sample forms are seeded, insert-if-missing:
+*Field visit note (sample)* (`field.visit_note_sample`, purpose `field_report`) and *IFC cluster monthly summary (sample)*
+(`field.ifc_summary_sample`, purpose `ifc_consolidated`: narrative only, the figures come from the CRP reports it pulls in).
+Group-level answers only: no member names, phone, Aadhaar or bank numbers (pgTAP checks the field keys). SERP supplies the
+real formats; they become new forms or versions, never code.
+
+Not built: the `workflow_definitions` / `workflow_instances` tables of the diagram above (the `field_report` workflow is
+enforced by `field.tg_report_guard` with its own history, §8.2; OPEN_DECISIONS #245), district-specific forms, conditions
+other than `show_if … equals`, a form builder screen.
+
 ---
 
 ## 8. Field operations
@@ -820,7 +868,10 @@ profiles / invitations (next step with the invitation screen, #312).
 | `field.reports` | Report header: reporter role (CRP/IFC), period, subject geography, workflow instance, `form_submission_id`, optional `task_id` (the `work.tasks` row it completes) |
 | `field.report_links` | IFC consolidation: the IFC report references the CRP reports it summarises, so nothing is entered twice |
 | `field.evidence` | Files: storage path, type, hash (sha256), captured_at, GPS (opt), linked report or participation |
-| `field.sync_log` | Device sync history: device id, client_uuid, status, conflict resolution. **As migrated (field app slice 1): §8.2** |
+| `field.sync_log` | Device sync history: device id, client_uuid, status, conflict resolution. **As migrated (field app slice 1): §8.3** |
+| `field.sync_log` | Device sync history: device id, client_uuid, status, conflict resolution (field app slice) |
+
+As migrated: §8.2 (visits, reports, report events, report links, evidence).
 
 Field tasks (e.g. "CRP monthly SHG visit", the IFC monthly report) are not kept here. They are `work.tasks` rows like every other task (§8.1), so a CRP has one to-do list, with the same reminders and escalation as project and circular tasks.
 
@@ -841,7 +892,7 @@ One task model for the whole platform (module `work`, ARCHITECTURE #30). It repl
 - **Events:** `task.overdue`, `task.reminded`, `task.escalated`, `task.escalation_acknowledged` go to `integ.event_outbox` and `notify`. `notify` delivers messages; it does not hold the rules.
 - **RLS:** owners and watchers see their tasks; supervisors see tasks in their geography (`geo_path`); PD and admins see the district. The state roll-up reads counts only, through an aggregate view with no names.
 
-### 8.2 Device sync log (`field.sync_log`, as migrated 30-Nov-2026)
+### 8.3 Device sync log (`field.sync_log`, as migrated 30-Nov-2026)
 
 Migrations `supabase/migrations/20261130300000_field_sync_log.sql` (schema `field` created if missing, the table, helpers,
 RLS, the threshold check) and `20261130300100_portal_fieldapp_rpc.sql` (staff and phone surface). Module `fieldapp`
@@ -885,6 +936,53 @@ assignment without `fieldapp.sync.monitor`, #267).
 
 **Setting:** `core.settings` `field.sync.stale_hours` (§7.1) with the database check `settings_field_sync_stale_hours`
 (12, 24, 48, 72, 168). Retention of the log: #268.
+### 8.2 Field visits, reports, IFC links and evidence (slice 1, as migrated 30-Nov-2026)
+
+Migrations `supabase/migrations/20261130200000_field_forms_and_reports.sql` (tables, guards, RLS, storage) and
+`20261130200100_portal_field_rpc.sql` (staff functions). Schemas `field` and `data` are **not exposed**; the portal and the
+field app call security-invoker `portal.field_*` functions. Standard columns (§2), `district_id` + `geo_path`, RLS through
+`authz.*` (no delete policy or grant), geo_path + guard + housekeeping + audit triggers (visits and evidence redact
+latitude / longitude in the audit diff), `COMMENT ON` everything. pgTAP: `261_field_reports`, `262_field_visits_evidence`.
+`field.sync_log` (device sync) belongs to the field app slice and is not created here.
+
+| Table | Purpose and main columns | Rules (guard) | RLS |
+|---|---|---|---|
+| `field.visits` | `visitor_id`, `visited_on`, `purpose` (`monitoring` · `verification` · `joint_inspection` · `handholding` · `fund_verification`, CORE_FOUNDATION §14.2), place `geo_unit_id`, optional subject (`subject_type` `institution` · `ifc_cluster` · `chc_centre` · `project_unit` + `subject_id`), `notes`, location (`location_consent`, `location_precision` `none` · `coarse` · `exact`, `latitude`, `longitude`, `accuracy_m`), `task_id` (no FK, #246), `source`, `client_uuid` unique | visitor = session user; not in the future (IST); a subject sets the place from its own record (same district, `field.subject_geo`); **a point only with consent** (`field.check_location`), coarse rounded to 0.01°, exact ⇒ `data_class = restricted`; only the visitor changes it | select: own, or `field.visit.read` over the place · insert `field.visit.create` · update own + `field.visit.create` |
+| `field.reports` | `kind` (from the form's purpose), `form_key`, `form_submission_id` (current answers), `version`, `reporter_id`, subject + place, `period_start/end`, `status` (`draft` · `submitted` · `accepted` · `returned`), `submitted_at`, `first_submitted_at`, `reviewed_by/at`, `review_note`, `visit_id`, `task_id` (no FK), `source`, `client_uuid` unique | workflow `field_report` (`field.tg_report_guard`): the reporter saves / sends draft and returned reports; a returned report is corrected as a **new submission** (`previous_id`, version + 1) and sent again; review = `submitted → accepted / returned` by a holder of `field.report.verify` over the place, **never the reporter**, a return needs a reason, nothing else changes; accepted ⇒ report and answers `verified` | select: own, or `field.report.read` over the place · insert `field.report.create` · update: own + create, or `field.report.verify` |
+| `field.report_events` | `kind` (`created` · `submitted` · `resubmitted` · `accepted` · `returned`), `version`, `note`, `actor_id`, `occurred_at` | append-only, written only by `field.tg_report_history` | select as the report |
+| `field.report_links` | `report_id` (an `ifc_consolidated` report), `linked_report_id` (an accepted `field_report`) | author of the IFC report, while draft / returned; the linked report is accepted, same district, inside the period; removing sets `deleted_at` | select as the report · insert / update `field.report.create` |
+| `field.evidence` | `visit_id` xor `report_id`, `storage_bucket` (`field-evidence`), `storage_path` (set by the database: `district/<code>/field/<yyyy>/<mm>/<id>.<ext>`), `mime_type` (JPEG · PNG · WebP · PDF), `bytes` (≤ `core.settings field.evidence.max_bytes`, default 4 MiB), `sha256`, `caption`, `captured_at` (device), location with consent, `stored_at`, `client_uuid` unique | only the visitor / reporter adds files; an accepted report takes no more; immutable except `stored_at` (once, by the uploader) | select: own, or `field.evidence.read` · insert / update `field.evidence.create` (+ own) |
+
+**Workflow and tasks.** States as MOBILE_ARCHITECTURE §6.1 (`submitted` = *With APM*, `returned` = *Sent back*, `accepted` =
+*Accepted*; the diagram's `under_review` / `verified` are shown as *waiting* / *accepted*, OPEN_DECISIONS #245). When a
+report with `task_id` is sent (first time or again), `field.tg_report_task` calls
+**`work.complete_from_report(p_task_id uuid, p_report_id uuid)`** if the tasks slice installed it (`to_regprocedure` guard,
+parameterised EXECUTE, security invoker so the tasks slice decides; its refusal stops the send). A return reopens nothing.
+The lead adds the `work.tasks` foreign keys on `field.reports.task_id` and `field.visits.task_id` after the merge (#246).
+
+**IFC consolidation (CORE_FOUNDATION §14.6).** An IFC report (form purpose `ifc_consolidated`) is about a cluster or a place.
+`portal.field_link_candidates` offers the accepted CRP reports of the period located in that place, or (for a cluster) about
+the cluster or in one of its `ifc.cluster_areas`; "Pull in all" links them; `portal.field_report` returns the figures summed
+from their answers (numbers and counts summed, yes/no counted as yes). Nothing is typed twice.
+
+**Storage (SECURITY_DESIGN §4).** Private bucket `field-evidence` (`file_size_limit` 4 MiB, the MIME allow-list
+above). The row comes first (`portal.field_add_evidence` returns the path), the bytes follow as the user, then
+`portal.field_confirm_evidence` (on Supabase it checks the object through the definer helper `field.storage_object_exists`, because the select policy hides an unconfirmed object). Policies on `storage.objects` (select / insert
+only) call **`authz.field_evidence_object(bucket, name, action)`**, the same rule as the row RLS: insert = the uploader's
+row not yet stored with `field.evidence.create`; select = stored and the uploader or `field.evidence.read` over the place;
+the path's district code must match. Downloads: a 5-minute signed URL through `GET /d/{district}/field/evidence/{id}`.
+The migration creates bucket and policies only where the storage schema exists (Supabase; skipped on PGlite); the local
+stand-in's file store (`packages/local-stack/src/file-store.ts`) applies `authz.field_evidence_object` itself. The portal
+decides the type from the file's signature and removes image metadata (EXIF / XMP / text chunks) before storing.
+
+**Staff functions** (`portal.field_*`, security invoker): `field_forms`, `field_overview`, `field_visits`, `field_reports`
+(scope `all` · `mine` · `review`), `field_report` (definition, answers, versions, history, links, figures),
+`field_link_candidates`, `field_evidence`, `field_subject_options`, `field_save_visit`, `field_save_report`,
+`field_review_report`, `field_set_links`, `field_add_evidence`, `field_confirm_evidence`. Every create is idempotent on
+`client_uuid` (a retry by the same user returns the first row with `duplicate = true`; another user's key is refused).
+
+**Settings (§7.1):** `field.evidence.max_bytes` (4194304) and `field.report.review_due_days` (7, the overdue mark of the review
+queue). **Configuration:** link role `field_subject` on every institution type (who may be a subject is data).
 
 ---
 

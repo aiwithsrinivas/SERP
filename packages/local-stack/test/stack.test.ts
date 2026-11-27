@@ -83,7 +83,7 @@ describe('local stand-in', () => {
   });
 
   it('seeds demo users for both pilots from configuration, with example.invalid emails', () => {
-    expect(Object.keys(users).sort()).toEqual(['apm1', 'da1', 'dpm1', 'ended1', 'pd1', 'pd2', 'super']);
+    expect(Object.keys(users).sort()).toEqual(['apm1', 'crp1', 'da1', 'dpm1', 'ended1', 'ifc1', 'pd1', 'pd2', 'super']);
     expect(Object.values(users).every((u) => u.email.endsWith('@example.invalid'))).toBe(true);
     expect(users.pd1!.districtCode).not.toBe(users.pd2!.districtCode);
     expect(users.apm1!.scopeName).toBeTruthy();
@@ -327,7 +327,7 @@ describe('Institution Registry and Data Exchange (DATABASE_DESIGN §4.5, §9.1) 
       p_district_code: district, p_batch_id: batch, p_mapping: JSON.stringify({ official_code: 'Code', name_en: 'Name', mandal: 'Mandal', parent_code: 'MS code' }),
     });
     expect(counts).toEqual({ insert: 1 });
-    await expect(stack.rpc(dpm, 'exchange_commit', { p_district_code: district, p_batch_id: batch })).rejects.toMatchObject({ code: '42501' });
+    // The DPM may commit too (OPEN_DECISIONS #281); here the PD commits, so the DPM can verify afterwards.
     const pd = await signIn('pd1');
     expect(await stack.rpc(pd, 'exchange_commit', { p_district_code: district, p_batch_id: batch })).toEqual({ inserted: 1, updated: 0, skipped: 0 });
     const vos = await stack.rpc(pd, 'inst_list', {
@@ -458,5 +458,39 @@ describe('Product catalogue (DATABASE_DESIGN §10.3): published in the portal = 
 
     expect(await stack.rpc(da, 'product_transition', move(district, saved.saved_id, 'withdraw', 'Test over'))).toBe('withdrawn');
     expect(await publicNames()).not.toContain(name);
+  });
+});
+
+describe('local file store (stand-in for Supabase Storage, field evidence)', () => {
+  it('uploads and downloads only as the storage rule allows (authz.field_evidence_object), never overwrites', async () => {
+    const crp = await signIn('crp1');
+    const district = users.crp1!.districtCode!;
+    const mandal = (await stack.db.query<{ id: string }>(
+      `select g.id from geo.geo_units g join core.districts d on d.id = g.district_id where d.code = $1 and g.level = 'mandal' and g.name_en = $2`,
+      [district, users.apm1!.scopeName])).rows[0]!.id;
+    const visit = (await stack.rpc(crp, 'field_save_visit', {
+      p_district_code: district, p_id: null, p_row_version: null, p_geo_unit_id: mandal, p_subject_type: null, p_subject_id: null,
+      p_visited_on: null, p_purpose: 'monitoring', p_notes: 'Vitest visit', p_location_consent: 'false', p_location_precision: 'none',
+      p_latitude: null, p_longitude: null, p_accuracy_m: null, p_task_id: null, p_source: 'portal', p_client_uuid: null,
+    }) as { saved_id: string }[])[0]!.saved_id;
+    const bytes = new TextEncoder().encode('%PDF-1.4 vitest');
+    const added = (await stack.rpc(crp, 'field_add_evidence', {
+      p_district_code: district, p_visit_id: visit, p_report_id: null, p_mime_type: 'application/pdf', p_bytes: String(bytes.length),
+      p_sha256: 'ab'.repeat(32), p_caption: null, p_captured_at: null, p_location_consent: 'false', p_location_precision: 'none',
+      p_latitude: null, p_longitude: null, p_accuracy_m: null, p_client_uuid: null,
+    }) as { evidence_id: string; storage_bucket: string; storage_path: string }[])[0]!;
+    expect(added.storage_path.startsWith(`district/${district}/field/`)).toBe(true);
+    expect(added.storage_path.endsWith(`/${added.evidence_id}.pdf`)).toBe(true);
+
+    const dpm = await signIn('dpm1');
+    await expect(stack.uploadFile(dpm, added.storage_bucket, added.storage_path, bytes)).rejects.toThrow(/not allowed/);
+    await expect(stack.uploadFile(crp, added.storage_bucket, '../../etc/passwd', bytes)).rejects.toThrow(/unknown bucket or path/);
+    await stack.uploadFile(crp, added.storage_bucket, added.storage_path, bytes);
+    expect(await stack.downloadFile(crp, added.storage_bucket, added.storage_path)).toBeNull(); // not confirmed yet
+    await stack.rpc(crp, 'field_confirm_evidence', { p_district_code: district, p_id: added.evidence_id });
+    await expect(stack.uploadFile(crp, added.storage_bucket, added.storage_path, bytes)).rejects.toThrow();
+    expect((await stack.downloadFile(crp, added.storage_bucket, added.storage_path))?.contentType).toBe('application/pdf');
+    expect((await stack.downloadFile(dpm, added.storage_bucket, added.storage_path))?.bytes).toEqual(bytes); // field.evidence.read (D)
+    expect(await stack.downloadFile(await signIn('pd2'), added.storage_bucket, added.storage_path)).toBeNull(); // another district
   });
 });
