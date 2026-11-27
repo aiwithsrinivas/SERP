@@ -5,6 +5,7 @@ import { useFormStatus } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { Notice } from '@/components/notice';
 import { submitWithoutReset } from '@/components/website/use-submit';
+import { FIXED_CHOICE } from '@serp/db/exchange';
 import {
   commitAction, decideAction, discardAction, mapAction, rollbackAction, uploadAction, type ExchangeFormState,
 } from '@/app/actions/exchange';
@@ -62,6 +63,8 @@ export interface MapColumn {
   help: string | null;
   required: boolean;
   suggested: string | null;
+  /** A value given once for every row (fixed value) instead of a file column. */
+  fixed: string | null;
 }
 
 /** Step 2: pair each template column with a file column (suggestions pre-selected), then validate and match. */
@@ -71,7 +74,8 @@ export function MapForm({ district, batch, columns, headers, samples }: {
   const t = useTranslations('exchange');
   const tr = useTranslations();
   const [state, action, pending] = useActionState<ExchangeFormState, FormData>(mapAction, {});
-  const [choice, setChoice] = useState<Record<string, string>>(() => Object.fromEntries(columns.map((c) => [c.key, c.suggested ?? ''])));
+  const [choice, setChoice] = useState<Record<string, string>>(() =>
+    Object.fromEntries(columns.map((c) => [c.key, c.fixed !== null ? FIXED_CHOICE : c.suggested ?? ''])));
   return (
     <form onSubmit={submitWithoutReset(action)} className="grid gap-4" data-testid="map-form" noValidate>
       {state.error ? <Notice tone="error">{tr(state.error)}</Notice> : null}
@@ -103,10 +107,19 @@ export function MapForm({ district, batch, columns, headers, samples }: {
                       aria-describedby={err ? `${id}-error` : undefined} onChange={(e) => setChoice({ ...choice, [c.key]: e.target.value })}>
                       <option value="">{t('map.notInFile')}</option>
                       {headers.map((h) => <option key={h} value={h}>{h}</option>)}
+                      <option value={FIXED_CHOICE}>{t('importKit.map.fixedChoice')}</option>
                     </select>
+                    {chosen === FIXED_CHOICE ? (
+                      <div className="mt-2 grid gap-1">
+                        <label htmlFor={`${id}-fixed`} className="text-xs font-medium">{t('importKit.map.fixedLabel', { column: c.label })}</label>
+                        <input id={`${id}-fixed`} name={`fixed.${c.key}`} className="input" defaultValue={c.fixed ?? ''} maxLength={1000}
+                          aria-invalid={err ? true : undefined} aria-describedby={err ? `${id}-error` : undefined} />
+                      </div>
+                    ) : null}
                     {err ? <p id={`${id}-error`} className="field-error">{err}</p> : null}
                   </td>
-                  <td className="text-xs text-muted">{chosen ? (samples[chosen] ?? []).join(' · ') || '—' : '—'}</td>
+                  <td className="text-xs text-muted">{chosen === FIXED_CHOICE ? t('importKit.map.fixedSample')
+                    : chosen ? (samples[chosen] ?? []).join(' · ') || '—' : '—'}</td>
                 </tr>
               );
             })}

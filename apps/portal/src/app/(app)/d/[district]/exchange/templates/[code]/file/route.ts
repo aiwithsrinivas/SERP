@@ -5,8 +5,9 @@ import { buildXlsx, templateSheets, toCsv } from '@/lib/exchange-file';
 import { listTemplates, requireExchange } from '@/server/exchange';
 
 /**
- * Template download (.xlsx or .csv): the header row in the user's language and, in the xlsx, a second sheet with the
- * column dictionary. No data; every cell is written as text and escaped against formula injection.
+ * Template download (.xlsx or .csv): the header row in the user's language, one clearly marked example row when the
+ * dictionary has examples (synthetic, never real data) and, in the xlsx, a second sheet with the column dictionary. Every
+ * cell is written as text and escaped against formula injection.
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ district: string; code: string }> }): Promise<NextResponse> {
   const { district, code } = await params;
@@ -18,6 +19,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const m = getMessages(locale).exchange.templateFile;
   const sheets = templateSheets(template.columns, locale, {
     dataSheet: m.dataSheet, columnsSheet: m.columnsSheet, column: m.column, required: m.required, type: m.type, help: m.help, yes: m.yes, no: m.no,
+    example: getMessages(locale).exchange.importKit.templateFile.example,
   });
   const base = template.code.replace(/[^a-z0-9]+/g, '-');
   const format = request.nextUrl.searchParams.get('format') === 'csv' ? 'csv' : 'xlsx';

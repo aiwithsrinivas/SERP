@@ -3,13 +3,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { uuidSchema } from '@serp/auth';
-import { ROW_ACTIONS, actionCounts, resultCounts, type ImportBatch, type ImportRow, type ImportTemplate } from '@serp/db/exchange';
+import { ROW_ACTIONS, actionCounts, mappedHeader, resultCounts, type ImportBatch, type ImportRow, type ImportTemplate } from '@serp/db/exchange';
 import { BatchStepButton, DecideButton, MapForm, RollbackForm } from '@/components/exchange/exchange-forms';
 import { EmptyState } from '@/components/empty-state';
 import { Notice } from '@/components/notice';
 import { formatDay, localName } from '@/lib/names';
 import { suggestMapping } from '@/lib/exchange-file';
-import { errorParam, rowFilter } from '@/lib/exchange-forms';
+import { errorParam, rowErrorKey, rowFilter } from '@/lib/exchange-forms';
 import { BATCH_TONE, STEPS, currentStep, formatBytes, rowsToWrite, templateName } from '@/lib/exchange-view';
 import { batchRows, listBatches, listTemplates, requireExchange, type ExchangeSession } from '@/server/exchange';
 
@@ -22,7 +22,17 @@ type Q = Record<string, string | string[] | undefined>;
 /** Where a target record opens in the portal (module screens register their path here). */
 const TARGET_PATH: Record<string, (district: string, id: string) => string> = {
   'inst.institutions': (district, id) => `/d/${district}/institutions/${id}`,
+  'chc.centres': (district, id) => `/d/${district}/chc/centres/${id}`,
+  'ifc.clusters': (district, id) => `/d/${district}/ifc/clusters/${id}`,
+  'proj.units': (district, id) => `/d/${district}/entrepreneurs/${id}`,
+  'proj.aggregate_reports': (district, id) => `/d/${district}/figures/${id}`,
 };
+
+/** What a staged row is called on the page: its name, else the label the target's stage function wrote, else the match. */
+function rowName(r: ImportRow): string {
+  const v = r.mapped.name_en ?? r.mapped._label ?? r.match_label;
+  return typeof v === 'string' ? v : '';
+}
 
 const DONE = ['validated', 'decided', 'skipped_all', 'committed', 'rolled_back', 'discarded'] as const;
 
@@ -106,7 +116,11 @@ async function MapStep({ s, district, batch, template, embedded = false }: {
   s: ExchangeSession; district: string; batch: ImportBatch; template: ImportTemplate; embedded?: boolean;
 }) {
   const [t, locale, rows] = await Promise.all([getTranslations('exchange'), getLocale(), batchRows(s.be, district, batch.id, null, 50)]);
-  const suggested = Object.keys(batch.mapping).length > 0 ? batch.mapping : suggestMapping(template.columns, batch.headers);
+  const stored = Object.keys(batch.mapping).length > 0;
+  const suggested: Record<string, string | null> = stored
+    ? Object.fromEntries(Object.entries(batch.mapping).map(([k, v]) => [k, mappedHeader(v)]))
+    : suggestMapping(template.columns, batch.headers);
+  const fixedOf = (key: string): string | null => { const v = batch.mapping[key]; return v && typeof v === 'object' ? v.value : null; };
   const samples: Record<string, string[]> = {};
   for (const h of batch.headers) {
     const vals = [...new Set(rows.map((r) => r.raw[h]).filter((v): v is string => typeof v === 'string' && v !== ''))];
@@ -123,7 +137,7 @@ async function MapStep({ s, district, batch, template, embedded = false }: {
           <MapForm district={district} batch={batch.id} headers={batch.headers} samples={samples}
             columns={template.columns.map((c) => ({
               key: c.key, label: (locale === 'te' && c.label_te) || c.label_en, help: (locale === 'te' && c.help_te) || c.help_en,
-              required: c.required, suggested: suggested[c.key] ?? null,
+              required: c.required, suggested: suggested[c.key] ?? null, fixed: fixedOf(c.key),
             }))} />
         ) : <p className="text-sm">{t('map.noRun')}</p>}
       </section>
@@ -195,7 +209,7 @@ async function ReviewStep({ s, district, batch, template, show }: {
   const root = `/d/${district}/exchange/batches/${batch.id}`;
   const secondPerson = batch.own_batch && writes > s.overview.limits.self_max_rows;
   const tt = (k: string, v?: Record<string, string>) => t(k, v);
-  const name = (r: ImportRow) => String(r.mapped.name_en ?? r.raw[batch.mapping.name_en ?? ''] ?? '');
+  const name = (r: ImportRow) => rowName(r) || String(r.raw[mappedHeader(batch.mapping.name_en) ?? ''] ?? '');
   return (
     <>
       <section className="card grid gap-3 p-4" aria-labelledby="review-title">
@@ -250,7 +264,7 @@ async function ReviewStep({ s, district, batch, template, show }: {
                       {selected === 'error' ? (
                         <ul className="grid gap-1 text-sm">
                           {r.errors.map((e) => (
-                            <li key={`${e.column}-${e.code}`}><span className="font-medium">{columnLabel(template, locale, e.column)}</span>: {t(`rowErrors.${e.code}`)}</li>
+                            <li key={`${e.column}-${e.code}`}><span className="font-medium">{columnLabel(template, locale, e.column)}</span>: {t(rowErrorKey(e.code))}</li>
                           ))}
                         </ul>
                       ) : <Changes row={r} template={template} locale={locale} t={tt} />}
@@ -344,8 +358,8 @@ async function ResultStep({ s, district, batch, template }: { s: ExchangeSession
                   <tr key={x.id}>
                     <td className="tabular">{x.row_no}</td>
                     <td>{open && x.target_id && batch.status === 'committed'
-                      ? <Link href={open(district, x.target_id)} className="link">{String(x.mapped.name_en ?? x.match_label ?? '—')}</Link>
-                      : String(x.mapped.name_en ?? x.match_label ?? '—')}</td>
+                      ? <Link href={open(district, x.target_id)} className="link">{rowName(x) || '—'}</Link>
+                      : rowName(x) || '—'}</td>
                     <td>{t(`result.action.${x.committed_action}`)}</td>
                   </tr>
                 ))}

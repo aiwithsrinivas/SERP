@@ -212,18 +212,26 @@ export function buildXlsx(sheets: readonly { name: string; rows: readonly (reado
   return zipSync(files, { level: 6, mtime: new Date('2026-01-01T00:00:00Z') });
 }
 
-/** The template's file rows: the header row (labels in the chosen language) and, on a second sheet, the column dictionary. */
+/**
+ * The template's file rows: the header row (labels in the chosen language) and, when the dictionary has examples, ONE
+ * example row (synthetic values marked EXAMPLE, never real data; an example place or code is never found, so a row left in
+ * the file cannot be committed); on a second sheet the column dictionary (with the example values when given).
+ */
 export function templateSheets(columns: readonly TemplateColumn[], locale: 'te' | 'en', labels: {
   dataSheet: string; columnsSheet: string; column: string; required: string; type: string; help: string; yes: string; no: string;
+  example?: string;
 }): { name: string; rows: string[][] }[] {
   const label = (c: TemplateColumn) => (locale === 'te' && c.label_te) || c.label_en;
   const help = (c: TemplateColumn) => (locale === 'te' && c.help_te) || c.help_en || '';
+  const withExample = columns.some((c) => (c.example ?? '') !== '');
+  const dictionaryHead = [labels.column, labels.required, labels.type, labels.help, ...(withExample ? [labels.example ?? 'Example'] : [])];
   return [
-    { name: labels.dataSheet, rows: [columns.map(label)] },
+    { name: labels.dataSheet, rows: [columns.map(label), ...(withExample ? [columns.map((c) => c.example ?? '')] : [])] },
     {
       name: labels.columnsSheet,
-      rows: [[labels.column, labels.required, labels.type, labels.help],
-        ...columns.map((c) => [label(c), c.required ? labels.yes : labels.no, c.type, [help(c), c.choices.length ? c.choices.join(', ') : ''].filter(Boolean).join(' ')])],
+      rows: [dictionaryHead,
+        ...columns.map((c) => [label(c), c.required ? labels.yes : labels.no, c.type,
+          [help(c), c.choices.length ? c.choices.join(', ') : ''].filter(Boolean).join(' '), ...(withExample ? [c.example ?? ''] : [])])],
     },
   ];
 }

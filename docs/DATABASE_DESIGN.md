@@ -944,6 +944,66 @@ mirrored in the portal for header suggestions.
 uncompressed, the first worksheet via `read-excel-file` 9.3.14 (MIT) or UTF-8 CSV, 5000 rows, 100 columns, 1000 characters
 per cell; Zod), and downloads (template `.xlsx`/`.csv`, problems `.csv`) escape every cell against formula injection.
 
+### 9.1.1 Import templates for CHC, IFC, project units, targets and figures (as migrated, 30-Nov-2026)
+
+Migrations: `supabase/migrations/20261130400000_exchange_import_kit.sql` (shared kit), `20261130400100_chc_ifc_exchange.sql`
+(CHC and IFC targets), `20261130400200_proj_exchange.sql` (project-spine targets). No new table and no new column: eight
+`exchange.templates` rows, three sets of target functions per module, two framework functions replaced with the same
+signatures, and the guards of `proj.targets` / `proj.aggregate_reports` replaced (same behaviour plus import rows).
+Tests: pgTAP `280`–`286`. Decisions: OPEN_DECISIONS #280–#296, ADR-25 note of 30-Nov-2026.
+
+**Framework extension: a fixed value in the mapping.** A value of `exchange.import_batches.mapping` is a file header
+(`"Mandal"`) **or** `{"value": text}`: one value for every row (1–1000 characters), entered in the Map step ("Same value for
+every row"). `exchange.apply_mapping` reads it like a cell (same type checks, errors on every row); `portal.exchange_map`
+accepts it for required columns and still uses each header once. DRDA sheets state the programme, the as-of date and the
+source in their title, so they import as they are. A header-only mapping behaves exactly as before.
+
+**Template parameters (configuration, `exchange.templates.params`).** `write_permissions` — permission codes the committer
+needs district-wide **besides** `exchange.import.commit` (checked by `exchange.require_write` at commit and rollback);
+`delegation` — a capability that must be delegated to the committer in the district (`target.set`); `total_labels` — place
+cells that mean the district row ("Total", "మొత్తం"…); `entity` / `layout` / `project_type` — which variant the module's
+functions run. Column dictionaries may carry `example`: the value of the one clearly marked example row of the sample
+file (synthetic; example places and codes are marked `EXAMPLE` and never found, so a row left in a file is never committed).
+
+**Shared helpers (schema `exchange`, not executable by API roles unless pure):** `stage_batch` / `commit_batch` /
+`rollback_batch` (prologues: permission, status, undecided conflicts, the second-person rule of
+`exchange.commit.self_max_rows`, the template's write rights), `geo_match(district, level, within, text)` (LGD code, short
+code or English/Telugu name, case-insensitive, optionally inside a mandal; a unit only when exactly one matches — never
+guessed), `is_total`, `change` / `has_change`, `action_counts`, `write_allowed(batch, source, district, table)` (used by
+the targets and figures guards: a signed-in user may insert a row stamped with a batch only while that batch — validated,
+same district, same source, template targeting that table — is committed by a holder of `exchange.import.commit`), and
+`session_suspend` / `session_resume` (spine events of an import are **system events**, OPEN_DECISIONS #108).
+
+| Template (`code`) | Target | Columns (key; **required**) | Matching | Write rights at commit |
+|---|---|---|---|---|
+| `chc.centre` | `chc.centres` | **name_en**, name_te, **mandal**, village, managed_by_kind, managed_by_code (FPO / VO / MS official code, link role `chc_manager`), opened_on, committee_formed_on, committee_size, status, notes | name (en / te) inside the mandal (`chc.centres` has no code, #282) | `chc.centre.create`, `chc.centre.update` |
+| `chc.equipment` | `chc.equipment` | **centre_name**, **mandal**, **equipment_type** (CHC vocabulary), **label**, make, model, specification, registration_no, purchase_value, purchased_on, condition, working (yes / no), not_working_reason, not_working_note | the centre by name inside the mandal; then registration number, else label within the centre | `chc.centre.update` |
+| `ifc.cluster` | `ifc.clusters` | cluster_code, **name_en**, name_te, **mandal** (primary), phase (I / II / III, also 1 / 2 / 3), fpo_code (link role `ifc_fpo`), target_households, covered_households + covered_as_of + covered_source, notes | cluster code, then name inside the primary mandal; a new cluster needs a code and a phase | `ifc.cluster.create`, `ifc.cluster.update` |
+| `ifc.cluster_area` | `ifc.cluster_areas` | cluster_code, or cluster_name (+ cluster_mandal); **mandal**; village (LGD name / code inside the mandal) | the cluster by code or name; an area already recorded (or the primary mandal itself) is unchanged; an unknown village is a row error | `ifc.cluster.update` |
+| `proj.women_entrepreneur` | `proj.units` (+ `proj.links` `enterprise_shg`, `proj.events`) | project_code (empty = the district's only open project of the type), unit_code, shg_code or shg_name (+ village), **mandal**, village, **sector** (of the project type), activity_en / te, new_enterprise, investment_amount, credit_amount, credit_fund_line, start_date, stage, one `<stage>_on` date column per forward stage (built from the published project type) | unit code, else SHG + sector + activity in the project; an import never moves a unit back or out of an exception stage | `proj.unit.create`, `proj.unit.update` |
+| `proj.target` | `proj.targets` | **programme**, **financial_year** (2026-27, 2026-2027, 2026/27), quarter, mandal (empty / Total = district), **target_value**, unit (`inr_lakh` converted to ₹ crore), **source_note**, source_note_te | the live target of the same programme, place and period | `proj.target.set` + delegated `target.set` |
+| `proj.figure` | `proj.aggregate_reports` | **indicator**, programme, sector, mandal (empty / Total = district), value or target + achieved, unit, **as_of**, period_label, **source_note**, source_note_te | the district's own live figures of the same indicator, breakdown, place and date (SERP `reference` figures never conflict) | `proj.aggregate.create` |
+| `proj.figure_pair` | `proj.aggregate_reports` | **mandal**, target_members, target_amount, achieved_members, achieved_amount (the DRDA sheet), members_indicator, amount_indicator, programme, unit (`inr_crore` / `inr_lakh`), **as_of**, period_label, **source_note** | per figure as `proj.figure`; one decision applies to the row's two figures | `proj.aggregate.create` |
+
+**Stage, commit, rollback.** As for institutions (ADR-25): in-file duplicates are errors; filling an empty field (or a
+later dated count, or a later stage) is an update; replacing a value, an ambiguous match or any change to a verified
+record is a **conflict** needing a decision; a record changed after validation stops the commit (40001); rollback only
+while untouched (55000: every written record still has the version the batch left and nothing new refers to what it
+created). Writes run with the **committer's session**, so each register's own guards apply (trust ladder, institution and
+project links) and the committer is the recorded author (they cannot verify it). Specifics:
+
+- **Units:** the stage reached becomes one auto-accepted `status_change` event **per step**, dated at noon IST of its own
+  date (a missing intermediate date takes the next later one; dates in order, not in the future), written as system
+  events (`actor_type`/`source` `import`, no session user, `proj.tg_event_guard` still checks the order). Rollback
+  soft-deletes an inserted unit with its SHG link and milestones (its events stay: events are never deleted) and records
+  one move back (reason `other`) for steps added to an existing unit; any event recorded on the unit since refuses it.
+- **Targets:** "use the file" replaces value and source note (a verified target goes back to reported); rollback
+  soft-deletes inserted targets and restores replaced values.
+- **Figures:** "use the file" corrects a matched **reported** figure in place and records a **new** reported figure next to
+  a verified one (never changed); ambiguous matches take "new record". Rollback **withdraws** inserted figures
+  (`record_status inactive`, reason "Import rolled back (file)") and corrects corrected ones back. ₹ lakh in the file
+  becomes ₹ crore (÷ 100) and the source note keeps the lakh values.
+
 ---
 
 ## 10. Content and public data

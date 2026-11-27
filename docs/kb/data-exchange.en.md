@@ -1,6 +1,6 @@
 ---
 helpKey: exchange.centre
-related: [institutions.registry]
+related: [institutions.registry, chc.centres, ifc.clusters, entrepreneurs.pipeline, schemes.catalogue, programmes.figures]
 audience: District Admin, PD, DPM, Module Admin, State Admin
 language: en
 translation: docs/kb/data-exchange.te.md
@@ -53,3 +53,37 @@ removed, values it changed are restored. Once someone edits or verifies one of t
 them, the rollback is refused.
 
 Every batch keeps its file name, checksum, who uploaded, validated, committed or rolled it back, and the counts.
+
+## 6. Templates for CHC, IFC, entrepreneurs, targets and figures (30-Nov-2026)
+
+| Template | One row per | Import first |
+|---|---|---|
+| **Custom Hiring Centres** | centre (matched by its name inside the mandal) | the FPO, VO or MS that runs it (Institutions) |
+| **CHC equipment** | implement of a centre (matched by registration number, then label) | the centres |
+| **Integrated Farming Clusters** | cluster (matched by code, then name inside the primary mandal; a new one needs a code and a phase) | the FPO (Institutions) |
+| **IFC cluster areas** | village (or further mandal) a cluster covers | the clusters |
+| **Women entrepreneurs** | enterprise of an SHG woman (SHG by official code, or by name **and** village) | the SHGs |
+| **Scheme targets** | target of a scheme, place and financial year (quarter optional) | enable the scheme for the district (Schemes) |
+| **Figures** | figure of an indicator, place and date | — |
+| **Mandal-wise target & achievement (DRDA sheet)** | mandal of the DRDA's sheet (members and amount) | — |
+
+- **Same value for every row.** In the Map step a column can take one value for the whole file instead of a column of
+  your file: choose *Same value for every row* and type it (e.g. the as-of date, the source or the scheme that the
+  sheet states in its title).
+- **The DRDA's mandal-wise sheet as it is.** Use *Mandal-wise target & achievement*: Mandal | Target members | Target
+  amount | Achievement members | Achievement amount are paired automatically; give the members indicator, the amount
+  indicator, the programme, the as-of date and the source once. If the amounts are in **₹ lakh**, set the amount unit to
+  *inr lakh*: they are stored in ₹ crore and the source keeps the lakh values. The **Total** row is the district figure;
+  delete the serial-number column or leave it unpaired.
+- **Other sheet layouts (converter note).** If a sheet does not fit, convert it to the *Figures* template: one row per
+  mandal and indicator, with the columns Indicator, Programme (if the indicator has one), Mandal (empty or Total = the
+  district), Value or Target + Achieved, As of, Source. Villages written in one cell ("A, B") go on separate rows of
+  *IFC cluster areas*.
+- **Entrepreneurs' stages.** Give the stage reached and its date; each step is recorded as its own event with its own
+  date (an earlier step without a date takes the next later one). An import never moves an enterprise back.
+- **Never real data in samples.** Each sample file has one example row marked EXAMPLE: delete it (it can never be
+  committed). Remove columns with members' names or phone numbers before uploading: no template asks for them.
+- **Who commits.** Committing also needs the right to write the register (for example the right to set targets for
+  *Scheme targets*, delegated to the district). If you see "you do not have the right", ask someone who holds both.
+- Figures and targets enter as **reported**. Rolling back withdraws imported figures (they stay in the history) and
+  removes imported targets, centres, clusters and enterprises.

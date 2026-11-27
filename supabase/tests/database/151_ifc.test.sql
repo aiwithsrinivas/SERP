@@ -63,7 +63,8 @@ select is((select count(*) from pg_proc p join pg_namespace n on n.oid = p.prona
               and not coalesce(p.proconfig, '{}') @> array['search_path=""']), 0::bigint, 'every ifc function pins search_path');
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'ifc' and p.prosecdef),
-  array['cluster_history', 'tg_cluster_cascade', 'tg_inherit_cluster'], 'security definer only for the history reader and the triggers');
+  array['cluster_history', 'exchange_commit', 'exchange_rollback', 'exchange_stage', 'tg_cluster_cascade', 'tg_inherit_cluster'],
+  'security definer only for the history reader, the Data Exchange target functions (pgTAP 282) and the triggers');
 select is((select count(*) from iam.permissions where code like 'ifc.%'), 4::bigint, 'four ifc permission codes are seeded');
 
 -- ===== who may create =============================================================================

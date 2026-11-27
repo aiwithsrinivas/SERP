@@ -47,3 +47,23 @@ uploader's own read scope is smaller.
 - Staged rows carry no audit trigger (work data); registry changes and batch steps are audited (rls-lint exception).
 - `exchange.matches` and `exchange.reconciliations` from DATABASE_DESIGN §9 are folded into `import_rows` and the batch
   counts for now.
+
+## Note of 30-Nov-2026: eight more templates and two framework additions
+
+CHC centres and equipment, IFC clusters and areas, women-entrepreneur units, targets and figures (long, and the DRDA's
+mandal-wise "target & achievement" layout) are registered as templates with their own target functions, as decided
+above (DATABASE_DESIGN §9.1.1; OPEN_DECISIONS #280–#296). Two additions to the framework, both additive:
+
+1. **Fixed values in the mapping.** A mapping value may be `{"value": text}` instead of a header: one value for every row,
+   entered in the Map step. This is the per-batch parameter DRDA sheets need (programme, indicator, as-of date and source
+   stand in the sheet's title, not in a column). `exchange.apply_mapping` and `portal.exchange_map` are replaced with the
+   same signatures; header-only mappings behave as before.
+2. **The template's own write rights.** `exchange.templates.params.write_permissions` (and `delegation`) name the target
+   module's write permissions the **committer** needs besides `exchange.import.commit` (e.g. `proj.target.set` plus the
+   delegated `target.set`). This refines point 3 for these targets: writes run with the committer's session, so the
+   registers' own guards (trust ladder, links) apply unchanged and the committer is the recorded author. The institution
+   templates keep the slice-1 rule (commit right = right to load). Consequence: with the seeded bundles only the Super
+   Admin holds both rights for CHC, IFC and units (OPEN_DECISIONS #281).
+
+Spine events written by an import are system events (OPEN_DECISIONS #108), through `exchange.session_suspend` /
+`session_resume`, used only inside the security-definer target functions after their permission checks.

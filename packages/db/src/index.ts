@@ -39,12 +39,12 @@ export type {
   InstRecord, InstRegistration, InstType, RecordTab, RegistryTrustLevel, SavedInstitution,
 } from './institutions';
 export {
-  BATCH_STATUSES, COLUMN_TYPES, ROW_ACTIONS, ROW_DECISIONS, ROW_ERROR_CODES, UPLOAD_CEILING, actionCounts, batchSchema,
-  exchangeOverviewSchema, importRowSchema, resultCounts, rowChangeSchema, rowErrorSchema, sourceSchema, templateColumnSchema,
+  BATCH_STATUSES, COLUMN_TYPES, IMPORT_KIT_ERROR_CODES, ROW_ACTIONS, ROW_DECISIONS, ROW_ERROR_CODES, UPLOAD_CEILING, actionCounts, batchSchema,
+  exchangeOverviewSchema, importRowSchema, mappedHeader, mappingValueSchema, resultCounts, rowChangeSchema, rowErrorSchema, sourceSchema, templateColumnSchema,
   templateSchema,
 } from './exchange';
 export type {
-  BatchStatus, ExchangeOverview, ImportBatch, ImportRow, ImportSource, ImportTemplate, RowAction, RowChange, RowDecision, TemplateColumn,
+  BatchStatus, ExchangeOverview, ImportBatch, ImportRow, ImportSource, ImportTemplate, MappingValue, RowAction, RowChange, RowDecision, TemplateColumn,
 } from './exchange';
 export {
   FIGURE_SCOPES, INDICATOR_UNITS, QUALITY_FLAGS, SECTOR_CODES, TARGET_SORTS, TRUST_LEVELS, WIDGET_KINDS, dashboardHomeSchema, dashboardPageSchema, dashboardRpc,
