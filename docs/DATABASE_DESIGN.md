@@ -1038,6 +1038,17 @@ Migrations: `supabase/migrations/20261127300000_proj_config_aggregate_reports.sq
 
 RLS: `proj.aggregate_reports` select = `proj.aggregate.read` over the row's district and geography, and for state rows (`district_id` null) `authz.can_anywhere('proj.aggregate.read')` (state reference figures are context for every district); insert = `proj.aggregate.create` (state rows: only state-level holders, because `authz.can(p, null, null)` matches state scopes only); update = `proj.aggregate.verify`. Platform tables: select = `authz.is_member()`, insert/update = `authz.has_full_control()`.
 
+**Editable figures (as migrated, 29-Nov-2026; `20261129100000_proj_aggregate_corrections.sql`; OPEN_DECISIONS #160–#165).** Additive:
+
+- `proj.aggregate_reports` gains `corrected_at`, `corrected_by` (last in-place correction, from the session), `withdrawn_at`, `withdrawn_by`, `withdrawn_reason` (3–500 characters; a withdrawn row has `record_status = 'inactive'` and is never shown, but stays in the history and the audit log).
+- `proj.aggregate_check_values(indicator, programme_id, sector, value, target, achieved)` (security invoker): the shape / dimension / unit checks, used by the guard on insert and on correction.
+- Guard `proj.tg_aggregate_guard` (replaced): reference and withdrawn rows read-only; indicator, place, breakdown, unit, capture date, source system and quality flag never change; **one step per update**: correct a *reported* row (`value`, `target_value`, `achieved_value`, `as_of` not in the future, `period_label`, `source_note_en/te`; needs `proj.aggregate.create`), withdraw (reason required; reported: `create` or `verify`, verified: `verify`), or verify (reported → verified; `verify`; not the creator and **not the last corrector**).
+- RLS: an extra permissive UPDATE policy `aggregate_reports_update_correct` = `proj.aggregate.create` on the district's active **reported** rows (the verify policy stays).
+- **Which figure a tile shows** (`portal.dashboard_values`, replaced with the same signature; also `proj.programme_achievement`): a register value first, else the **latest `as_of`**; on the same date a district entry (`source_system = 'portal'`, newest first) before a SERP capture; then trust, source, newest. Supersedes the "verified-or-better first" rule above and in §14.1.3.
+- `portal.aggregate_reports` (same signature) leaves withdrawn rows out of the lists (still returned by id).
+- New staff functions (security invoker): `aggregate_history(code, id)` (every row of the figure's key, withdrawn included, newest first, with who recorded / corrected / verified / withdrew and the reason), `aggregate_correct(code, id, row_version, value, target_value, achieved_value, as_of, period_label, source_note_en, source_note_te)` (row version must match, else 40001) and `aggregate_withdraw(code, id, row_version, reason)`.
+- Seed: the District Admin template holds `dashboard.district.view` (OPEN_DECISIONS #161).
+
 ### 14.1.2 Project spine slice 1 and the women-entrepreneur pipeline (as migrated, 28-Nov-2026)
 
 Migrations: `supabase/migrations/20261128100000_proj_spine.sql` (configuration, tables, triggers, RLS, the unit-based
@@ -1154,7 +1165,7 @@ a mandal id = that mandal) with `achieved_value`, `unit`, `method`, `trust_level
 
 - **`method = aggregate`** (default): the programme's measure-indicator row in `proj.aggregate_reports` for the district
   (district level or a mandal) with `as_of` inside `[from, to)` (no bound = any date): `achieved_value` for pair
-  indicators, `value` otherwise. Ranked as on the dashboard (§14.1.1): verified-or-better first, then latest `as_of`,
+  indicators, `value` otherwise. Ranked as on the dashboard (§14.1.1; since 29-Nov-2026 latest `as_of` first, OPEN_DECISIONS #160): verified-or-better first, then latest `as_of`,
   then higher trust, then `source_system`, then newest. A cumulative SERP figure is shown with its own as-of date and
   period wording; it is not split into quarters (OPEN_DECISIONS #127).
 - **`method = units`**, only where the district's `programme_districts.achievement_source = 'units'`: the rows of the

@@ -881,9 +881,17 @@ export type Database = {
         Args: { "p_token_hash": string; "p_user_id": string; "p_full_name"?: string };
         Returns: string;
       };
+      "aggregate_correct": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_value": number; "p_target_value": number; "p_achieved_value": number; "p_as_of": string; "p_period_label": string; "p_source_note_en": string; "p_source_note_te": string };
+        Returns: string;
+      };
       "aggregate_create": {
         Args: { "p_district_code": string; "p_indicator_code": string; "p_programme_code": string; "p_sector_code": string; "p_value": number; "p_target_value": number; "p_achieved_value": number; "p_as_of": string; "p_period_label": string; "p_source_note_en": string; "p_source_note_te": string };
         Returns: string;
+      };
+      "aggregate_history": {
+        Args: { "p_district_code": string; "p_id": string };
+        Returns: unknown[];
       };
       "aggregate_reports": {
         Args: { "p_district_code": string; "p_scope": string; "p_id": string };
@@ -891,6 +899,10 @@ export type Database = {
       };
       "aggregate_verify": {
         Args: { "p_district_code": string; "p_id": string; "p_row_version": number };
+        Returns: string;
+      };
+      "aggregate_withdraw": {
+        Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_reason": string };
         Returns: string;
       };
       "chc_centres": {
