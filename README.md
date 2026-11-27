@@ -92,22 +92,24 @@ Demo users and their random passwords are written to `.local/portal-dev/demo-cre
 The stand-in refuses to start on Vercel, staging or production, and production builds cannot contain it (`pnpm bundle-scan`).
 `pnpm --filter @serp/portal dev` / `start` use the real Supabase path (needs `.env.local` from `.env.example`, not available here).
 
-### Results of the last local run (27-Nov-2026, Wave 1 merged: Institution Registry + Data Exchange, CHC + IFC, PD dashboard)
+### Results of the last local run (27-Nov-2026, Wave 2 merged: project spine + entrepreneurs, schemes + targets, buyer hub)
 
 | Command | Result |
 |---|---|
-| `pnpm typecheck` | 21 of 21 tasks successful |
-| `pnpm lint` | ESLint 0 problems; literal scan PASS (295 files × 716 LGD names) |
-| `pnpm test` | 11 packages, 284 tests passed, 0 failed (portal 109, auth 44, local-stack 32, public-web 26, seed-gen 19, module-sdk 15, i18n 12, compliance-scan 8, db-harness 7, db 6, rls-lint 6) |
+| `pnpm typecheck` | 24 of 24 tasks successful |
+| `pnpm lint` | ESLint 0 problems; literal scan PASS (372 files × 716 LGD names) |
+| `pnpm test` | 11 packages, 362 tests passed, 0 failed (portal 187, auth 44, local-stack 32, public-web 26, seed-gen 19, module-sdk 15, i18n 12, compliance-scan 8, db-harness 7, db 6, rls-lint 6) |
 | `pnpm db:seed:check` / `db:types:check` | ok / ok |
-| `pnpm db:test` | Files=19, Tests=1440, Passed=1440, Failed=0 |
-| `pnpm rls-lint` | 50 tables, PASS (0 violations) |
+| `pnpm db:test` | Files=27, Tests=2294, Passed=2294, Failed=0 |
+| `pnpm rls-lint` | 68 tables, PASS (0 violations) |
 | `pnpm build` | both apps built (Next.js 16.4.6) |
 | `pnpm bundle-scan` | PASS (no secret-key patterns; local stand-in absent from both builds) |
 | `pnpm --filter @serp/public-web budget` | home 142.6 KB gzip, about/contact 141.4 KB (budget 150 KB) |
 | `pnpm verify` | exit 0 |
-| `pnpm e2e:portal` | 50 passed, 0 failed (41.2 min; incl. institutions, data exchange, CHC/IFC, dashboard and Website Manager specs with axe, desktop + phone, te + en) |
-| `pnpm e2e:public` | 10 passed, 0 failed (4.0 min) |
+| `pnpm e2e:portal` | 74 passed, 0 failed (1.4 h; incl. projects, entrepreneurs, schemes, market, institutions, data exchange, CHC/IFC, dashboard and Website Manager specs with axe, desktop + phone, te + en) |
+| `pnpm e2e:public` | 15 passed, 0 failed (4.3 min) on a rerun; the first run had 14 passed and 1 timeout (a 34 s cold compile of the 404 page in `public-site.spec` "unknown districts…") |
+
+After the Wave 2 merge one fix followed (Data Exchange batch list message key): typecheck, lint and the portal (187) and i18n (12) unit tests passed again.
 
 ## Moving to real Supabase local
 
