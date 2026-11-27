@@ -12,8 +12,9 @@ status: draft (demo data pack; to be loaded into kb.articles with the Help Centr
 
 When a district shows the banner **"Demo data: these records are samples for demonstration and will be removed."** at the
 top of every page, the portal has been filled with **sample records** so that you can see how each screen works:
-institutions, hiring centres, farming clusters, projects, schemes and targets, dashboard figures, produce and buyers, and an
-import in the Data Exchange history.
+institutions, hiring centres, farming clusters, projects, schemes and targets, produce and buyers, and an import in the
+Data Exchange history. Where the district's real data is being loaded, only some screens get samples, and the dashboard
+figures are never samples.
 
 **None of it is real.** Every sample says "Demo" or "(sample)" in its name. The figures are made up and are not official
 figures; no real person, phone number, Aadhaar or bank account is in it. Do not quote them, copy them into reports or use

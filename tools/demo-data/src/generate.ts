@@ -12,6 +12,13 @@ export const demoDir = join(repoRoot, 'supabase', 'demo');
 /** Districts come from configuration: the LGD codes whose public site is switched on (districts.json public_site). */
 const DistrictsFile = z.object({ public_site: z.array(z.string().regex(/^[0-9]+$/)).min(1) });
 
+const ScopeFile = z.object({ limited: z.array(z.string().regex(/^[0-9]+$/)) });
+
+/** LGD codes that get the limited demo scope (tools/demo-data/scope.json): real data is loaded there. */
+export function limitedDistricts(): Set<string> {
+  return new Set(ScopeFile.parse(JSON.parse(readFileSync(join(here, '..', 'scope.json'), 'utf8'))).limited);
+}
+
 export function demoDistricts(): string[] {
   const file = DistrictsFile.parse(JSON.parse(readFileSync(join(repoRoot, 'supabase', 'seed', 'data', 'districts.json'), 'utf8')));
   return [...new Set(file.public_site)].sort();
@@ -27,14 +34,14 @@ export interface DemoPack {
   counts: Record<string, DistrictCounts>;
 }
 
-export function generateDemo(lgdCodes: readonly string[] = demoDistricts()): DemoPack {
+export function generateDemo(lgdCodes: readonly string[] = demoDistricts(), limited: ReadonlySet<string> = limitedDistricts()): DemoPack {
   const counts: Record<string, DistrictCounts> = {};
   const blocks = lgdCodes.map((lgd) => {
-    const r = districtBlock(lgd);
+    const r = districtBlock(lgd, !limited.has(lgd));
     counts[lgd] = r.counts;
     return r.sql;
   });
-  const summary = lgdCodes.map((lgd) => `--   LGD ${lgd}: ${Object.entries(counts[lgd]!).map(([k, v]) => `${k} ${v}`).join(', ')}`).join('\n');
+  const summary = lgdCodes.map((lgd) => `--   LGD ${lgd} (${limited.has(lgd) ? 'limited' : 'full'} scope): ${Object.entries(counts[lgd]!).map(([k, v]) => `${k} ${v}`).join(', ')}`).join('\n');
   const load = `-- GENERATED FILE: do not edit by hand. Regenerate with \`pnpm demo:gen\` (tools/demo-data).
 -- DEMO DATA PACK — load. SAMPLE DATA FOR DEMONSTRATION ONLY: not official data (CLAUDE.md principle 7). Every row has
 -- source_system = 'demo', source_record_id = 'demo:<lgd>:<key>' and a name that says "Demo" / "(sample)". No person
@@ -45,6 +52,8 @@ export function generateDemo(lgdCodes: readonly string[] = demoDistricts()): Dem
 -- writes nothing. Triggers stay on: with no session user the guards treat these writes as system writes.
 -- No buyer lot is published unless serp.demo_with_public = 'on' (apply.mjs --load --with-public): then one sample lot
 -- per district, titled "Sample lot (demo)", appears on the public "For buyers" page.
+-- Scope per district: tools/demo-data/scope.json. Limited = only VOs/SHGs, projects, women entrepreneurs, market and the demo
+-- batch (real data is loaded there); full = every module. No district gets demo dashboard figures.
 -- Rows written per district (upper bound; parts that need configuration are skipped when it is missing):
 ${summary}
 set standard_conforming_strings = on;

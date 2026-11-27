@@ -21,17 +21,26 @@ Districts are the LGD codes listed in `supabase/seed/data/districts.json` `publi
 (the first is the local demo APM's mandal) and the first six villages of each. No district or mandal name is in the code or
 the SQL. Dates are relative to the day of loading (IST).
 
-| Module | Rows (each pilot) |
-|---|---|
-| Institution Registry | 1 Zilla Samakhya, 4 Mandal Samakhyas, 12 VOs, 48 SHGs (member **counts** for 40), 2 FPOs (shareholder counts), 4 FPGs = 71 institutions; 70 federation / promotion links; 15 registrations; a share verified, two SHGs dormant, some profiles incomplete |
-| Custom Hiring Centres | 2 centres (run by a demo FPO and a demo VO), 10 implements (one not working each), 10 rate cards, 28 hire log entries over the last month (hirer blank or "Sample hirer"), 4 maintenance entries |
-| Integrated Farming Clusters | 2 clusters linked to the demo FPOs, 6 areas, 24 plan lines for the current quarter, achievements for the months already started (16 in November), 2 LSCs (one operational with 8 service entries) |
-| Projects | 3 facility projects (`generic.facility_project`) at different stages with 5 units, and 1 women-entrepreneurs pipeline (`ent.women_entrepreneurs`) with 16 enterprises across identified / credit sanctioned / grounded / on hold / dropped, each linked to a demo SHG; 46 events of which **6 are pending review**; late milestones with their delay reason; 27 links (FPO, MS, VO, CHC, IFC, programme, place); owner / reviewer assignments for people who already hold a role in the district (none are created) |
-| Schemes | 6 programmes enabled for the district (only where no row existed; tagged), 14 targets for the current financial year (district and mandal; some verified) |
-| Dashboard | Only for a district **without** SERP reference figures (today: the first pilot): 151 `reported` "Demo figure" rows, one per indicator key the dashboards use; register-type counts equal the demo register counts. Never published |
-| Produce and buyers | 3 buyers (e-mail `@example.com`, no phone), 4 lots (2 unchecked drafts, 2 checked drafts) with hidden producers, 3 enquiries (enquiry / matched / introduced) with 3 matches; state-wide 3 "Demo commodity — … (sample)" only while the commodity register has no real entry. **No lot is published** unless `--with-public` (then one "Sample lot (demo)" per district) |
-| Data Exchange | 1 committed demo batch (SHG register, 6 rows) in the history; its rollback is refused by design |
-| Settings | `demo.data.present` = `true` for the district: the portal shows the "Demo data" banner on every page |
+**Scope per district** (`tools/demo-data/scope.json`, keyed by LGD code; OPEN_DECISIONS #181): a district listed under
+`limited` is one where the DRDA's **real** data is being loaded (today Vizianagaram, LGD 521: aggregate figures, FPOs, IFC
+clusters, CHCs, Mandal Samakhyas, FY targets). There the pack writes nothing that could sit beside or compete with real
+records: no Zilla or Mandal Samakhya, FPO, FPG, CHC centre, IFC cluster, scheme enablement or target, and no demo row is
+linked to a real record (a link that would need a real parent is skipped). Every other district gets the full pack.
+**No district gets demo dashboard figures** (`proj.aggregate_reports`): Manyam shows its SERP reference figures, Vizianagaram
+its real figures.
+
+| Module | Full scope (Parvathipuram Manyam) | Limited scope (Vizianagaram) |
+|---|---|---|
+| Institution Registry | 1 Zilla Samakhya, 4 Mandal Samakhyas, 12 VOs, 48 SHGs (member **counts** for 40), 2 FPOs (shareholder counts), 4 FPGs = 71 institutions; 70 federation / promotion links; 15 registrations; a share verified, two SHGs dormant, some profiles incomplete | 12 VOs (no parent link) and 48 SHGs under them = 60 institutions; 48 links; 6 VO registrations |
+| Custom Hiring Centres | 2 centres (run by a demo FPO and a demo VO), 10 implements (one not working each), 10 rate cards, 28 hire log entries over the last month (hirer blank or "Sample hirer"), 4 maintenance entries | none |
+| Integrated Farming Clusters | 2 clusters linked to the demo FPOs, 6 areas, 24 plan lines for the current quarter, achievements for the months already started (16 in November), 2 LSCs (one operational with 8 service entries) | none |
+| Projects | 3 facility projects (`generic.facility_project`) at different stages with 5 units, and 1 women-entrepreneurs pipeline (`ent.women_entrepreneurs`) with 16 enterprises across identified / credit sanctioned / grounded / on hold / dropped, each linked to a demo SHG; 46 events of which **6 are pending review**; late milestones with their delay reason; 27 links (FPO, MS, VO, CHC, IFC, programme, place); owner / reviewer assignments for people who already hold a role in the district (none are created) | the same projects, units, events and assignments, but no programme on the projects; 19 links (demo VO, demo SHGs, places only) |
+| Schemes | 6 programmes enabled for the district (only where no row existed; tagged), 14 targets for the current financial year (district and mandal; half verified) | none |
+| Produce and buyers | 3 buyers (e-mail `@example.com`, no phone), 4 lots (2 unchecked drafts, 2 checked drafts) with hidden producers, 3 enquiries (enquiry / matched / introduced) with 3 matches. **No lot is published** unless `--with-public` (then one "Sample lot (demo)" per district) | the same; producers and matches are demo SHGs |
+| Data Exchange | 1 committed demo batch (SHG register, 6 rows) in the history; its rollback is refused by design | the same |
+| Settings | `demo.data.present` = `true`: the portal shows the "Demo data" banner on every page of the district | the same |
+
+State-wide: 3 "Demo commodity — … (sample)" entries, only while the commodity register has no real entry.
 
 Every row: `source_system = 'demo'`, `source_record_id = 'demo:<lgd>:<key>'`, id = `md5('serp-demo:<lgd>:<key>')`. Legs and
 milestones that the project spine writes from the template are tagged the same way. Scheme enablements

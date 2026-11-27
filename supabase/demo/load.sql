@@ -8,9 +8,11 @@
 -- writes nothing. Triggers stay on: with no session user the guards treat these writes as system writes.
 -- No buyer lot is published unless serp.demo_with_public = 'on' (apply.mjs --load --with-public): then one sample lot
 -- per district, titled "Sample lot (demo)", appears on the public "For buyers" page.
+-- Scope per district: tools/demo-data/scope.json. Limited = only VOs/SHGs, projects, women entrepreneurs, market and the demo
+-- batch (real data is loaded there); full = every module. No district gets demo dashboard figures.
 -- Rows written per district (upper bound; parts that need configuration are skipped when it is missing):
---   LGD 521: institutions 71, registrations 15, institution_links 70, shg_details 40, fpo_details 2, chc 54, ifc 66, projects 106, market 19, exchange 7, schemes 20
---   LGD 743: institutions 71, registrations 15, institution_links 70, shg_details 40, fpo_details 2, chc 54, ifc 66, projects 106, market 19, exchange 7, schemes 20
+--   LGD 521 (limited scope): institutions 60, registrations 6, institution_links 48, shg_details 40, projects 98, market 19, exchange 7
+--   LGD 743 (full scope): institutions 71, registrations 15, institution_links 70, shg_details 40, fpo_details 2, chc 54, ifc 66, projects 106, market 19, exchange 7, schemes 20
 set standard_conforming_strings = on;
 
 -- ===========================================================================================
@@ -54,7 +56,6 @@ declare
   v_type_ent uuid;
   v_owner    uuid;
   v_reviewer uuid;
-  v_has_ref  boolean;
   v_public   boolean := coalesce(current_setting('serp.demo_with_public', true), '') = 'on';
 begin
   select d.id, d.code into v_d, v_dcode from core.districts d where d.lgd_code = '521' and d.deleted_at is null;
@@ -131,30 +132,11 @@ begin
    where a.district_id = v_d and a.deleted_at is null and a.valid_from <= v_today and (a.valid_to is null or a.valid_to > v_today)
      and a.user_id is distinct from v_owner
    order by a.created_at, a.user_id limit 1;
-  v_has_ref := exists (select 1 from proj.aggregate_reports r where r.district_id = v_d and r.trust_level = 'reference' and r.deleted_at is null);
 
-  -- Institution Registry: a federation (ZS, one MS per mandal, VOs, SHGs with member COUNTS only), FPOs and FPGs.
-  insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
-  select '30628a2f-1839-674b-03fe-641fc384d538'::uuid, v_d, 'zs', v_root, 'DEMO-521-ZS-01', 'Demo Zilla Samakhya (sample)', 'డెమో జిల్లా సమాఖ్య (నమూనా)', (v_today - 5200), 'active', 'demo', 'demo:521:inst:zs:01'
-   where not exists (select 1 from inst.institutions x where x.id = '30628a2f-1839-674b-03fe-641fc384d538'::uuid);
-  insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
-  select '0434141c-5ca3-9ff7-e9da-aa3aec9425d6'::uuid, v_d, '30628a2f-1839-674b-03fe-641fc384d538'::uuid, 'societies', 'Sample registering authority (demo)', 'DEMO-REG-521-ZS-01', (v_today - 5100), 'compliant', 'Sample data for demonstration', 'demo', 'demo:521:inst:zs:01:reg:societies'
-   where not exists (select 1 from inst.registrations x where x.id = '0434141c-5ca3-9ff7-e9da-aa3aec9425d6'::uuid);
-  insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
-  select '3480878e-a600-f6eb-c3bf-55360d5543de'::uuid, v_d, 'ms', v_m[1], 'DEMO-521-MS-01', 'Demo Mandal Samakhya 01 (sample)', 'డెమో మండల సమాఖ్య 01 (నమూనా)', (v_today - 4770), 'active', 'demo', 'demo:521:inst:ms:01'
-   where not exists (select 1 from inst.institutions x where x.id = '3480878e-a600-f6eb-c3bf-55360d5543de'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select 'f31caf92-4d91-79fa-7ca0-cf31dc72b708'::uuid, v_d, '30628a2f-1839-674b-03fe-641fc384d538'::uuid, '3480878e-a600-f6eb-c3bf-55360d5543de'::uuid, 'member_of', (v_today - 4700), 'Sample data for demonstration', 'demo', 'demo:521:inst:ms:01:link'
-   where not exists (select 1 from inst.institution_links x where x.id = 'f31caf92-4d91-79fa-7ca0-cf31dc72b708'::uuid);
-  insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
-  select 'e9d8ab7e-0014-50e4-a360-a0662d178dc8'::uuid, v_d, '3480878e-a600-f6eb-c3bf-55360d5543de'::uuid, 'macs', 'Sample registering authority (demo)', 'DEMO-REG-521-MS-01', (v_today - 4600), 'compliant', 'Sample data for demonstration', 'demo', 'demo:521:inst:ms:01:reg:macs'
-   where not exists (select 1 from inst.registrations x where x.id = 'e9d8ab7e-0014-50e4-a360-a0662d178dc8'::uuid);
+  -- Institution Registry (limited scope): VOs and their SHGs only (member COUNTS); no ZS, MS, FPO or FPG, so no demo row links to a real one.
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select '64ebbf31-3025-cc26-dde7-2f624d15c26d'::uuid, v_d, 'vo', v_v[1], 'DEMO-521-VO-01', 'Demo VO 01 (sample)', 'డెమో గ్రామ సమాఖ్య 01 (నమూనా)', (v_today - 3880), 'active', 'demo', 'demo:521:inst:vo:01'
    where not exists (select 1 from inst.institutions x where x.id = '64ebbf31-3025-cc26-dde7-2f624d15c26d'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select 'e249973a-18c2-837d-819d-661d2235d119'::uuid, v_d, '3480878e-a600-f6eb-c3bf-55360d5543de'::uuid, '64ebbf31-3025-cc26-dde7-2f624d15c26d'::uuid, 'member_of', (v_today - 3800), 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:01:link'
-   where not exists (select 1 from inst.institution_links x where x.id = 'e249973a-18c2-837d-819d-661d2235d119'::uuid);
   insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
   select 'afb1bbb0-3250-d4bc-56b5-7cd09505d1c1'::uuid, v_d, '64ebbf31-3025-cc26-dde7-2f624d15c26d'::uuid, 'societies', 'Sample registering authority (demo)', 'DEMO-REG-521-VO-01', (v_today - 3700), 'compliant', 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:01:reg:societies'
    where not exists (select 1 from inst.registrations x where x.id = 'afb1bbb0-3250-d4bc-56b5-7cd09505d1c1'::uuid);
@@ -197,9 +179,6 @@ begin
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select '874d0335-871c-ba05-5a66-3b32a78e660c'::uuid, v_d, 'vo', v_v[3], 'DEMO-521-VO-02', 'Demo VO 02 (sample)', 'డెమో గ్రామ సమాఖ్య 02 (నమూనా)', (v_today - 3860), 'active', 'demo', 'demo:521:inst:vo:02'
    where not exists (select 1 from inst.institutions x where x.id = '874d0335-871c-ba05-5a66-3b32a78e660c'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select '2610bfe9-f7eb-7b4e-df37-237d501c24de'::uuid, v_d, '3480878e-a600-f6eb-c3bf-55360d5543de'::uuid, '874d0335-871c-ba05-5a66-3b32a78e660c'::uuid, 'member_of', (v_today - 3800), 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:02:link'
-   where not exists (select 1 from inst.institution_links x where x.id = '2610bfe9-f7eb-7b4e-df37-237d501c24de'::uuid);
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select '45c7ce61-5f58-a21f-8584-1d1243249d88'::uuid, v_d, 'shg', v_v[3], 'DEMO-521-SHG-005', 'Demo SHG 005 (sample)', 'డెమో స్వయం సహాయక సంఘం 005 (నమూనా)', null, 'active', 'demo', 'demo:521:inst:shg:005'
    where not exists (select 1 from inst.institutions x where x.id = '45c7ce61-5f58-a21f-8584-1d1243249d88'::uuid);
@@ -236,9 +215,6 @@ begin
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select 'bf63e15d-8257-7893-99c3-452bc23ef8b3'::uuid, v_d, 'vo', v_v[5], 'DEMO-521-VO-03', 'Demo VO 03 (sample)', 'డెమో గ్రామ సమాఖ్య 03 (నమూనా)', (v_today - 3840), 'active', 'demo', 'demo:521:inst:vo:03'
    where not exists (select 1 from inst.institutions x where x.id = 'bf63e15d-8257-7893-99c3-452bc23ef8b3'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select '610600c9-c1dd-6d2b-cbde-55abb5f346b3'::uuid, v_d, '3480878e-a600-f6eb-c3bf-55360d5543de'::uuid, 'bf63e15d-8257-7893-99c3-452bc23ef8b3'::uuid, 'member_of', (v_today - 3800), 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:03:link'
-   where not exists (select 1 from inst.institution_links x where x.id = '610600c9-c1dd-6d2b-cbde-55abb5f346b3'::uuid);
   insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
   select '202d6c1e-7fe5-a550-4ee3-e02dacb68d75'::uuid, v_d, 'bf63e15d-8257-7893-99c3-452bc23ef8b3'::uuid, 'societies', 'Sample registering authority (demo)', 'DEMO-REG-521-VO-03', (v_today - 3700), 'overdue', 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:03:reg:societies'
    where not exists (select 1 from inst.registrations x where x.id = '202d6c1e-7fe5-a550-4ee3-e02dacb68d75'::uuid);
@@ -276,20 +252,8 @@ begin
   select 'cfe0ed6f-77dc-3727-3a24-a58f3732107d'::uuid, v_d, 'bf63e15d-8257-7893-99c3-452bc23ef8b3'::uuid, '8162e31f-124b-9574-8a71-399c9bf22071'::uuid, 'member_of', (v_today - 1500), 'Sample data for demonstration', 'demo', 'demo:521:inst:shg:012:link'
    where not exists (select 1 from inst.institution_links x where x.id = 'cfe0ed6f-77dc-3727-3a24-a58f3732107d'::uuid);
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
-  select 'c5ccb608-7b33-04e9-4158-cd2728e26212'::uuid, v_d, 'ms', v_m[2], 'DEMO-521-MS-02', 'Demo Mandal Samakhya 02 (sample)', 'డెమో మండల సమాఖ్య 02 (నమూనా)', (v_today - 4740), 'active', 'demo', 'demo:521:inst:ms:02'
-   where not exists (select 1 from inst.institutions x where x.id = 'c5ccb608-7b33-04e9-4158-cd2728e26212'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select '8d2c92e4-61b8-4989-5f0d-18cd48ad8658'::uuid, v_d, '30628a2f-1839-674b-03fe-641fc384d538'::uuid, 'c5ccb608-7b33-04e9-4158-cd2728e26212'::uuid, 'member_of', (v_today - 4700), 'Sample data for demonstration', 'demo', 'demo:521:inst:ms:02:link'
-   where not exists (select 1 from inst.institution_links x where x.id = '8d2c92e4-61b8-4989-5f0d-18cd48ad8658'::uuid);
-  insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
-  select '65f057a0-91a3-2c35-1130-3e0d496dba7c'::uuid, v_d, 'c5ccb608-7b33-04e9-4158-cd2728e26212'::uuid, 'macs', 'Sample registering authority (demo)', 'DEMO-REG-521-MS-02', (v_today - 4600), 'compliant', 'Sample data for demonstration', 'demo', 'demo:521:inst:ms:02:reg:macs'
-   where not exists (select 1 from inst.registrations x where x.id = '65f057a0-91a3-2c35-1130-3e0d496dba7c'::uuid);
-  insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select '48b363d2-7935-6829-c3cc-c973e153aaf9'::uuid, v_d, 'vo', v_v[7], 'DEMO-521-VO-04', 'Demo VO 04 (sample)', 'డెమో గ్రామ సమాఖ్య 04 (నమూనా)', (v_today - 3820), 'active', 'demo', 'demo:521:inst:vo:04'
    where not exists (select 1 from inst.institutions x where x.id = '48b363d2-7935-6829-c3cc-c973e153aaf9'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select '8a5509e4-f1c3-118f-9c45-bdefe33fb838'::uuid, v_d, 'c5ccb608-7b33-04e9-4158-cd2728e26212'::uuid, '48b363d2-7935-6829-c3cc-c973e153aaf9'::uuid, 'member_of', (v_today - 3800), 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:04:link'
-   where not exists (select 1 from inst.institution_links x where x.id = '8a5509e4-f1c3-118f-9c45-bdefe33fb838'::uuid);
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select 'c8d095eb-a452-9abf-9dca-efa8530c9e53'::uuid, v_d, 'shg', v_v[7], 'DEMO-521-SHG-013', 'Demo SHG 013 (sample)', 'డెమో స్వయం సహాయక సంఘం 013 (నమూనా)', (v_today - 2769), 'active', 'demo', 'demo:521:inst:shg:013'
    where not exists (select 1 from inst.institutions x where x.id = 'c8d095eb-a452-9abf-9dca-efa8530c9e53'::uuid);
@@ -329,9 +293,6 @@ begin
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select 'b1f16129-6dc5-7af0-8d50-4ce9191146be'::uuid, v_d, 'vo', v_v[9], 'DEMO-521-VO-05', 'Demo VO 05 (sample)', 'డెమో గ్రామ సమాఖ్య 05 (నమూనా)', (v_today - 3800), 'active', 'demo', 'demo:521:inst:vo:05'
    where not exists (select 1 from inst.institutions x where x.id = 'b1f16129-6dc5-7af0-8d50-4ce9191146be'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select 'a0c75f3b-66d6-0047-870b-a209fd4ecf8d'::uuid, v_d, 'c5ccb608-7b33-04e9-4158-cd2728e26212'::uuid, 'b1f16129-6dc5-7af0-8d50-4ce9191146be'::uuid, 'member_of', (v_today - 3800), 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:05:link'
-   where not exists (select 1 from inst.institution_links x where x.id = 'a0c75f3b-66d6-0047-870b-a209fd4ecf8d'::uuid);
   insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
   select '7b0fd594-99e5-8455-c551-59793738f04f'::uuid, v_d, 'b1f16129-6dc5-7af0-8d50-4ce9191146be'::uuid, 'societies', 'Sample registering authority (demo)', 'DEMO-REG-521-VO-05', (v_today - 3700), 'compliant', 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:05:reg:societies'
    where not exists (select 1 from inst.registrations x where x.id = '7b0fd594-99e5-8455-c551-59793738f04f'::uuid);
@@ -371,9 +332,6 @@ begin
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select 'f68b4ec4-acdd-1bb4-7463-b5be64e02771'::uuid, v_d, 'vo', v_v[11], 'DEMO-521-VO-06', 'Demo VO 06 (sample)', 'డెమో గ్రామ సమాఖ్య 06 (నమూనా)', (v_today - 3780), 'active', 'demo', 'demo:521:inst:vo:06'
    where not exists (select 1 from inst.institutions x where x.id = 'f68b4ec4-acdd-1bb4-7463-b5be64e02771'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select 'c4d7051b-2cea-a22d-1037-2be8b37ddac8'::uuid, v_d, 'c5ccb608-7b33-04e9-4158-cd2728e26212'::uuid, 'f68b4ec4-acdd-1bb4-7463-b5be64e02771'::uuid, 'member_of', (v_today - 3800), 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:06:link'
-   where not exists (select 1 from inst.institution_links x where x.id = 'c4d7051b-2cea-a22d-1037-2be8b37ddac8'::uuid);
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select '33eb1419-eb4c-821e-d222-f3e86fe77744'::uuid, v_d, 'shg', v_v[11], null, 'Demo SHG 021 (sample)', 'డెమో స్వయం సహాయక సంఘం 021 (నమూనా)', (v_today - 666), 'active', 'demo', 'demo:521:inst:shg:021'
    where not exists (select 1 from inst.institutions x where x.id = '33eb1419-eb4c-821e-d222-f3e86fe77744'::uuid);
@@ -408,20 +366,8 @@ begin
   select 'a194f378-9839-4282-2831-929011dd5d67'::uuid, v_d, 'f68b4ec4-acdd-1bb4-7463-b5be64e02771'::uuid, '88abebeb-48f9-48fc-adb0-c5345d223470'::uuid, 'member_of', (v_today - 969), 'Sample data for demonstration', 'demo', 'demo:521:inst:shg:024:link'
    where not exists (select 1 from inst.institution_links x where x.id = 'a194f378-9839-4282-2831-929011dd5d67'::uuid);
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
-  select '3c51a551-8a50-4951-9718-8719047e51a2'::uuid, v_d, 'ms', v_m[3], 'DEMO-521-MS-03', 'Demo Mandal Samakhya 03 (sample)', 'డెమో మండల సమాఖ్య 03 (నమూనా)', (v_today - 4710), 'active', 'demo', 'demo:521:inst:ms:03'
-   where not exists (select 1 from inst.institutions x where x.id = '3c51a551-8a50-4951-9718-8719047e51a2'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select '04d2a54e-56f4-ec1f-f745-cbc2d9b51171'::uuid, v_d, '30628a2f-1839-674b-03fe-641fc384d538'::uuid, '3c51a551-8a50-4951-9718-8719047e51a2'::uuid, 'member_of', (v_today - 4700), 'Sample data for demonstration', 'demo', 'demo:521:inst:ms:03:link'
-   where not exists (select 1 from inst.institution_links x where x.id = '04d2a54e-56f4-ec1f-f745-cbc2d9b51171'::uuid);
-  insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
-  select '2e3e7865-3176-d320-4a38-b5e57dccbf05'::uuid, v_d, '3c51a551-8a50-4951-9718-8719047e51a2'::uuid, 'macs', 'Sample registering authority (demo)', 'DEMO-REG-521-MS-03', (v_today - 4600), 'due', 'Sample data for demonstration', 'demo', 'demo:521:inst:ms:03:reg:macs'
-   where not exists (select 1 from inst.registrations x where x.id = '2e3e7865-3176-d320-4a38-b5e57dccbf05'::uuid);
-  insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select '170255c7-8196-318f-2db5-6e77c924c26f'::uuid, v_d, 'vo', v_v[13], 'DEMO-521-VO-07', 'Demo VO 07 (sample)', 'డెమో గ్రామ సమాఖ్య 07 (నమూనా)', (v_today - 3760), 'active', 'demo', 'demo:521:inst:vo:07'
    where not exists (select 1 from inst.institutions x where x.id = '170255c7-8196-318f-2db5-6e77c924c26f'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select 'd02d8fd1-edbd-786d-f3b0-cf6bb0eb07ba'::uuid, v_d, '3c51a551-8a50-4951-9718-8719047e51a2'::uuid, '170255c7-8196-318f-2db5-6e77c924c26f'::uuid, 'member_of', (v_today - 3800), 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:07:link'
-   where not exists (select 1 from inst.institution_links x where x.id = 'd02d8fd1-edbd-786d-f3b0-cf6bb0eb07ba'::uuid);
   insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
   select '533822bf-8e64-7030-8c58-074e453445ac'::uuid, v_d, '170255c7-8196-318f-2db5-6e77c924c26f'::uuid, 'societies', 'Sample registering authority (demo)', 'DEMO-REG-521-VO-07', (v_today - 3700), 'compliant', 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:07:reg:societies'
    where not exists (select 1 from inst.registrations x where x.id = '533822bf-8e64-7030-8c58-074e453445ac'::uuid);
@@ -464,9 +410,6 @@ begin
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select '7e8572e0-131d-e2e3-f83e-2ef3c59dee23'::uuid, v_d, 'vo', v_v[15], 'DEMO-521-VO-08', 'Demo VO 08 (sample)', 'డెమో గ్రామ సమాఖ్య 08 (నమూనా)', (v_today - 3740), 'active', 'demo', 'demo:521:inst:vo:08'
    where not exists (select 1 from inst.institutions x where x.id = '7e8572e0-131d-e2e3-f83e-2ef3c59dee23'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select '360c03c5-0894-4dfa-a7d3-8d391f32ac12'::uuid, v_d, '3c51a551-8a50-4951-9718-8719047e51a2'::uuid, '7e8572e0-131d-e2e3-f83e-2ef3c59dee23'::uuid, 'member_of', (v_today - 3800), 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:08:link'
-   where not exists (select 1 from inst.institution_links x where x.id = '360c03c5-0894-4dfa-a7d3-8d391f32ac12'::uuid);
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select '480eb556-5f5c-3078-60a4-85400d7ecae0'::uuid, v_d, 'shg', v_v[15], 'DEMO-521-SHG-029', 'Demo SHG 029 (sample)', 'డెమో స్వయం సహాయక సంఘం 029 (నమూనా)', (v_today - 1429), 'active', 'demo', 'demo:521:inst:shg:029'
    where not exists (select 1 from inst.institutions x where x.id = '480eb556-5f5c-3078-60a4-85400d7ecae0'::uuid);
@@ -503,9 +446,6 @@ begin
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select '46add588-3463-0eb7-da76-cb7f448d513b'::uuid, v_d, 'vo', v_v[17], 'DEMO-521-VO-09', 'Demo VO 09 (sample)', 'డెమో గ్రామ సమాఖ్య 09 (నమూనా)', (v_today - 3720), 'active', 'demo', 'demo:521:inst:vo:09'
    where not exists (select 1 from inst.institutions x where x.id = '46add588-3463-0eb7-da76-cb7f448d513b'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select '8b60ba03-5771-8ba3-68a0-7b0c71bbcc8e'::uuid, v_d, '3c51a551-8a50-4951-9718-8719047e51a2'::uuid, '46add588-3463-0eb7-da76-cb7f448d513b'::uuid, 'member_of', (v_today - 3800), 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:09:link'
-   where not exists (select 1 from inst.institution_links x where x.id = '8b60ba03-5771-8ba3-68a0-7b0c71bbcc8e'::uuid);
   insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
   select '3960c4e7-3f66-389d-6f23-510b9eb861c8'::uuid, v_d, '46add588-3463-0eb7-da76-cb7f448d513b'::uuid, 'societies', 'Sample registering authority (demo)', 'DEMO-REG-521-VO-09', (v_today - 3700), 'overdue', 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:09:reg:societies'
    where not exists (select 1 from inst.registrations x where x.id = '3960c4e7-3f66-389d-6f23-510b9eb861c8'::uuid);
@@ -543,20 +483,8 @@ begin
   select '63174f93-6231-3c75-752f-0ca646becd63'::uuid, v_d, '46add588-3463-0eb7-da76-cb7f448d513b'::uuid, '6442b4f1-fcf4-f76a-cb47-4dca1f89bbc6'::uuid, 'member_of', (v_today - 1500), 'Sample data for demonstration', 'demo', 'demo:521:inst:shg:036:link'
    where not exists (select 1 from inst.institution_links x where x.id = '63174f93-6231-3c75-752f-0ca646becd63'::uuid);
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
-  select '420c17e5-1fd2-21d0-acb6-867a7eba7705'::uuid, v_d, 'ms', v_m[4], 'DEMO-521-MS-04', 'Demo Mandal Samakhya 04 (sample)', 'డెమో మండల సమాఖ్య 04 (నమూనా)', (v_today - 4680), 'active', 'demo', 'demo:521:inst:ms:04'
-   where not exists (select 1 from inst.institutions x where x.id = '420c17e5-1fd2-21d0-acb6-867a7eba7705'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select 'f121dd6c-86da-a58f-5f99-7f865f721955'::uuid, v_d, '30628a2f-1839-674b-03fe-641fc384d538'::uuid, '420c17e5-1fd2-21d0-acb6-867a7eba7705'::uuid, 'member_of', (v_today - 4700), 'Sample data for demonstration', 'demo', 'demo:521:inst:ms:04:link'
-   where not exists (select 1 from inst.institution_links x where x.id = 'f121dd6c-86da-a58f-5f99-7f865f721955'::uuid);
-  insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
-  select '7bd9fd74-1b6d-4d57-c4da-f678a0fba220'::uuid, v_d, '420c17e5-1fd2-21d0-acb6-867a7eba7705'::uuid, 'macs', 'Sample registering authority (demo)', 'DEMO-REG-521-MS-04', (v_today - 4600), 'compliant', 'Sample data for demonstration', 'demo', 'demo:521:inst:ms:04:reg:macs'
-   where not exists (select 1 from inst.registrations x where x.id = '7bd9fd74-1b6d-4d57-c4da-f678a0fba220'::uuid);
-  insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select '2e931163-1aa4-79ab-48e6-3dc0e29d3684'::uuid, v_d, 'vo', v_v[19], 'DEMO-521-VO-10', 'Demo VO 10 (sample)', 'డెమో గ్రామ సమాఖ్య 10 (నమూనా)', (v_today - 3700), 'active', 'demo', 'demo:521:inst:vo:10'
    where not exists (select 1 from inst.institutions x where x.id = '2e931163-1aa4-79ab-48e6-3dc0e29d3684'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select '81d926be-2bbd-4171-c2dc-9a572ee404fc'::uuid, v_d, '420c17e5-1fd2-21d0-acb6-867a7eba7705'::uuid, '2e931163-1aa4-79ab-48e6-3dc0e29d3684'::uuid, 'member_of', (v_today - 3800), 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:10:link'
-   where not exists (select 1 from inst.institution_links x where x.id = '81d926be-2bbd-4171-c2dc-9a572ee404fc'::uuid);
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select '1332c6fb-c833-459d-0ecc-ba3e49cee3fb'::uuid, v_d, 'shg', v_v[19], 'DEMO-521-SHG-037', 'Demo SHG 037 (sample)', 'డెమో స్వయం సహాయక సంఘం 037 (నమూనా)', (v_today - 453), 'active', 'demo', 'demo:521:inst:shg:037'
    where not exists (select 1 from inst.institutions x where x.id = '1332c6fb-c833-459d-0ecc-ba3e49cee3fb'::uuid);
@@ -596,9 +524,6 @@ begin
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select '9e8299b7-ad60-cc3f-b595-cb1255a720de'::uuid, v_d, 'vo', v_v[21], 'DEMO-521-VO-11', 'Demo VO 11 (sample)', 'డెమో గ్రామ సమాఖ్య 11 (నమూనా)', (v_today - 3680), 'active', 'demo', 'demo:521:inst:vo:11'
    where not exists (select 1 from inst.institutions x where x.id = '9e8299b7-ad60-cc3f-b595-cb1255a720de'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select '9ec57388-6320-f82a-f07d-6176a7361ce0'::uuid, v_d, '420c17e5-1fd2-21d0-acb6-867a7eba7705'::uuid, '9e8299b7-ad60-cc3f-b595-cb1255a720de'::uuid, 'member_of', (v_today - 3800), 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:11:link'
-   where not exists (select 1 from inst.institution_links x where x.id = '9ec57388-6320-f82a-f07d-6176a7361ce0'::uuid);
   insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
   select '5a2cd77d-9d8e-a305-aa4e-073ce728f428'::uuid, v_d, '9e8299b7-ad60-cc3f-b595-cb1255a720de'::uuid, 'societies', 'Sample registering authority (demo)', 'DEMO-REG-521-VO-11', (v_today - 3700), 'compliant', 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:11:reg:societies'
    where not exists (select 1 from inst.registrations x where x.id = '5a2cd77d-9d8e-a305-aa4e-073ce728f428'::uuid);
@@ -638,9 +563,6 @@ begin
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select '7ad332fa-6f1a-55b4-6957-4f4fadd560d7'::uuid, v_d, 'vo', v_v[23], 'DEMO-521-VO-12', 'Demo VO 12 (sample)', 'డెమో గ్రామ సమాఖ్య 12 (నమూనా)', (v_today - 3660), 'active', 'demo', 'demo:521:inst:vo:12'
    where not exists (select 1 from inst.institutions x where x.id = '7ad332fa-6f1a-55b4-6957-4f4fadd560d7'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select 'beeed13c-9047-66df-594f-37ef394c684a'::uuid, v_d, '420c17e5-1fd2-21d0-acb6-867a7eba7705'::uuid, '7ad332fa-6f1a-55b4-6957-4f4fadd560d7'::uuid, 'member_of', (v_today - 3800), 'Sample data for demonstration', 'demo', 'demo:521:inst:vo:12:link'
-   where not exists (select 1 from inst.institution_links x where x.id = 'beeed13c-9047-66df-594f-37ef394c684a'::uuid);
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
   select '12b680c0-4d4b-7783-2484-8214b1ca4515'::uuid, v_d, 'shg', v_v[23], 'DEMO-521-SHG-045', 'Demo SHG 045 (sample)', 'డెమో స్వయం సహాయక సంఘం 045 (నమూనా)', null, 'active', 'demo', 'demo:521:inst:shg:045'
    where not exists (select 1 from inst.institutions x where x.id = '12b680c0-4d4b-7783-2484-8214b1ca4515'::uuid);
@@ -674,434 +596,16 @@ begin
   insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
   select 'f243e747-2718-8331-7c53-251d0d1d001c'::uuid, v_d, '7ad332fa-6f1a-55b4-6957-4f4fadd560d7'::uuid, 'a365cd2e-4a78-39f6-9c81-97f5ad1fe720'::uuid, 'member_of', (v_today - 1500), 'Sample data for demonstration', 'demo', 'demo:521:inst:shg:048:link'
    where not exists (select 1 from inst.institution_links x where x.id = 'f243e747-2718-8331-7c53-251d0d1d001c'::uuid);
-  insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
-  select 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, v_d, 'fpo', v_m[1], 'DEMO-521-FPO-01', 'Demo FPO 01 — sample', 'డెమో రైతు ఉత్పత్తిదారుల సంస్థ 01 (నమూనా)', (v_today - 1600), 'active', 'demo', 'demo:521:inst:fpo:01'
-   where not exists (select 1 from inst.institutions x where x.id = 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select 'd7636b25-41e8-fbec-8b73-214e1b92c2f4'::uuid, v_d, '3480878e-a600-f6eb-c3bf-55360d5543de'::uuid, 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, 'promoted_by', (v_today - 1500), 'Sample data for demonstration', 'demo', 'demo:521:inst:fpo:01:link'
-   where not exists (select 1 from inst.institution_links x where x.id = 'd7636b25-41e8-fbec-8b73-214e1b92c2f4'::uuid);
-  insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
-  select '31dfcbd5-e58b-4d9b-0021-87c5a7837814'::uuid, v_d, 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, 'companies_act_pc', 'Sample registering authority (demo)', 'DEMO-REG-521-FPO-01', (v_today - 1450), 'compliant', 'Sample data for demonstration', 'demo', 'demo:521:inst:fpo:01:reg:company'
-   where not exists (select 1 from inst.registrations x where x.id = '31dfcbd5-e58b-4d9b-0021-87c5a7837814'::uuid);
-  insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
-  select '08ec1058-6c8d-d672-8a12-94f9a9cca6fd'::uuid, v_d, 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, 'gst', 'Sample tax authority (demo)', 'DEMO-GST-521-FPO-01', (v_today - 1300), 'compliant', 'Sample data for demonstration', 'demo', 'demo:521:inst:fpo:01:reg:gst'
-   where not exists (select 1 from inst.registrations x where x.id = '08ec1058-6c8d-d672-8a12-94f9a9cca6fd'::uuid);
-  insert into inst.fpo_details (id, district_id, institution_id, legal_form, shareholders_count, women_shareholders_count, shareholders_as_of, share_capital_inr, commodities, ceo_in_place, turnover_inr, turnover_fy, source_system, source_record_id)
-  select 'dd556b89-9e59-29ae-b42a-013f44e46546'::uuid, v_d, 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, 'producer_company', 655, 464, (v_today - 30), 655000, array['Sample millets (demo)', 'Sample pulses (demo)']::text[], true, 4000000, proj.financial_year_of(v_today - 365), 'demo', 'demo:521:inst:fpo:01:details'
-   where not exists (select 1 from inst.fpo_details x where x.id = 'dd556b89-9e59-29ae-b42a-013f44e46546'::uuid);
-  insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
-  select '3ed842cd-ad40-7e1e-b257-21cf27797f04'::uuid, v_d, 'fpg', v_v[2], null, 'Demo FPG 01 (sample)', 'డెమో రైతు ఉత్పత్తిదారుల బృందం 01 (నమూనా)', (v_today - 1110), 'active', 'demo', 'demo:521:inst:fpg:01'
-   where not exists (select 1 from inst.institutions x where x.id = '3ed842cd-ad40-7e1e-b257-21cf27797f04'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select '8d158679-7019-6ad5-f30c-0b09a9c3641c'::uuid, v_d, 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, '3ed842cd-ad40-7e1e-b257-21cf27797f04'::uuid, 'member_of', (v_today - 1010), 'Sample data for demonstration', 'demo', 'demo:521:inst:fpg:01:link'
-   where not exists (select 1 from inst.institution_links x where x.id = '8d158679-7019-6ad5-f30c-0b09a9c3641c'::uuid);
-  insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
-  select '57c528a5-c7cb-f64e-296d-e32b462ab3ef'::uuid, v_d, 'fpg', v_v[3], null, 'Demo FPG 02 (sample)', 'డెమో రైతు ఉత్పత్తిదారుల బృందం 02 (నమూనా)', (v_today - 1020), 'active', 'demo', 'demo:521:inst:fpg:02'
-   where not exists (select 1 from inst.institutions x where x.id = '57c528a5-c7cb-f64e-296d-e32b462ab3ef'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select '8ff5709a-7ce4-9355-7c60-6b431c45bf7b'::uuid, v_d, 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, '57c528a5-c7cb-f64e-296d-e32b462ab3ef'::uuid, 'member_of', (v_today - 920), 'Sample data for demonstration', 'demo', 'demo:521:inst:fpg:02:link'
-   where not exists (select 1 from inst.institution_links x where x.id = '8ff5709a-7ce4-9355-7c60-6b431c45bf7b'::uuid);
-  insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
-  select '3cc65c4a-ed29-0d9b-663e-af547dea16b8'::uuid, v_d, 'fpo', v_m[2], 'DEMO-521-FPO-02', 'Demo FPO 02 — sample', 'డెమో రైతు ఉత్పత్తిదారుల సంస్థ 02 (నమూనా)', (v_today - 1400), 'active', 'demo', 'demo:521:inst:fpo:02'
-   where not exists (select 1 from inst.institutions x where x.id = '3cc65c4a-ed29-0d9b-663e-af547dea16b8'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select 'fcbce54f-f411-b056-4cc6-2bf4aec89f51'::uuid, v_d, 'c5ccb608-7b33-04e9-4158-cd2728e26212'::uuid, '3cc65c4a-ed29-0d9b-663e-af547dea16b8'::uuid, 'promoted_by', (v_today - 1300), 'Sample data for demonstration', 'demo', 'demo:521:inst:fpo:02:link'
-   where not exists (select 1 from inst.institution_links x where x.id = 'fcbce54f-f411-b056-4cc6-2bf4aec89f51'::uuid);
-  insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
-  select 'aec5cbcb-c1f6-2551-f5dc-cfd7205c0583'::uuid, v_d, '3cc65c4a-ed29-0d9b-663e-af547dea16b8'::uuid, 'companies_act_pc', 'Sample registering authority (demo)', 'DEMO-REG-521-FPO-02', (v_today - 1250), 'compliant', 'Sample data for demonstration', 'demo', 'demo:521:inst:fpo:02:reg:company'
-   where not exists (select 1 from inst.registrations x where x.id = 'aec5cbcb-c1f6-2551-f5dc-cfd7205c0583'::uuid);
-  insert into inst.registrations (id, district_id, institution_id, registration_type, authority, number, registered_on, compliance_status, note, source_system, source_record_id)
-  select '3b25441f-ada0-4f4f-f9e9-87a587073f9c'::uuid, v_d, '3cc65c4a-ed29-0d9b-663e-af547dea16b8'::uuid, 'gst', 'Sample tax authority (demo)', 'DEMO-GST-521-FPO-02', (v_today - 1100), 'due', 'Sample data for demonstration', 'demo', 'demo:521:inst:fpo:02:reg:gst'
-   where not exists (select 1 from inst.registrations x where x.id = '3b25441f-ada0-4f4f-f9e9-87a587073f9c'::uuid);
-  insert into inst.fpo_details (id, district_id, institution_id, legal_form, shareholders_count, women_shareholders_count, shareholders_as_of, share_capital_inr, commodities, ceo_in_place, turnover_inr, turnover_fy, source_system, source_record_id)
-  select '85607b66-8d20-a8ab-05b9-96e8f0d1820f'::uuid, v_d, '3cc65c4a-ed29-0d9b-663e-af547dea16b8'::uuid, 'producer_company', 610, 539, (v_today - 30), 610000, array['Sample turmeric (demo)', 'Sample vegetables (demo)']::text[], false, 6900000, proj.financial_year_of(v_today - 365), 'demo', 'demo:521:inst:fpo:02:details'
-   where not exists (select 1 from inst.fpo_details x where x.id = '85607b66-8d20-a8ab-05b9-96e8f0d1820f'::uuid);
-  insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
-  select '353eb530-6deb-285d-02f4-d0be1f93e7d3'::uuid, v_d, 'fpg', v_v[8], null, 'Demo FPG 03 (sample)', 'డెమో రైతు ఉత్పత్తిదారుల బృందం 03 (నమూనా)', (v_today - 1110), 'active', 'demo', 'demo:521:inst:fpg:03'
-   where not exists (select 1 from inst.institutions x where x.id = '353eb530-6deb-285d-02f4-d0be1f93e7d3'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select 'ba401371-c37a-9a44-174b-57e9983599ad'::uuid, v_d, '3cc65c4a-ed29-0d9b-663e-af547dea16b8'::uuid, '353eb530-6deb-285d-02f4-d0be1f93e7d3'::uuid, 'member_of', (v_today - 1010), 'Sample data for demonstration', 'demo', 'demo:521:inst:fpg:03:link'
-   where not exists (select 1 from inst.institution_links x where x.id = 'ba401371-c37a-9a44-174b-57e9983599ad'::uuid);
-  insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
-  select 'd30bbd31-3e56-be74-8e1e-216e7dffae6d'::uuid, v_d, 'fpg', v_v[9], null, 'Demo FPG 04 (sample)', 'డెమో రైతు ఉత్పత్తిదారుల బృందం 04 (నమూనా)', (v_today - 1020), 'active', 'demo', 'demo:521:inst:fpg:04'
-   where not exists (select 1 from inst.institutions x where x.id = 'd30bbd31-3e56-be74-8e1e-216e7dffae6d'::uuid);
-  insert into inst.institution_links (id, district_id, parent_id, child_id, link_kind, valid_from, note, source_system, source_record_id)
-  select 'ce9d5498-30aa-17bc-3c01-8063bcce13a8'::uuid, v_d, '3cc65c4a-ed29-0d9b-663e-af547dea16b8'::uuid, 'd30bbd31-3e56-be74-8e1e-216e7dffae6d'::uuid, 'member_of', (v_today - 920), 'Sample data for demonstration', 'demo', 'demo:521:inst:fpg:04:link'
-   where not exists (select 1 from inst.institution_links x where x.id = 'ce9d5498-30aa-17bc-3c01-8063bcce13a8'::uuid);
 
   -- Verify a share of the records (no data change in the same step, as the trust guard requires).
-  update inst.registrations set trust_level = 'verified' where institution_id in ('30628a2f-1839-674b-03fe-641fc384d538'::uuid, '3480878e-a600-f6eb-c3bf-55360d5543de'::uuid, 'c5ccb608-7b33-04e9-4158-cd2728e26212'::uuid, 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, '64ebbf31-3025-cc26-dde7-2f624d15c26d'::uuid, 'bf63e15d-8257-7893-99c3-452bc23ef8b3'::uuid, 'b1f16129-6dc5-7af0-8d50-4ce9191146be'::uuid, '170255c7-8196-318f-2db5-6e77c924c26f'::uuid, '46add588-3463-0eb7-da76-cb7f448d513b'::uuid, '9e8299b7-ad60-cc3f-b595-cb1255a720de'::uuid, 'd6a9f0c1-4938-9554-399c-184b105037b4'::uuid, '16a760a6-e796-507c-6c94-6b876dcefab1'::uuid, '340d09e3-9897-dfa3-97a1-4966f68635ba'::uuid, '8162e31f-124b-9574-8a71-399c9bf22071'::uuid, 'b4a8be7d-9260-129d-25a4-d6d909345a44'::uuid, '1bf110f3-86b1-8e14-1ca1-a87b8cd1e510'::uuid, '33eb1419-eb4c-821e-d222-f3e86fe77744'::uuid, '88abebeb-48f9-48fc-adb0-c5345d223470'::uuid, 'cde3e5db-c40b-cf69-77e0-bf300c3b0388'::uuid, 'ced413ea-db6d-abb8-094f-300e3c1c187b'::uuid, '4df3f134-d295-7f86-3dfe-ae87063b313a'::uuid, '6442b4f1-fcf4-f76a-cb47-4dca1f89bbc6'::uuid, '87d3126f-5cea-ed34-b401-93323bb0fe7d'::uuid, 'f7b1836a-d0e7-b903-251c-657de80aaa5e'::uuid, '12b680c0-4d4b-7783-2484-8214b1ca4515'::uuid, 'a365cd2e-4a78-39f6-9c81-97f5ad1fe720'::uuid) and source_system = 'demo' and trust_level = 'reported';
-  update inst.shg_details set trust_level = 'verified' where institution_id in ('30628a2f-1839-674b-03fe-641fc384d538'::uuid, '3480878e-a600-f6eb-c3bf-55360d5543de'::uuid, 'c5ccb608-7b33-04e9-4158-cd2728e26212'::uuid, 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, '64ebbf31-3025-cc26-dde7-2f624d15c26d'::uuid, 'bf63e15d-8257-7893-99c3-452bc23ef8b3'::uuid, 'b1f16129-6dc5-7af0-8d50-4ce9191146be'::uuid, '170255c7-8196-318f-2db5-6e77c924c26f'::uuid, '46add588-3463-0eb7-da76-cb7f448d513b'::uuid, '9e8299b7-ad60-cc3f-b595-cb1255a720de'::uuid, 'd6a9f0c1-4938-9554-399c-184b105037b4'::uuid, '16a760a6-e796-507c-6c94-6b876dcefab1'::uuid, '340d09e3-9897-dfa3-97a1-4966f68635ba'::uuid, '8162e31f-124b-9574-8a71-399c9bf22071'::uuid, 'b4a8be7d-9260-129d-25a4-d6d909345a44'::uuid, '1bf110f3-86b1-8e14-1ca1-a87b8cd1e510'::uuid, '33eb1419-eb4c-821e-d222-f3e86fe77744'::uuid, '88abebeb-48f9-48fc-adb0-c5345d223470'::uuid, 'cde3e5db-c40b-cf69-77e0-bf300c3b0388'::uuid, 'ced413ea-db6d-abb8-094f-300e3c1c187b'::uuid, '4df3f134-d295-7f86-3dfe-ae87063b313a'::uuid, '6442b4f1-fcf4-f76a-cb47-4dca1f89bbc6'::uuid, '87d3126f-5cea-ed34-b401-93323bb0fe7d'::uuid, 'f7b1836a-d0e7-b903-251c-657de80aaa5e'::uuid, '12b680c0-4d4b-7783-2484-8214b1ca4515'::uuid, 'a365cd2e-4a78-39f6-9c81-97f5ad1fe720'::uuid) and source_system = 'demo' and trust_level = 'reported';
-  update inst.fpo_details set trust_level = 'verified' where institution_id in ('30628a2f-1839-674b-03fe-641fc384d538'::uuid, '3480878e-a600-f6eb-c3bf-55360d5543de'::uuid, 'c5ccb608-7b33-04e9-4158-cd2728e26212'::uuid, 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, '64ebbf31-3025-cc26-dde7-2f624d15c26d'::uuid, 'bf63e15d-8257-7893-99c3-452bc23ef8b3'::uuid, 'b1f16129-6dc5-7af0-8d50-4ce9191146be'::uuid, '170255c7-8196-318f-2db5-6e77c924c26f'::uuid, '46add588-3463-0eb7-da76-cb7f448d513b'::uuid, '9e8299b7-ad60-cc3f-b595-cb1255a720de'::uuid, 'd6a9f0c1-4938-9554-399c-184b105037b4'::uuid, '16a760a6-e796-507c-6c94-6b876dcefab1'::uuid, '340d09e3-9897-dfa3-97a1-4966f68635ba'::uuid, '8162e31f-124b-9574-8a71-399c9bf22071'::uuid, 'b4a8be7d-9260-129d-25a4-d6d909345a44'::uuid, '1bf110f3-86b1-8e14-1ca1-a87b8cd1e510'::uuid, '33eb1419-eb4c-821e-d222-f3e86fe77744'::uuid, '88abebeb-48f9-48fc-adb0-c5345d223470'::uuid, 'cde3e5db-c40b-cf69-77e0-bf300c3b0388'::uuid, 'ced413ea-db6d-abb8-094f-300e3c1c187b'::uuid, '4df3f134-d295-7f86-3dfe-ae87063b313a'::uuid, '6442b4f1-fcf4-f76a-cb47-4dca1f89bbc6'::uuid, '87d3126f-5cea-ed34-b401-93323bb0fe7d'::uuid, 'f7b1836a-d0e7-b903-251c-657de80aaa5e'::uuid, '12b680c0-4d4b-7783-2484-8214b1ca4515'::uuid, 'a365cd2e-4a78-39f6-9c81-97f5ad1fe720'::uuid) and source_system = 'demo' and trust_level = 'reported';
-  update inst.institutions set trust_level = 'verified' where id in ('30628a2f-1839-674b-03fe-641fc384d538'::uuid, '3480878e-a600-f6eb-c3bf-55360d5543de'::uuid, 'c5ccb608-7b33-04e9-4158-cd2728e26212'::uuid, 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, '64ebbf31-3025-cc26-dde7-2f624d15c26d'::uuid, 'bf63e15d-8257-7893-99c3-452bc23ef8b3'::uuid, 'b1f16129-6dc5-7af0-8d50-4ce9191146be'::uuid, '170255c7-8196-318f-2db5-6e77c924c26f'::uuid, '46add588-3463-0eb7-da76-cb7f448d513b'::uuid, '9e8299b7-ad60-cc3f-b595-cb1255a720de'::uuid, 'd6a9f0c1-4938-9554-399c-184b105037b4'::uuid, '16a760a6-e796-507c-6c94-6b876dcefab1'::uuid, '340d09e3-9897-dfa3-97a1-4966f68635ba'::uuid, '8162e31f-124b-9574-8a71-399c9bf22071'::uuid, 'b4a8be7d-9260-129d-25a4-d6d909345a44'::uuid, '1bf110f3-86b1-8e14-1ca1-a87b8cd1e510'::uuid, '33eb1419-eb4c-821e-d222-f3e86fe77744'::uuid, '88abebeb-48f9-48fc-adb0-c5345d223470'::uuid, 'cde3e5db-c40b-cf69-77e0-bf300c3b0388'::uuid, 'ced413ea-db6d-abb8-094f-300e3c1c187b'::uuid, '4df3f134-d295-7f86-3dfe-ae87063b313a'::uuid, '6442b4f1-fcf4-f76a-cb47-4dca1f89bbc6'::uuid, '87d3126f-5cea-ed34-b401-93323bb0fe7d'::uuid, 'f7b1836a-d0e7-b903-251c-657de80aaa5e'::uuid, '12b680c0-4d4b-7783-2484-8214b1ca4515'::uuid, 'a365cd2e-4a78-39f6-9c81-97f5ad1fe720'::uuid) and source_system = 'demo' and trust_level = 'reported';
-
-  -- Custom Hiring Centres: equipment, rate cards, a month of hire log entries (hirer "Sample hirer" or blank), maintenance.
-  insert into chc.centres (id, district_id, geo_unit_id, name_en, name_te, managed_by_kind, managed_by_institution_id, opened_on, committee_formed_on, committee_size, committee_note, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, v_d, v_m[1], 'Demo Custom Hiring Centre 01 (sample)', 'డెమో కస్టమ్ హైరింగ్ సెంటర్ 01 (నమూనా)', 'fpo', 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, (v_today - 720), (v_today - 750), 7, 'Sample data for demonstration (counts only)', 'operational', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:01'
-   where not exists (select 1 from chc.centres x where x.id = '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid);
-  insert into chc.equipment (id, centre_id, district_id, equipment_type, label, make, model, specification, registration_no, purchase_value, purchased_on, condition, is_working, not_working_reason, not_working_note, trust_level, verified_at, source_system, source_record_id)
-  select '5be2ab3c-aa4e-a147-1283-8d890f0f093b'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, v_d, 'tractor', 'Demo tractor 01 (sample)', 'Sample make (demo)', 'Sample model (demo)', 'Sample data for demonstration', 'DEMO-01', 380000, (v_today - 710), 'good', true, null, null, 'verified', now(), 'demo', 'demo:521:chc:01:eq:01'
-   where not exists (select 1 from chc.equipment x where x.id = '5be2ab3c-aa4e-a147-1283-8d890f0f093b'::uuid);
-  insert into chc.rate_cards (id, centre_id, district_id, equipment_type, charge_unit, rate, market_rate, effective_from, approved_note, trust_level, verified_at, source_system, source_record_id)
-  select '044b2edc-46c9-c6e8-9c97-6d4548ba6ca4'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, v_d, 'tractor', 'hour', 800, 1000, (v_today - 365), 'Sample committee rate (demo)', 'verified', now(), 'demo', 'demo:521:chc:01:rate:tractor'
-   where not exists (select 1 from chc.rate_cards x where x.id = '044b2edc-46c9-c6e8-9c97-6d4548ba6ca4'::uuid);
-  insert into chc.equipment (id, centre_id, district_id, equipment_type, label, make, model, specification, registration_no, purchase_value, purchased_on, condition, is_working, not_working_reason, not_working_note, trust_level, verified_at, source_system, source_record_id)
-  select '7cb0d64d-e8f0-ff6a-c87f-2f08c1bbac81'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, v_d, 'rotavator', 'Demo rotavator 02 (sample)', 'Sample make (demo)', 'Sample model (demo)', 'Sample data for demonstration', null, 520000, (v_today - 710), 'new', true, null, null, 'verified', now(), 'demo', 'demo:521:chc:01:eq:02'
-   where not exists (select 1 from chc.equipment x where x.id = '7cb0d64d-e8f0-ff6a-c87f-2f08c1bbac81'::uuid);
-  insert into chc.rate_cards (id, centre_id, district_id, equipment_type, charge_unit, rate, market_rate, effective_from, approved_note, trust_level, verified_at, source_system, source_record_id)
-  select '825ebfc3-19f8-1254-bab5-48d3b134c24c'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, v_d, 'rotavator', 'acre', 1100, 1400, (v_today - 365), 'Sample committee rate (demo)', 'verified', now(), 'demo', 'demo:521:chc:01:rate:rotavator'
-   where not exists (select 1 from chc.rate_cards x where x.id = '825ebfc3-19f8-1254-bab5-48d3b134c24c'::uuid);
-  insert into chc.equipment (id, centre_id, district_id, equipment_type, label, make, model, specification, registration_no, purchase_value, purchased_on, condition, is_working, not_working_reason, not_working_note, trust_level, verified_at, source_system, source_record_id)
-  select '8ea5fc89-a50c-cafa-eb7e-fa696f63b0d7'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, v_d, 'power_tiller', 'Demo power tiller 03 (sample)', 'Sample make (demo)', 'Sample model (demo)', 'Sample data for demonstration', null, 370000, (v_today - 710), 'good', true, null, null, 'verified', now(), 'demo', 'demo:521:chc:01:eq:03'
-   where not exists (select 1 from chc.equipment x where x.id = '8ea5fc89-a50c-cafa-eb7e-fa696f63b0d7'::uuid);
-  insert into chc.rate_cards (id, centre_id, district_id, equipment_type, charge_unit, rate, market_rate, effective_from, approved_note, trust_level, verified_at, source_system, source_record_id)
-  select '75caa8db-84c9-94be-afd4-a4250a28ba96'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, v_d, 'power_tiller', 'hour', 450, 600, (v_today - 365), 'Sample committee rate (demo)', 'verified', now(), 'demo', 'demo:521:chc:01:rate:power_tiller'
-   where not exists (select 1 from chc.rate_cards x where x.id = '75caa8db-84c9-94be-afd4-a4250a28ba96'::uuid);
-  insert into chc.equipment (id, centre_id, district_id, equipment_type, label, make, model, specification, registration_no, purchase_value, purchased_on, condition, is_working, not_working_reason, not_working_note, trust_level, verified_at, source_system, source_record_id)
-  select 'f2fb9cd1-3d0e-0ed6-1068-3e4bad1f6b4a'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, v_d, 'sprayer', 'Demo sprayer 04 (sample)', 'Sample make (demo)', 'Sample model (demo)', 'Sample data for demonstration', null, 450000, (v_today - 710), 'new', true, null, null, 'verified', now(), 'demo', 'demo:521:chc:01:eq:04'
-   where not exists (select 1 from chc.equipment x where x.id = 'f2fb9cd1-3d0e-0ed6-1068-3e4bad1f6b4a'::uuid);
-  insert into chc.rate_cards (id, centre_id, district_id, equipment_type, charge_unit, rate, market_rate, effective_from, approved_note, trust_level, verified_at, source_system, source_record_id)
-  select '2af701e7-4c31-af74-60ce-6220f5b37ea3'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, v_d, 'sprayer', 'day', 250, 350, (v_today - 365), 'Sample committee rate (demo)', 'verified', now(), 'demo', 'demo:521:chc:01:rate:sprayer'
-   where not exists (select 1 from chc.rate_cards x where x.id = '2af701e7-4c31-af74-60ce-6220f5b37ea3'::uuid);
-  insert into chc.equipment (id, centre_id, district_id, equipment_type, label, make, model, specification, registration_no, purchase_value, purchased_on, condition, is_working, not_working_reason, not_working_note, trust_level, verified_at, source_system, source_record_id)
-  select 'da5ef822-bc79-1678-d575-b7c9ee671827'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, v_d, 'thresher', 'Demo thresher 05 (sample)', 'Sample make (demo)', 'Sample model (demo)', 'Sample data for demonstration', null, 390000, (v_today - 710), 'poor', false, 'repair_pending', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:01:eq:05'
-   where not exists (select 1 from chc.equipment x where x.id = 'da5ef822-bc79-1678-d575-b7c9ee671827'::uuid);
-  insert into chc.rate_cards (id, centre_id, district_id, equipment_type, charge_unit, rate, market_rate, effective_from, approved_note, trust_level, verified_at, source_system, source_record_id)
-  select '5812575d-1b61-b30b-9f3c-1478c556e345'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, v_d, 'thresher', 'hour', 650, 800, (v_today - 365), 'Sample committee rate (demo)', 'verified', now(), 'demo', 'demo:521:chc:01:rate:thresher'
-   where not exists (select 1 from chc.rate_cards x where x.id = '5812575d-1b61-b30b-9f3c-1478c556e345'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '6803345a-513b-13ab-ef58-f6325692dc3a'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, '5be2ab3c-aa4e-a147-1283-8d890f0f093b'::uuid, v_d, (v_today - 1), 2, 'hour', 800, 1600, 1600, null, v_v[2], 'completed', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:01:hire:01'
-   where not exists (select 1 from chc.bookings x where x.id = '6803345a-513b-13ab-ef58-f6325692dc3a'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '88dcf034-3948-cda1-7964-0155902dc20b'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, '7cb0d64d-e8f0-ff6a-c87f-2f08c1bbac81'::uuid, v_d, (v_today - 3), 8, 'acre', 1100, 8800, 8800, 'Sample hirer', v_v[3], 'completed', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:01:hire:02'
-   where not exists (select 1 from chc.bookings x where x.id = '88dcf034-3948-cda1-7964-0155902dc20b'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '673e1da6-7939-3f7f-8a8c-d0ff6e0d629e'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, '8ea5fc89-a50c-cafa-eb7e-fa696f63b0d7'::uuid, v_d, (v_today - 5), 7, 'hour', 450, 3150, 3150, null, v_v[4], 'completed', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:01:hire:03'
-   where not exists (select 1 from chc.bookings x where x.id = '673e1da6-7939-3f7f-8a8c-d0ff6e0d629e'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '50787428-1f84-8d6f-4a3a-6f164776a49f'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, 'f2fb9cd1-3d0e-0ed6-1068-3e4bad1f6b4a'::uuid, v_d, (v_today - 7), 1, 'day', 250, 250, 125, 'Sample hirer', v_v[5], 'completed', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:01:hire:04'
-   where not exists (select 1 from chc.bookings x where x.id = '50787428-1f84-8d6f-4a3a-6f164776a49f'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '3b2a6c3d-76d4-4124-4c83-a0ca6b6f8a79'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, '5be2ab3c-aa4e-a147-1283-8d890f0f093b'::uuid, v_d, (v_today - 9), 7, 'hour', 800, 5600, 5600, null, v_v[6], 'completed', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:01:hire:05'
-   where not exists (select 1 from chc.bookings x where x.id = '3b2a6c3d-76d4-4124-4c83-a0ca6b6f8a79'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '8fa3ee9c-100f-ec63-c7f7-a1ec079efaf8'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, '7cb0d64d-e8f0-ff6a-c87f-2f08c1bbac81'::uuid, v_d, (v_today - 11), 7, 'acre', 1100, 7700, 7700, 'Sample hirer', v_v[1], 'completed', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:01:hire:06'
-   where not exists (select 1 from chc.bookings x where x.id = '8fa3ee9c-100f-ec63-c7f7-a1ec079efaf8'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '16439af8-c4f9-752d-31a5-947e0a682577'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, '8ea5fc89-a50c-cafa-eb7e-fa696f63b0d7'::uuid, v_d, (v_today - 13), 2, 'hour', 450, 900, 900, null, v_v[2], 'completed', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:01:hire:07'
-   where not exists (select 1 from chc.bookings x where x.id = '16439af8-c4f9-752d-31a5-947e0a682577'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '85b51eb1-6b43-8a24-e2a6-9b738b328ae0'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, 'f2fb9cd1-3d0e-0ed6-1068-3e4bad1f6b4a'::uuid, v_d, (v_today - 15), 1, 'day', 250, 250, 125, 'Sample hirer', v_v[3], 'completed', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:01:hire:08'
-   where not exists (select 1 from chc.bookings x where x.id = '85b51eb1-6b43-8a24-e2a6-9b738b328ae0'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '21e6d581-1ba6-6ddc-81c9-7d80b55b1aae'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, '5be2ab3c-aa4e-a147-1283-8d890f0f093b'::uuid, v_d, (v_today - 17), 2, 'hour', 800, 0, 0, null, v_v[4], 'cancelled', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:01:hire:09'
-   where not exists (select 1 from chc.bookings x where x.id = '21e6d581-1ba6-6ddc-81c9-7d80b55b1aae'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '6a191993-a4b9-2040-109b-d53efb821fca'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, '7cb0d64d-e8f0-ff6a-c87f-2f08c1bbac81'::uuid, v_d, (v_today - 19), 2, 'acre', 1100, 2200, 2200, 'Sample hirer', v_v[5], 'completed', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:01:hire:10'
-   where not exists (select 1 from chc.bookings x where x.id = '6a191993-a4b9-2040-109b-d53efb821fca'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'e3a9a0fb-4b15-8dd4-da83-987a37465acd'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, '8ea5fc89-a50c-cafa-eb7e-fa696f63b0d7'::uuid, v_d, (v_today - 21), 2, 'hour', 450, 900, 900, null, v_v[6], 'completed', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:01:hire:11'
-   where not exists (select 1 from chc.bookings x where x.id = 'e3a9a0fb-4b15-8dd4-da83-987a37465acd'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'da413488-07d8-06c1-d52e-a7b41ce0470c'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, 'f2fb9cd1-3d0e-0ed6-1068-3e4bad1f6b4a'::uuid, v_d, (v_today - 23), 7, 'day', 250, 1750, 875, 'Sample hirer', v_v[1], 'completed', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:01:hire:12'
-   where not exists (select 1 from chc.bookings x where x.id = 'da413488-07d8-06c1-d52e-a7b41ce0470c'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '9495755f-4ef9-924f-d5af-e1953c428e22'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, '5be2ab3c-aa4e-a147-1283-8d890f0f093b'::uuid, v_d, (v_today - 25), 1, 'hour', 800, 800, 800, null, v_v[2], 'completed', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:01:hire:13'
-   where not exists (select 1 from chc.bookings x where x.id = '9495755f-4ef9-924f-d5af-e1953c428e22'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '7da3be0d-fd51-e559-0795-793134c63033'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, '7cb0d64d-e8f0-ff6a-c87f-2f08c1bbac81'::uuid, v_d, (v_today - 27), 6, 'acre', 1100, 6600, 6600, 'Sample hirer', v_v[3], 'completed', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:01:hire:14'
-   where not exists (select 1 from chc.bookings x where x.id = '7da3be0d-fd51-e559-0795-793134c63033'::uuid);
-  insert into chc.maintenance (id, centre_id, equipment_id, district_id, kind, started_on, completed_on, downtime_days, cost, description, done_by, source_system, source_record_id)
-  select '1c79651b-0e2a-68b7-588e-7719419f6c01'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, '5be2ab3c-aa4e-a147-1283-8d890f0f093b'::uuid, v_d, 'service', (v_today - 45), (v_today - 44), 1, 3500, 'Routine service (sample). Sample data for demonstration', 'Sample workshop (demo)', 'demo', 'demo:521:chc:01:mnt:01'
-   where not exists (select 1 from chc.maintenance x where x.id = '1c79651b-0e2a-68b7-588e-7719419f6c01'::uuid);
-  insert into chc.maintenance (id, centre_id, equipment_id, district_id, kind, started_on, completed_on, downtime_days, cost, description, done_by, source_system, source_record_id)
-  select '92182b67-d4c4-9266-1cba-3c7662042e2d'::uuid, '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, 'da5ef822-bc79-1678-d575-b7c9ee671827'::uuid, v_d, 'repair', (v_today - 12), null, null, null, 'Repair awaited (sample). Sample data for demonstration', 'Sample workshop (demo)', 'demo', 'demo:521:chc:01:mnt:02'
-   where not exists (select 1 from chc.maintenance x where x.id = '92182b67-d4c4-9266-1cba-3c7662042e2d'::uuid);
-  insert into chc.centres (id, district_id, geo_unit_id, name_en, name_te, managed_by_kind, managed_by_institution_id, opened_on, committee_formed_on, committee_size, committee_note, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, v_d, v_m[3], 'Demo Custom Hiring Centre 02 (sample)', 'డెమో కస్టమ్ హైరింగ్ సెంటర్ 02 (నమూనా)', 'vo', '170255c7-8196-318f-2db5-6e77c924c26f'::uuid, (v_today - 410), (v_today - 440), 7, 'Sample data for demonstration (counts only)', 'operational', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:02'
-   where not exists (select 1 from chc.centres x where x.id = 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid);
-  insert into chc.equipment (id, centre_id, district_id, equipment_type, label, make, model, specification, registration_no, purchase_value, purchased_on, condition, is_working, not_working_reason, not_working_note, trust_level, verified_at, source_system, source_record_id)
-  select 'dfeb76a6-b10d-05bb-d2c7-876e38934eb4'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, v_d, 'tractor', 'Demo tractor 01 (sample)', 'Sample make (demo)', 'Sample model (demo)', 'Sample data for demonstration', 'DEMO-02', 400000, (v_today - 400), 'good', true, null, null, 'verified', now(), 'demo', 'demo:521:chc:02:eq:01'
-   where not exists (select 1 from chc.equipment x where x.id = 'dfeb76a6-b10d-05bb-d2c7-876e38934eb4'::uuid);
-  insert into chc.rate_cards (id, centre_id, district_id, equipment_type, charge_unit, rate, market_rate, effective_from, approved_note, trust_level, verified_at, source_system, source_record_id)
-  select '3c7a7307-2d09-b75b-aeb8-4bf3c7172446'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, v_d, 'tractor', 'hour', 800, 1000, (v_today - 365), 'Sample committee rate (demo)', 'verified', now(), 'demo', 'demo:521:chc:02:rate:tractor'
-   where not exists (select 1 from chc.rate_cards x where x.id = '3c7a7307-2d09-b75b-aeb8-4bf3c7172446'::uuid);
-  insert into chc.equipment (id, centre_id, district_id, equipment_type, label, make, model, specification, registration_no, purchase_value, purchased_on, condition, is_working, not_working_reason, not_working_note, trust_level, verified_at, source_system, source_record_id)
-  select '79494961-b99c-021a-e898-2b7766274605'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, v_d, 'cultivator', 'Demo cultivator 02 (sample)', 'Sample make (demo)', 'Sample model (demo)', 'Sample data for demonstration', null, 190000, (v_today - 400), 'new', true, null, null, 'verified', now(), 'demo', 'demo:521:chc:02:eq:02'
-   where not exists (select 1 from chc.equipment x where x.id = '79494961-b99c-021a-e898-2b7766274605'::uuid);
-  insert into chc.rate_cards (id, centre_id, district_id, equipment_type, charge_unit, rate, market_rate, effective_from, approved_note, trust_level, verified_at, source_system, source_record_id)
-  select '8ed551f9-cd6c-bc06-a9d6-325b744c56b5'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, v_d, 'cultivator', 'acre', 700, 900, (v_today - 365), 'Sample committee rate (demo)', 'verified', now(), 'demo', 'demo:521:chc:02:rate:cultivator'
-   where not exists (select 1 from chc.rate_cards x where x.id = '8ed551f9-cd6c-bc06-a9d6-325b744c56b5'::uuid);
-  insert into chc.equipment (id, centre_id, district_id, equipment_type, label, make, model, specification, registration_no, purchase_value, purchased_on, condition, is_working, not_working_reason, not_working_note, trust_level, verified_at, source_system, source_record_id)
-  select 'a8e671fe-7ffc-ddeb-5051-7e34d1303d69'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, v_d, 'seed_drill', 'Demo seed drill 03 (sample)', 'Sample make (demo)', 'Sample model (demo)', 'Sample data for demonstration', null, 530000, (v_today - 400), 'poor', false, 'no_driver', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:02:eq:03'
-   where not exists (select 1 from chc.equipment x where x.id = 'a8e671fe-7ffc-ddeb-5051-7e34d1303d69'::uuid);
-  insert into chc.rate_cards (id, centre_id, district_id, equipment_type, charge_unit, rate, market_rate, effective_from, approved_note, trust_level, verified_at, source_system, source_record_id)
-  select '567fae2f-1a3f-a8da-4612-f26765c8704b'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, v_d, 'seed_drill', 'acre', 600, 750, (v_today - 365), 'Sample committee rate (demo)', 'verified', now(), 'demo', 'demo:521:chc:02:rate:seed_drill'
-   where not exists (select 1 from chc.rate_cards x where x.id = '567fae2f-1a3f-a8da-4612-f26765c8704b'::uuid);
-  insert into chc.equipment (id, centre_id, district_id, equipment_type, label, make, model, specification, registration_no, purchase_value, purchased_on, condition, is_working, not_working_reason, not_working_note, trust_level, verified_at, source_system, source_record_id)
-  select '871da4a1-5f72-171a-b7a5-a7564c2948be'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, v_d, 'sprayer', 'Demo sprayer 04 (sample)', 'Sample make (demo)', 'Sample model (demo)', 'Sample data for demonstration', null, 460000, (v_today - 400), 'new', true, null, null, 'verified', now(), 'demo', 'demo:521:chc:02:eq:04'
-   where not exists (select 1 from chc.equipment x where x.id = '871da4a1-5f72-171a-b7a5-a7564c2948be'::uuid);
-  insert into chc.rate_cards (id, centre_id, district_id, equipment_type, charge_unit, rate, market_rate, effective_from, approved_note, trust_level, verified_at, source_system, source_record_id)
-  select '4af0aec8-141e-d27a-7e43-174d09d72a35'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, v_d, 'sprayer', 'day', 250, 350, (v_today - 365), 'Sample committee rate (demo)', 'verified', now(), 'demo', 'demo:521:chc:02:rate:sprayer'
-   where not exists (select 1 from chc.rate_cards x where x.id = '4af0aec8-141e-d27a-7e43-174d09d72a35'::uuid);
-  insert into chc.equipment (id, centre_id, district_id, equipment_type, label, make, model, specification, registration_no, purchase_value, purchased_on, condition, is_working, not_working_reason, not_working_note, trust_level, verified_at, source_system, source_record_id)
-  select '9f51fb65-c30d-3258-f8c9-d467a752eab8'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, v_d, 'trailer', 'Demo trailer 05 (sample)', 'Sample make (demo)', 'Sample model (demo)', 'Sample data for demonstration', null, 160000, (v_today - 400), 'good', true, null, null, 'verified', now(), 'demo', 'demo:521:chc:02:eq:05'
-   where not exists (select 1 from chc.equipment x where x.id = '9f51fb65-c30d-3258-f8c9-d467a752eab8'::uuid);
-  insert into chc.rate_cards (id, centre_id, district_id, equipment_type, charge_unit, rate, market_rate, effective_from, approved_note, trust_level, verified_at, source_system, source_record_id)
-  select '325357c1-3cc1-7ecf-bcc8-6c3e7879c5b8'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, v_d, 'trailer', 'trip', 400, 500, (v_today - 365), 'Sample committee rate (demo)', 'verified', now(), 'demo', 'demo:521:chc:02:rate:trailer'
-   where not exists (select 1 from chc.rate_cards x where x.id = '325357c1-3cc1-7ecf-bcc8-6c3e7879c5b8'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '8b1eef41-9c4e-fe21-cc27-493503da9b49'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, 'dfeb76a6-b10d-05bb-d2c7-876e38934eb4'::uuid, v_d, (v_today - 1), 3, 'hour', 800, 2400, 2400, null, v_v[14], 'completed', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:02:hire:01'
-   where not exists (select 1 from chc.bookings x where x.id = '8b1eef41-9c4e-fe21-cc27-493503da9b49'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '47f34897-e79b-aa21-d319-75165b3dfce2'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, '79494961-b99c-021a-e898-2b7766274605'::uuid, v_d, (v_today - 3), 7, 'acre', 700, 4900, 4900, 'Sample hirer', v_v[15], 'completed', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:02:hire:02'
-   where not exists (select 1 from chc.bookings x where x.id = '47f34897-e79b-aa21-d319-75165b3dfce2'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'ff3bd83c-68ca-5ca9-0926-915ef479bfb6'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, '871da4a1-5f72-171a-b7a5-a7564c2948be'::uuid, v_d, (v_today - 5), 7, 'day', 250, 1750, 1750, null, v_v[16], 'completed', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:02:hire:03'
-   where not exists (select 1 from chc.bookings x where x.id = 'ff3bd83c-68ca-5ca9-0926-915ef479bfb6'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '6484a572-b170-7fec-e7e1-b234a031583c'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, '9f51fb65-c30d-3258-f8c9-d467a752eab8'::uuid, v_d, (v_today - 7), 8, 'trip', 400, 3200, 1600, 'Sample hirer', v_v[17], 'completed', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:02:hire:04'
-   where not exists (select 1 from chc.bookings x where x.id = '6484a572-b170-7fec-e7e1-b234a031583c'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'ec9099fb-151c-0516-ed93-17d8b12483e4'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, 'dfeb76a6-b10d-05bb-d2c7-876e38934eb4'::uuid, v_d, (v_today - 9), 7, 'hour', 800, 5600, 5600, null, v_v[18], 'completed', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:02:hire:05'
-   where not exists (select 1 from chc.bookings x where x.id = 'ec9099fb-151c-0516-ed93-17d8b12483e4'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'd6c91e45-27ee-71ff-11d9-78783d016450'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, '79494961-b99c-021a-e898-2b7766274605'::uuid, v_d, (v_today - 11), 2, 'acre', 700, 1400, 1400, 'Sample hirer', v_v[13], 'completed', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:02:hire:06'
-   where not exists (select 1 from chc.bookings x where x.id = 'd6c91e45-27ee-71ff-11d9-78783d016450'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'b284c953-bfd1-58eb-c6fb-a3d72daf76d5'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, '871da4a1-5f72-171a-b7a5-a7564c2948be'::uuid, v_d, (v_today - 13), 4, 'day', 250, 1000, 1000, null, v_v[14], 'completed', 'Sample data for demonstration', 'reported', null, 'demo', 'demo:521:chc:02:hire:07'
-   where not exists (select 1 from chc.bookings x where x.id = 'b284c953-bfd1-58eb-c6fb-a3d72daf76d5'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '4e76f4c3-a26e-376c-941e-5d3df5086edc'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, '9f51fb65-c30d-3258-f8c9-d467a752eab8'::uuid, v_d, (v_today - 15), 1, 'trip', 400, 400, 200, 'Sample hirer', v_v[15], 'completed', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:02:hire:08'
-   where not exists (select 1 from chc.bookings x where x.id = '4e76f4c3-a26e-376c-941e-5d3df5086edc'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '67eb9c01-2811-5ab7-b195-6069d666163f'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, 'dfeb76a6-b10d-05bb-d2c7-876e38934eb4'::uuid, v_d, (v_today - 17), 4, 'hour', 800, 0, 0, null, v_v[16], 'cancelled', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:02:hire:09'
-   where not exists (select 1 from chc.bookings x where x.id = '67eb9c01-2811-5ab7-b195-6069d666163f'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select '52ee1f49-5996-2b51-1d87-aae847d1236d'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, '79494961-b99c-021a-e898-2b7766274605'::uuid, v_d, (v_today - 19), 7, 'acre', 700, 4900, 4900, 'Sample hirer', v_v[17], 'completed', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:02:hire:10'
-   where not exists (select 1 from chc.bookings x where x.id = '52ee1f49-5996-2b51-1d87-aae847d1236d'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'eb39621c-ee3d-8beb-27f8-2b60caa46f32'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, '871da4a1-5f72-171a-b7a5-a7564c2948be'::uuid, v_d, (v_today - 21), 4, 'day', 250, 1000, 1000, null, v_v[18], 'completed', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:02:hire:11'
-   where not exists (select 1 from chc.bookings x where x.id = 'eb39621c-ee3d-8beb-27f8-2b60caa46f32'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'ce9cd2a4-0bca-98cc-355c-cd54e3fbdac2'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, '9f51fb65-c30d-3258-f8c9-d467a752eab8'::uuid, v_d, (v_today - 23), 3, 'trip', 400, 1200, 600, 'Sample hirer', v_v[13], 'completed', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:02:hire:12'
-   where not exists (select 1 from chc.bookings x where x.id = 'ce9cd2a4-0bca-98cc-355c-cd54e3fbdac2'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'cb55ade5-4615-a861-059b-aee8f8bae202'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, 'dfeb76a6-b10d-05bb-d2c7-876e38934eb4'::uuid, v_d, (v_today - 25), 4, 'hour', 800, 3200, 3200, null, v_v[14], 'completed', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:02:hire:13'
-   where not exists (select 1 from chc.bookings x where x.id = 'cb55ade5-4615-a861-059b-aee8f8bae202'::uuid);
-  insert into chc.bookings (id, centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, rate, charges, amount_received, requester_name, requester_village_id, status, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'c5270d10-b196-0109-5fdc-916cc45a7d3b'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, '79494961-b99c-021a-e898-2b7766274605'::uuid, v_d, (v_today - 27), 4, 'acre', 700, 2800, 2800, 'Sample hirer', v_v[15], 'completed', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:chc:02:hire:14'
-   where not exists (select 1 from chc.bookings x where x.id = 'c5270d10-b196-0109-5fdc-916cc45a7d3b'::uuid);
-  insert into chc.maintenance (id, centre_id, equipment_id, district_id, kind, started_on, completed_on, downtime_days, cost, description, done_by, source_system, source_record_id)
-  select 'dfeb421b-334a-8e32-3a4d-52a7c0021602'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, 'dfeb76a6-b10d-05bb-d2c7-876e38934eb4'::uuid, v_d, 'service', (v_today - 45), (v_today - 44), 1, 3500, 'Routine service (sample). Sample data for demonstration', 'Sample workshop (demo)', 'demo', 'demo:521:chc:02:mnt:01'
-   where not exists (select 1 from chc.maintenance x where x.id = 'dfeb421b-334a-8e32-3a4d-52a7c0021602'::uuid);
-  insert into chc.maintenance (id, centre_id, equipment_id, district_id, kind, started_on, completed_on, downtime_days, cost, description, done_by, source_system, source_record_id)
-  select 'deb3179c-57d4-bb6d-1a53-48f817e72526'::uuid, 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, 'a8e671fe-7ffc-ddeb-5051-7e34d1303d69'::uuid, v_d, 'repair', (v_today - 12), null, null, null, 'Repair awaited (sample). Sample data for demonstration', 'Sample workshop (demo)', 'demo', 'demo:521:chc:02:mnt:02'
-   where not exists (select 1 from chc.maintenance x where x.id = 'deb3179c-57d4-bb6d-1a53-48f817e72526'::uuid);
-
-  -- Integrated Farming Clusters: areas, the plan of the current quarter, achievements, an LSC with services (linked to demo FPOs).
-  insert into ifc.clusters (id, district_id, geo_unit_id, cluster_code, name_en, name_te, phase, linked_fpo_institution_id, target_households, covered_households, covered_as_of, covered_source, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, v_m[1], 'DEMO-521-IFC-01', 'Demo Integrated Farming Cluster 01 (sample)', 'డెమో సమీకృత వ్యవసాయ క్లస్టర్ 01 (నమూనా)', 'I', '3cc65c4a-ed29-0d9b-663e-af547dea16b8'::uuid, 600, 410, (v_today - 10), 'Sample data for demonstration', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:ifc:01'
-   where not exists (select 1 from ifc.clusters x where x.id = 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid);
-  insert into ifc.cluster_areas (id, cluster_id, district_id, area_unit_id, source_system, source_record_id)
-  select '0134acec-6856-20dc-0034-5c6d6172245b'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, v_m[2], 'demo', 'demo:521:ifc:01:area:01'
-   where not exists (select 1 from ifc.cluster_areas x where x.id = '0134acec-6856-20dc-0034-5c6d6172245b'::uuid) and not exists (select 1 from ifc.cluster_areas y where y.cluster_id = 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid and y.area_unit_id = v_m[2] and y.deleted_at is null) and v_m[2] <> v_m[1];
-  insert into ifc.cluster_areas (id, cluster_id, district_id, area_unit_id, source_system, source_record_id)
-  select '28b27eb3-40a7-e07f-2bb4-446810a4193f'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, v_v[4], 'demo', 'demo:521:ifc:01:area:02'
-   where not exists (select 1 from ifc.cluster_areas x where x.id = '28b27eb3-40a7-e07f-2bb4-446810a4193f'::uuid) and not exists (select 1 from ifc.cluster_areas y where y.cluster_id = 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid and y.area_unit_id = v_v[4] and y.deleted_at is null) and v_v[4] <> v_m[1];
-  insert into ifc.cluster_areas (id, cluster_id, district_id, area_unit_id, source_system, source_record_id)
-  select 'e4c74e3c-d7a8-641f-b387-fdc5340dd675'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, v_v[5], 'demo', 'demo:521:ifc:01:area:03'
-   where not exists (select 1 from ifc.cluster_areas x where x.id = 'e4c74e3c-d7a8-641f-b387-fdc5340dd675'::uuid) and not exists (select 1 from ifc.cluster_areas y where y.cluster_id = 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid and y.area_unit_id = v_v[5] and y.deleted_at is null) and v_v[5] <> v_m[1];
-  insert into ifc.cluster_areas (id, cluster_id, district_id, area_unit_id, source_system, source_record_id)
-  select '03d0cd04-ad88-c847-3924-741efaec678d'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, v_v[6], 'demo', 'demo:521:ifc:01:area:04'
-   where not exists (select 1 from ifc.cluster_areas x where x.id = '03d0cd04-ad88-c847-3924-741efaec678d'::uuid) and not exists (select 1 from ifc.cluster_areas y where y.cluster_id = 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid and y.area_unit_id = v_v[6] and y.deleted_at is null) and v_v[6] <> v_m[1];
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select 'c1a32f9c-2cc7-e43f-3247-bc2947f89610'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'Demo kitchen gardens (sample)', 'డెమో కిచెన్ గార్డెన్లు (నమూనా)', 'agri', 'Sample fund line (demo)', (v_qstart + interval '0 months')::date, 40, 'households', 'verified', now(), 'demo', 'demo:521:ifc:01:plan:01:0'
-   where not exists (select 1 from ifc.plan_lines x where x.id = 'c1a32f9c-2cc7-e43f-3247-bc2947f89610'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '80612a5a-fa6c-d922-c83b-f0d9d6c1e601'::uuid, 'c1a32f9c-2cc7-e43f-3247-bc2947f89610'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, least((v_qstart + interval '0 months')::date + 12, v_today), 26, 'Sample data for demonstration', 'Demo achievement (sample)', 'verified', now(), 'demo', 'demo:521:ifc:01:plan:01:0:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '80612a5a-fa6c-d922-c83b-f0d9d6c1e601'::uuid) and (v_qstart + interval '0 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select 'd2f33f4a-7709-2e8b-b3ee-bdbcc3318ca1'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'Demo kitchen gardens (sample)', 'డెమో కిచెన్ గార్డెన్లు (నమూనా)', 'agri', 'Sample fund line (demo)', (v_qstart + interval '1 months')::date, 40, 'households', 'reported', null, 'demo', 'demo:521:ifc:01:plan:01:1'
-   where not exists (select 1 from ifc.plan_lines x where x.id = 'd2f33f4a-7709-2e8b-b3ee-bdbcc3318ca1'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'a2d5bdd2-ddba-0ca0-4b5b-f54d7d61092f'::uuid, 'd2f33f4a-7709-2e8b-b3ee-bdbcc3318ca1'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, least((v_qstart + interval '1 months')::date + 12, v_today), 36, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:01:plan:01:1:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = 'a2d5bdd2-ddba-0ca0-4b5b-f54d7d61092f'::uuid) and (v_qstart + interval '1 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '7105df02-41eb-4979-c8de-9a317bdcd8e3'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'Demo kitchen gardens (sample)', 'డెమో కిచెన్ గార్డెన్లు (నమూనా)', 'agri', 'Sample fund line (demo)', (v_qstart + interval '2 months')::date, 40, 'households', 'reported', null, 'demo', 'demo:521:ifc:01:plan:01:2'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '7105df02-41eb-4979-c8de-9a317bdcd8e3'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '63028530-0018-17c5-5272-f12e74b6b62b'::uuid, '7105df02-41eb-4979-c8de-9a317bdcd8e3'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, least((v_qstart + interval '2 months')::date + 12, v_today), 22, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:01:plan:01:2:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '63028530-0018-17c5-5272-f12e74b6b62b'::uuid) and (v_qstart + interval '2 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '7703f396-6f1b-aea2-7efd-c24c367153d4'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'Demo backyard poultry units (sample)', 'డెమో పెరటి కోళ్ల యూనిట్లు (నమూనా)', 'livestock', 'Sample fund line (demo)', (v_qstart + interval '0 months')::date, 25, 'number', 'verified', now(), 'demo', 'demo:521:ifc:01:plan:02:0'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '7703f396-6f1b-aea2-7efd-c24c367153d4'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'e2e168f4-3702-ce31-8a3a-2d3d3036550b'::uuid, '7703f396-6f1b-aea2-7efd-c24c367153d4'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, least((v_qstart + interval '0 months')::date + 12, v_today), 17, 'Sample data for demonstration', 'Demo achievement (sample)', 'verified', now(), 'demo', 'demo:521:ifc:01:plan:02:0:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = 'e2e168f4-3702-ce31-8a3a-2d3d3036550b'::uuid) and (v_qstart + interval '0 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '167a8bb8-058b-6cca-d17e-20d1a7f1dff9'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'Demo backyard poultry units (sample)', 'డెమో పెరటి కోళ్ల యూనిట్లు (నమూనా)', 'livestock', 'Sample fund line (demo)', (v_qstart + interval '1 months')::date, 25, 'number', 'reported', null, 'demo', 'demo:521:ifc:01:plan:02:1'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '167a8bb8-058b-6cca-d17e-20d1a7f1dff9'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '9acf3a60-700c-afca-bc3b-f5c36c49822d'::uuid, '167a8bb8-058b-6cca-d17e-20d1a7f1dff9'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, least((v_qstart + interval '1 months')::date + 12, v_today), 19, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:01:plan:02:1:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '9acf3a60-700c-afca-bc3b-f5c36c49822d'::uuid) and (v_qstart + interval '1 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '51c77bbc-87bf-8e54-3ec0-365b4d96fd51'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'Demo backyard poultry units (sample)', 'డెమో పెరటి కోళ్ల యూనిట్లు (నమూనా)', 'livestock', 'Sample fund line (demo)', (v_qstart + interval '2 months')::date, 25, 'number', 'reported', null, 'demo', 'demo:521:ifc:01:plan:02:2'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '51c77bbc-87bf-8e54-3ec0-365b4d96fd51'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '7674d716-55f8-3a19-d847-d7079af26e4e'::uuid, '51c77bbc-87bf-8e54-3ec0-365b4d96fd51'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, least((v_qstart + interval '2 months')::date + 12, v_today), 15, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:01:plan:02:2:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '7674d716-55f8-3a19-d847-d7079af26e4e'::uuid) and (v_qstart + interval '2 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '09ac9075-3d12-e924-7208-a6daf03fcd16'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'Demo vermicompost pits (sample)', 'డెమో వర్మీకంపోస్ట్ గుంతలు (నమూనా)', 'production', 'Sample fund line (demo)', (v_qstart + interval '0 months')::date, 15, 'number', 'verified', now(), 'demo', 'demo:521:ifc:01:plan:03:0'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '09ac9075-3d12-e924-7208-a6daf03fcd16'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '7595737b-768c-c29e-fa5f-c2c3bd075690'::uuid, '09ac9075-3d12-e924-7208-a6daf03fcd16'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, least((v_qstart + interval '0 months')::date + 12, v_today), 10, 'Sample data for demonstration', 'Demo achievement (sample)', 'verified', now(), 'demo', 'demo:521:ifc:01:plan:03:0:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '7595737b-768c-c29e-fa5f-c2c3bd075690'::uuid) and (v_qstart + interval '0 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select 'dcc03ad0-2fc7-3889-30c0-81e97d94bd3c'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'Demo vermicompost pits (sample)', 'డెమో వర్మీకంపోస్ట్ గుంతలు (నమూనా)', 'production', 'Sample fund line (demo)', (v_qstart + interval '1 months')::date, 15, 'number', 'reported', null, 'demo', 'demo:521:ifc:01:plan:03:1'
-   where not exists (select 1 from ifc.plan_lines x where x.id = 'dcc03ad0-2fc7-3889-30c0-81e97d94bd3c'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '2dc79e7d-eff8-3745-2233-538c0b641896'::uuid, 'dcc03ad0-2fc7-3889-30c0-81e97d94bd3c'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, least((v_qstart + interval '1 months')::date + 12, v_today), 10, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:01:plan:03:1:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '2dc79e7d-eff8-3745-2233-538c0b641896'::uuid) and (v_qstart + interval '1 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '86ce2476-7fdb-3cbb-d6fe-7b57c22f026c'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'Demo vermicompost pits (sample)', 'డెమో వర్మీకంపోస్ట్ గుంతలు (నమూనా)', 'production', 'Sample fund line (demo)', (v_qstart + interval '2 months')::date, 15, 'number', 'reported', null, 'demo', 'demo:521:ifc:01:plan:03:2'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '86ce2476-7fdb-3cbb-d6fe-7b57c22f026c'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '03dfde88-3b11-a22a-83fe-fc85161da178'::uuid, '86ce2476-7fdb-3cbb-d6fe-7b57c22f026c'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, least((v_qstart + interval '2 months')::date + 12, v_today), 10, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:01:plan:03:2:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '03dfde88-3b11-a22a-83fe-fc85161da178'::uuid) and (v_qstart + interval '2 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '9f253940-0551-1d12-c9a7-08f31b44cd88'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'Demo produce aggregation (sample)', 'డెమో ఉత్పత్తుల సేకరణ (నమూనా)', 'marketing', 'Sample fund line (demo)', (v_qstart + interval '0 months')::date, 8, 'tonnes', 'verified', now(), 'demo', 'demo:521:ifc:01:plan:04:0'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '9f253940-0551-1d12-c9a7-08f31b44cd88'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '28a68843-5ef4-8ba7-cd1a-0431bbd70173'::uuid, '9f253940-0551-1d12-c9a7-08f31b44cd88'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, least((v_qstart + interval '0 months')::date + 12, v_today), 5, 'Sample data for demonstration', 'Demo achievement (sample)', 'verified', now(), 'demo', 'demo:521:ifc:01:plan:04:0:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '28a68843-5ef4-8ba7-cd1a-0431bbd70173'::uuid) and (v_qstart + interval '0 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '6b376f8e-b348-b1ea-48be-d35dd5720e4f'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'Demo produce aggregation (sample)', 'డెమో ఉత్పత్తుల సేకరణ (నమూనా)', 'marketing', 'Sample fund line (demo)', (v_qstart + interval '1 months')::date, 8, 'tonnes', 'reported', null, 'demo', 'demo:521:ifc:01:plan:04:1'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '6b376f8e-b348-b1ea-48be-d35dd5720e4f'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'c1db3811-9d5e-c9fe-fb30-0ec48d877254'::uuid, '6b376f8e-b348-b1ea-48be-d35dd5720e4f'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, least((v_qstart + interval '1 months')::date + 12, v_today), 4, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:01:plan:04:1:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = 'c1db3811-9d5e-c9fe-fb30-0ec48d877254'::uuid) and (v_qstart + interval '1 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '0d9ad2c7-ed4e-294c-1d1d-32b5073e328f'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'Demo produce aggregation (sample)', 'డెమో ఉత్పత్తుల సేకరణ (నమూనా)', 'marketing', 'Sample fund line (demo)', (v_qstart + interval '2 months')::date, 8, 'tonnes', 'reported', null, 'demo', 'demo:521:ifc:01:plan:04:2'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '0d9ad2c7-ed4e-294c-1d1d-32b5073e328f'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '03a58e2f-db1a-c0aa-eb09-4cfd797c0c42'::uuid, '0d9ad2c7-ed4e-294c-1d1d-32b5073e328f'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, least((v_qstart + interval '2 months')::date + 12, v_today), 4, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:01:plan:04:2:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '03a58e2f-db1a-c0aa-eb09-4cfd797c0c42'::uuid) and (v_qstart + interval '2 months')::date <= v_today;
-  insert into ifc.lscs (id, cluster_id, district_id, name_en, name_te, status, services, location_unit_id, location_note, opened_on, source_system, source_record_id)
-  select 'd0455673-df1c-683c-9047-21377b1a5001'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'Demo Livelihood Service Centre 01 (sample)', 'డెమో జీవనోపాధి సేవా కేంద్రం 01 (నమూనా)', 'operational', array['inputs', 'advisory', 'chc_booking', 'market_linkage']::text[], v_v[4], 'Sample premises (demo)', (v_today - 200), 'demo', 'demo:521:ifc:01:lsc'
-   where not exists (select 1 from ifc.lscs x where x.id = 'd0455673-df1c-683c-9047-21377b1a5001'::uuid);
-  insert into ifc.lsc_services (id, lsc_id, cluster_id, district_id, service, served_on, households_served, value_inr, description, source_system, source_record_id)
-  select '884464b3-1477-b82d-7e9d-13e5b40590dc'::uuid, 'd0455673-df1c-683c-9047-21377b1a5001'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'inputs', (v_today - 7), 29, 23000, 'Sample data for demonstration', 'demo', 'demo:521:ifc:01:lsc:svc:01'
-   where not exists (select 1 from ifc.lsc_services x where x.id = '884464b3-1477-b82d-7e9d-13e5b40590dc'::uuid);
-  insert into ifc.lsc_services (id, lsc_id, cluster_id, district_id, service, served_on, households_served, value_inr, description, source_system, source_record_id)
-  select '8a874d6e-206b-9bfb-fd90-7c091ac12e03'::uuid, 'd0455673-df1c-683c-9047-21377b1a5001'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'advisory', (v_today - 14), 39, 17000, 'Sample data for demonstration', 'demo', 'demo:521:ifc:01:lsc:svc:02'
-   where not exists (select 1 from ifc.lsc_services x where x.id = '8a874d6e-206b-9bfb-fd90-7c091ac12e03'::uuid);
-  insert into ifc.lsc_services (id, lsc_id, cluster_id, district_id, service, served_on, households_served, value_inr, description, source_system, source_record_id)
-  select '2ff35b76-8521-a0c7-9779-6eb8a38488f9'::uuid, 'd0455673-df1c-683c-9047-21377b1a5001'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'chc_booking', (v_today - 21), 5, 5000, 'Sample data for demonstration', 'demo', 'demo:521:ifc:01:lsc:svc:03'
-   where not exists (select 1 from ifc.lsc_services x where x.id = '2ff35b76-8521-a0c7-9779-6eb8a38488f9'::uuid);
-  insert into ifc.lsc_services (id, lsc_id, cluster_id, district_id, service, served_on, households_served, value_inr, description, source_system, source_record_id)
-  select '38f8967f-a59a-4c3e-d560-0e5c589a0638'::uuid, 'd0455673-df1c-683c-9047-21377b1a5001'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'market_linkage', (v_today - 28), 29, 12000, 'Sample data for demonstration', 'demo', 'demo:521:ifc:01:lsc:svc:04'
-   where not exists (select 1 from ifc.lsc_services x where x.id = '38f8967f-a59a-4c3e-d560-0e5c589a0638'::uuid);
-  insert into ifc.lsc_services (id, lsc_id, cluster_id, district_id, service, served_on, households_served, value_inr, description, source_system, source_record_id)
-  select '57302afa-dc03-093f-e445-2f2de29ab88a'::uuid, 'd0455673-df1c-683c-9047-21377b1a5001'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'inputs', (v_today - 35), 35, 7000, 'Sample data for demonstration', 'demo', 'demo:521:ifc:01:lsc:svc:05'
-   where not exists (select 1 from ifc.lsc_services x where x.id = '57302afa-dc03-093f-e445-2f2de29ab88a'::uuid);
-  insert into ifc.lsc_services (id, lsc_id, cluster_id, district_id, service, served_on, households_served, value_inr, description, source_system, source_record_id)
-  select '4fbaed54-2d3b-1456-8c81-be407838b405'::uuid, 'd0455673-df1c-683c-9047-21377b1a5001'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'advisory', (v_today - 42), 27, 5000, 'Sample data for demonstration', 'demo', 'demo:521:ifc:01:lsc:svc:06'
-   where not exists (select 1 from ifc.lsc_services x where x.id = '4fbaed54-2d3b-1456-8c81-be407838b405'::uuid);
-  insert into ifc.lsc_services (id, lsc_id, cluster_id, district_id, service, served_on, households_served, value_inr, description, source_system, source_record_id)
-  select 'bdddcb11-aea5-767e-0d3d-aea1a0920029'::uuid, 'd0455673-df1c-683c-9047-21377b1a5001'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'chc_booking', (v_today - 49), 30, 12000, 'Sample data for demonstration', 'demo', 'demo:521:ifc:01:lsc:svc:07'
-   where not exists (select 1 from ifc.lsc_services x where x.id = 'bdddcb11-aea5-767e-0d3d-aea1a0920029'::uuid);
-  insert into ifc.lsc_services (id, lsc_id, cluster_id, district_id, service, served_on, households_served, value_inr, description, source_system, source_record_id)
-  select '5ff79ddf-e72b-a010-daf2-80b5d04a0819'::uuid, 'd0455673-df1c-683c-9047-21377b1a5001'::uuid, 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, v_d, 'market_linkage', (v_today - 56), 18, 4000, 'Sample data for demonstration', 'demo', 'demo:521:ifc:01:lsc:svc:08'
-   where not exists (select 1 from ifc.lsc_services x where x.id = '5ff79ddf-e72b-a010-daf2-80b5d04a0819'::uuid);
-  insert into ifc.clusters (id, district_id, geo_unit_id, cluster_code, name_en, name_te, phase, linked_fpo_institution_id, target_households, covered_households, covered_as_of, covered_source, notes, trust_level, verified_at, source_system, source_record_id)
-  select '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, v_m[4], 'DEMO-521-IFC-02', 'Demo Integrated Farming Cluster 02 (sample)', 'డెమో సమీకృత వ్యవసాయ క్లస్టర్ 02 (నమూనా)', 'II', 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, 450, 120, (v_today - 10), 'Sample data for demonstration', 'Sample data for demonstration', 'verified', now(), 'demo', 'demo:521:ifc:02'
-   where not exists (select 1 from ifc.clusters x where x.id = '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid);
-  insert into ifc.cluster_areas (id, cluster_id, district_id, area_unit_id, source_system, source_record_id)
-  select '68f29c7c-4ba7-addc-0169-2aa7add24b05'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, v_v[19], 'demo', 'demo:521:ifc:02:area:01'
-   where not exists (select 1 from ifc.cluster_areas x where x.id = '68f29c7c-4ba7-addc-0169-2aa7add24b05'::uuid) and not exists (select 1 from ifc.cluster_areas y where y.cluster_id = '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid and y.area_unit_id = v_v[19] and y.deleted_at is null) and v_v[19] <> v_m[4];
-  insert into ifc.cluster_areas (id, cluster_id, district_id, area_unit_id, source_system, source_record_id)
-  select '4cfed045-1283-1644-4b94-1adf3918aaf8'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, v_v[20], 'demo', 'demo:521:ifc:02:area:02'
-   where not exists (select 1 from ifc.cluster_areas x where x.id = '4cfed045-1283-1644-4b94-1adf3918aaf8'::uuid) and not exists (select 1 from ifc.cluster_areas y where y.cluster_id = '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid and y.area_unit_id = v_v[20] and y.deleted_at is null) and v_v[20] <> v_m[4];
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select 'bfd709e4-0e69-5644-62e5-151ca4d169fe'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, 'Demo kitchen gardens (sample)', 'డెమో కిచెన్ గార్డెన్లు (నమూనా)', 'agri', 'Sample fund line (demo)', (v_qstart + interval '0 months')::date, 40, 'households', 'verified', now(), 'demo', 'demo:521:ifc:02:plan:01:0'
-   where not exists (select 1 from ifc.plan_lines x where x.id = 'bfd709e4-0e69-5644-62e5-151ca4d169fe'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '03063071-afdf-fb7f-b082-86bbc0519f5e'::uuid, 'bfd709e4-0e69-5644-62e5-151ca4d169fe'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, least((v_qstart + interval '0 months')::date + 12, v_today), 13, 'Sample data for demonstration', 'Demo achievement (sample)', 'verified', now(), 'demo', 'demo:521:ifc:02:plan:01:0:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '03063071-afdf-fb7f-b082-86bbc0519f5e'::uuid) and (v_qstart + interval '0 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select 'ae213c0d-eb57-355d-b22a-b81335bc209d'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, 'Demo kitchen gardens (sample)', 'డెమో కిచెన్ గార్డెన్లు (నమూనా)', 'agri', 'Sample fund line (demo)', (v_qstart + interval '1 months')::date, 40, 'households', 'reported', null, 'demo', 'demo:521:ifc:02:plan:01:1'
-   where not exists (select 1 from ifc.plan_lines x where x.id = 'ae213c0d-eb57-355d-b22a-b81335bc209d'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'c59d220e-6873-6457-be57-f7adcb9922ec'::uuid, 'ae213c0d-eb57-355d-b22a-b81335bc209d'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, least((v_qstart + interval '1 months')::date + 12, v_today), 11, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:02:plan:01:1:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = 'c59d220e-6873-6457-be57-f7adcb9922ec'::uuid) and (v_qstart + interval '1 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '23939282-7e8d-3cdb-0cef-95aac7f7dc4e'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, 'Demo kitchen gardens (sample)', 'డెమో కిచెన్ గార్డెన్లు (నమూనా)', 'agri', 'Sample fund line (demo)', (v_qstart + interval '2 months')::date, 40, 'households', 'reported', null, 'demo', 'demo:521:ifc:02:plan:01:2'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '23939282-7e8d-3cdb-0cef-95aac7f7dc4e'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '11b11220-e668-36f9-f05e-71ac76eab61c'::uuid, '23939282-7e8d-3cdb-0cef-95aac7f7dc4e'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, least((v_qstart + interval '2 months')::date + 12, v_today), 11, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:02:plan:01:2:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '11b11220-e668-36f9-f05e-71ac76eab61c'::uuid) and (v_qstart + interval '2 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select 'd281ab6f-82cc-b65a-8b5e-2852a612606e'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, 'Demo backyard poultry units (sample)', 'డెమో పెరటి కోళ్ల యూనిట్లు (నమూనా)', 'livestock', 'Sample fund line (demo)', (v_qstart + interval '0 months')::date, 25, 'number', 'verified', now(), 'demo', 'demo:521:ifc:02:plan:02:0'
-   where not exists (select 1 from ifc.plan_lines x where x.id = 'd281ab6f-82cc-b65a-8b5e-2852a612606e'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '03304300-087b-f3b6-83bc-654fc7556fb7'::uuid, 'd281ab6f-82cc-b65a-8b5e-2852a612606e'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, least((v_qstart + interval '0 months')::date + 12, v_today), 8, 'Sample data for demonstration', 'Demo achievement (sample)', 'verified', now(), 'demo', 'demo:521:ifc:02:plan:02:0:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '03304300-087b-f3b6-83bc-654fc7556fb7'::uuid) and (v_qstart + interval '0 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '047d83d7-8756-140d-e4c8-48b6b53d90cc'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, 'Demo backyard poultry units (sample)', 'డెమో పెరటి కోళ్ల యూనిట్లు (నమూనా)', 'livestock', 'Sample fund line (demo)', (v_qstart + interval '1 months')::date, 25, 'number', 'reported', null, 'demo', 'demo:521:ifc:02:plan:02:1'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '047d83d7-8756-140d-e4c8-48b6b53d90cc'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '244f6ae9-fadf-d6e0-16e6-01a04d562d69'::uuid, '047d83d7-8756-140d-e4c8-48b6b53d90cc'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, least((v_qstart + interval '1 months')::date + 12, v_today), 11, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:02:plan:02:1:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '244f6ae9-fadf-d6e0-16e6-01a04d562d69'::uuid) and (v_qstart + interval '1 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '047cb072-30f6-73d4-54ac-2216e03702f2'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, 'Demo backyard poultry units (sample)', 'డెమో పెరటి కోళ్ల యూనిట్లు (నమూనా)', 'livestock', 'Sample fund line (demo)', (v_qstart + interval '2 months')::date, 25, 'number', 'reported', null, 'demo', 'demo:521:ifc:02:plan:02:2'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '047cb072-30f6-73d4-54ac-2216e03702f2'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'a0d9ecb3-84d5-6f41-f779-e97b5b96ee31'::uuid, '047cb072-30f6-73d4-54ac-2216e03702f2'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, least((v_qstart + interval '2 months')::date + 12, v_today), 10, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:02:plan:02:2:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = 'a0d9ecb3-84d5-6f41-f779-e97b5b96ee31'::uuid) and (v_qstart + interval '2 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '031476fc-7422-4197-38dc-06664d1017cd'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, 'Demo vermicompost pits (sample)', 'డెమో వర్మీకంపోస్ట్ గుంతలు (నమూనా)', 'production', 'Sample fund line (demo)', (v_qstart + interval '0 months')::date, 15, 'number', 'verified', now(), 'demo', 'demo:521:ifc:02:plan:03:0'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '031476fc-7422-4197-38dc-06664d1017cd'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '2a24d4b7-8901-a7f3-3c76-f8c32e8e1886'::uuid, '031476fc-7422-4197-38dc-06664d1017cd'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, least((v_qstart + interval '0 months')::date + 12, v_today), 8, 'Sample data for demonstration', 'Demo achievement (sample)', 'verified', now(), 'demo', 'demo:521:ifc:02:plan:03:0:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '2a24d4b7-8901-a7f3-3c76-f8c32e8e1886'::uuid) and (v_qstart + interval '0 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select 'fc7ece1e-8422-77e3-ac7c-5746e740e05b'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, 'Demo vermicompost pits (sample)', 'డెమో వర్మీకంపోస్ట్ గుంతలు (నమూనా)', 'production', 'Sample fund line (demo)', (v_qstart + interval '1 months')::date, 15, 'number', 'reported', null, 'demo', 'demo:521:ifc:02:plan:03:1'
-   where not exists (select 1 from ifc.plan_lines x where x.id = 'fc7ece1e-8422-77e3-ac7c-5746e740e05b'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'b905b87c-84c6-aa39-174a-b2d91a22b4bd'::uuid, 'fc7ece1e-8422-77e3-ac7c-5746e740e05b'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, least((v_qstart + interval '1 months')::date + 12, v_today), 8, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:02:plan:03:1:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = 'b905b87c-84c6-aa39-174a-b2d91a22b4bd'::uuid) and (v_qstart + interval '1 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '5bb9e433-f028-0d11-9b5f-1bd288ca3792'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, 'Demo vermicompost pits (sample)', 'డెమో వర్మీకంపోస్ట్ గుంతలు (నమూనా)', 'production', 'Sample fund line (demo)', (v_qstart + interval '2 months')::date, 15, 'number', 'reported', null, 'demo', 'demo:521:ifc:02:plan:03:2'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '5bb9e433-f028-0d11-9b5f-1bd288ca3792'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select 'a0f3378c-212a-c9bc-1ef3-4afab8322164'::uuid, '5bb9e433-f028-0d11-9b5f-1bd288ca3792'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, least((v_qstart + interval '2 months')::date + 12, v_today), 5, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:02:plan:03:2:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = 'a0f3378c-212a-c9bc-1ef3-4afab8322164'::uuid) and (v_qstart + interval '2 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '27838858-9f86-6b8e-d7b9-3223ac5e094a'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, 'Demo produce aggregation (sample)', 'డెమో ఉత్పత్తుల సేకరణ (నమూనా)', 'marketing', 'Sample fund line (demo)', (v_qstart + interval '0 months')::date, 8, 'tonnes', 'verified', now(), 'demo', 'demo:521:ifc:02:plan:04:0'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '27838858-9f86-6b8e-d7b9-3223ac5e094a'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '009b42ac-ac71-5cf7-5bf6-8b18ce38ba19'::uuid, '27838858-9f86-6b8e-d7b9-3223ac5e094a'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, least((v_qstart + interval '0 months')::date + 12, v_today), 4, 'Sample data for demonstration', 'Demo achievement (sample)', 'verified', now(), 'demo', 'demo:521:ifc:02:plan:04:0:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '009b42ac-ac71-5cf7-5bf6-8b18ce38ba19'::uuid) and (v_qstart + interval '0 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select 'fe7855b0-abd3-f491-66a6-8eeca29abde7'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, 'Demo produce aggregation (sample)', 'డెమో ఉత్పత్తుల సేకరణ (నమూనా)', 'marketing', 'Sample fund line (demo)', (v_qstart + interval '1 months')::date, 8, 'tonnes', 'reported', null, 'demo', 'demo:521:ifc:02:plan:04:1'
-   where not exists (select 1 from ifc.plan_lines x where x.id = 'fe7855b0-abd3-f491-66a6-8eeca29abde7'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '91e5477a-0c3c-296c-306d-c8c2af7a767c'::uuid, 'fe7855b0-abd3-f491-66a6-8eeca29abde7'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, least((v_qstart + interval '1 months')::date + 12, v_today), 4, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:02:plan:04:1:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '91e5477a-0c3c-296c-306d-c8c2af7a767c'::uuid) and (v_qstart + interval '1 months')::date <= v_today;
-  insert into ifc.plan_lines (id, cluster_id, district_id, activity_en, activity_te, category, funding_source, period_month, target_value, target_unit, trust_level, verified_at, source_system, source_record_id)
-  select '5de1c6b5-daa5-57f4-cbf7-4787c4d75670'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, 'Demo produce aggregation (sample)', 'డెమో ఉత్పత్తుల సేకరణ (నమూనా)', 'marketing', 'Sample fund line (demo)', (v_qstart + interval '2 months')::date, 8, 'tonnes', 'reported', null, 'demo', 'demo:521:ifc:02:plan:04:2'
-   where not exists (select 1 from ifc.plan_lines x where x.id = '5de1c6b5-daa5-57f4-cbf7-4787c4d75670'::uuid);
-  insert into ifc.achievements (id, plan_line_id, cluster_id, district_id, achieved_on, value, source_note, notes, trust_level, verified_at, source_system, source_record_id)
-  select '7dbfb148-f028-5214-83da-1d78334f7666'::uuid, '5de1c6b5-daa5-57f4-cbf7-4787c4d75670'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, least((v_qstart + interval '2 months')::date + 12, v_today), 4, 'Sample data for demonstration', 'Demo achievement (sample)', 'reported', null, 'demo', 'demo:521:ifc:02:plan:04:2:ach'
-   where not exists (select 1 from ifc.achievements x where x.id = '7dbfb148-f028-5214-83da-1d78334f7666'::uuid) and (v_qstart + interval '2 months')::date <= v_today;
-  insert into ifc.lscs (id, cluster_id, district_id, name_en, name_te, status, services, location_unit_id, location_note, opened_on, source_system, source_record_id)
-  select '204c144b-f0c9-0c3f-c73e-8aded90cffc0'::uuid, '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, v_d, 'Demo Livelihood Service Centre 02 (sample)', 'డెమో జీవనోపాధి సేవా కేంద్రం 02 (నమూనా)', 'premises_identified', array['inputs']::text[], v_v[20], 'Sample premises (demo)', null, 'demo', 'demo:521:ifc:02:lsc'
-   where not exists (select 1 from ifc.lscs x where x.id = '204c144b-f0c9-0c3f-c73e-8aded90cffc0'::uuid);
+  update inst.registrations set trust_level = 'verified' where institution_id in ('64ebbf31-3025-cc26-dde7-2f624d15c26d'::uuid, 'bf63e15d-8257-7893-99c3-452bc23ef8b3'::uuid, 'b1f16129-6dc5-7af0-8d50-4ce9191146be'::uuid, '170255c7-8196-318f-2db5-6e77c924c26f'::uuid, '46add588-3463-0eb7-da76-cb7f448d513b'::uuid, '9e8299b7-ad60-cc3f-b595-cb1255a720de'::uuid, 'd6a9f0c1-4938-9554-399c-184b105037b4'::uuid, '16a760a6-e796-507c-6c94-6b876dcefab1'::uuid, '340d09e3-9897-dfa3-97a1-4966f68635ba'::uuid, '8162e31f-124b-9574-8a71-399c9bf22071'::uuid, 'b4a8be7d-9260-129d-25a4-d6d909345a44'::uuid, '1bf110f3-86b1-8e14-1ca1-a87b8cd1e510'::uuid, '33eb1419-eb4c-821e-d222-f3e86fe77744'::uuid, '88abebeb-48f9-48fc-adb0-c5345d223470'::uuid, 'cde3e5db-c40b-cf69-77e0-bf300c3b0388'::uuid, 'ced413ea-db6d-abb8-094f-300e3c1c187b'::uuid, '4df3f134-d295-7f86-3dfe-ae87063b313a'::uuid, '6442b4f1-fcf4-f76a-cb47-4dca1f89bbc6'::uuid, '87d3126f-5cea-ed34-b401-93323bb0fe7d'::uuid, 'f7b1836a-d0e7-b903-251c-657de80aaa5e'::uuid, '12b680c0-4d4b-7783-2484-8214b1ca4515'::uuid, 'a365cd2e-4a78-39f6-9c81-97f5ad1fe720'::uuid) and source_system = 'demo' and trust_level = 'reported';
+  update inst.shg_details set trust_level = 'verified' where institution_id in ('64ebbf31-3025-cc26-dde7-2f624d15c26d'::uuid, 'bf63e15d-8257-7893-99c3-452bc23ef8b3'::uuid, 'b1f16129-6dc5-7af0-8d50-4ce9191146be'::uuid, '170255c7-8196-318f-2db5-6e77c924c26f'::uuid, '46add588-3463-0eb7-da76-cb7f448d513b'::uuid, '9e8299b7-ad60-cc3f-b595-cb1255a720de'::uuid, 'd6a9f0c1-4938-9554-399c-184b105037b4'::uuid, '16a760a6-e796-507c-6c94-6b876dcefab1'::uuid, '340d09e3-9897-dfa3-97a1-4966f68635ba'::uuid, '8162e31f-124b-9574-8a71-399c9bf22071'::uuid, 'b4a8be7d-9260-129d-25a4-d6d909345a44'::uuid, '1bf110f3-86b1-8e14-1ca1-a87b8cd1e510'::uuid, '33eb1419-eb4c-821e-d222-f3e86fe77744'::uuid, '88abebeb-48f9-48fc-adb0-c5345d223470'::uuid, 'cde3e5db-c40b-cf69-77e0-bf300c3b0388'::uuid, 'ced413ea-db6d-abb8-094f-300e3c1c187b'::uuid, '4df3f134-d295-7f86-3dfe-ae87063b313a'::uuid, '6442b4f1-fcf4-f76a-cb47-4dca1f89bbc6'::uuid, '87d3126f-5cea-ed34-b401-93323bb0fe7d'::uuid, 'f7b1836a-d0e7-b903-251c-657de80aaa5e'::uuid, '12b680c0-4d4b-7783-2484-8214b1ca4515'::uuid, 'a365cd2e-4a78-39f6-9c81-97f5ad1fe720'::uuid) and source_system = 'demo' and trust_level = 'reported';
+  update inst.fpo_details set trust_level = 'verified' where institution_id in ('64ebbf31-3025-cc26-dde7-2f624d15c26d'::uuid, 'bf63e15d-8257-7893-99c3-452bc23ef8b3'::uuid, 'b1f16129-6dc5-7af0-8d50-4ce9191146be'::uuid, '170255c7-8196-318f-2db5-6e77c924c26f'::uuid, '46add588-3463-0eb7-da76-cb7f448d513b'::uuid, '9e8299b7-ad60-cc3f-b595-cb1255a720de'::uuid, 'd6a9f0c1-4938-9554-399c-184b105037b4'::uuid, '16a760a6-e796-507c-6c94-6b876dcefab1'::uuid, '340d09e3-9897-dfa3-97a1-4966f68635ba'::uuid, '8162e31f-124b-9574-8a71-399c9bf22071'::uuid, 'b4a8be7d-9260-129d-25a4-d6d909345a44'::uuid, '1bf110f3-86b1-8e14-1ca1-a87b8cd1e510'::uuid, '33eb1419-eb4c-821e-d222-f3e86fe77744'::uuid, '88abebeb-48f9-48fc-adb0-c5345d223470'::uuid, 'cde3e5db-c40b-cf69-77e0-bf300c3b0388'::uuid, 'ced413ea-db6d-abb8-094f-300e3c1c187b'::uuid, '4df3f134-d295-7f86-3dfe-ae87063b313a'::uuid, '6442b4f1-fcf4-f76a-cb47-4dca1f89bbc6'::uuid, '87d3126f-5cea-ed34-b401-93323bb0fe7d'::uuid, 'f7b1836a-d0e7-b903-251c-657de80aaa5e'::uuid, '12b680c0-4d4b-7783-2484-8214b1ca4515'::uuid, 'a365cd2e-4a78-39f6-9c81-97f5ad1fe720'::uuid) and source_system = 'demo' and trust_level = 'reported';
+  update inst.institutions set trust_level = 'verified' where id in ('64ebbf31-3025-cc26-dde7-2f624d15c26d'::uuid, 'bf63e15d-8257-7893-99c3-452bc23ef8b3'::uuid, 'b1f16129-6dc5-7af0-8d50-4ce9191146be'::uuid, '170255c7-8196-318f-2db5-6e77c924c26f'::uuid, '46add588-3463-0eb7-da76-cb7f448d513b'::uuid, '9e8299b7-ad60-cc3f-b595-cb1255a720de'::uuid, 'd6a9f0c1-4938-9554-399c-184b105037b4'::uuid, '16a760a6-e796-507c-6c94-6b876dcefab1'::uuid, '340d09e3-9897-dfa3-97a1-4966f68635ba'::uuid, '8162e31f-124b-9574-8a71-399c9bf22071'::uuid, 'b4a8be7d-9260-129d-25a4-d6d909345a44'::uuid, '1bf110f3-86b1-8e14-1ca1-a87b8cd1e510'::uuid, '33eb1419-eb4c-821e-d222-f3e86fe77744'::uuid, '88abebeb-48f9-48fc-adb0-c5345d223470'::uuid, 'cde3e5db-c40b-cf69-77e0-bf300c3b0388'::uuid, 'ced413ea-db6d-abb8-094f-300e3c1c187b'::uuid, '4df3f134-d295-7f86-3dfe-ae87063b313a'::uuid, '6442b4f1-fcf4-f76a-cb47-4dca1f89bbc6'::uuid, '87d3126f-5cea-ed34-b401-93323bb0fe7d'::uuid, 'f7b1836a-d0e7-b903-251c-657de80aaa5e'::uuid, '12b680c0-4d4b-7783-2484-8214b1ca4515'::uuid, 'a365cd2e-4a78-39f6-9c81-97f5ad1fe720'::uuid) and source_system = 'demo' and trust_level = 'reported';
 
   -- Projects (generic facility template): accepted stage moves, a late milestone with its delay reason, pending updates for review.
   insert into proj.projects (id, district_id, geo_unit_id, project_type_id, programme_id, name_en, name_te, description, source_reference, sanctioned_on, start_date, sanctioned_amount, details, source_system, source_record_id)
-  select 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, v_d, v_m[1], v_type_fac, v_prog[1], 'Demo processing unit project (sample)', null, 'Sample data for demonstration. Not a real project.', 'Sample sanction letter (demo)', (v_today - 155), (v_today - 150), 2500000, '{"gramanidhi_proposal_id":"DEMO-REF-01 (sample)","capacity_mt_per_day":2}'::jsonb, 'demo', 'demo:521:prj:01'
+  select 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, v_d, v_m[1], v_type_fac, null, 'Demo processing unit project (sample)', null, 'Sample data for demonstration. Not a real project.', 'Sample sanction letter (demo)', (v_today - 155), (v_today - 150), 2500000, '{"gramanidhi_proposal_id":"DEMO-REF-01 (sample)","capacity_mt_per_day":2}'::jsonb, 'demo', 'demo:521:prj:01'
    where not exists (select 1 from proj.projects x where x.id = 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid) and v_type_fac is not null;
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select 'ee84edbb-6fd4-8b0c-88c8-95d5191e63bf'::uuid, 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, null, v_d, 'status_change', 'funds_released', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 130)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:01:ev:01'
@@ -1131,7 +635,7 @@ begin
   select '5a22d439-47a6-633e-84ce-e0f9d5acf102'::uuid, 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, null, v_d, 'status_change', 'installed', 'water_issue', 'Installed after the water connection (sample, awaiting review).', '{}'::jsonb, (((v_today - 2)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'pending', 'demo', 'demo:521:prj:01:ev:09'
    where not exists (select 1 from proj.events x where x.id = '5a22d439-47a6-633e-84ce-e0f9d5acf102'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, activity_en, investment_amount, start_date, source_system, source_record_id)
-  select 'a08df81d-19c4-f20b-03a6-4bf9f1522cfb'::uuid, 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, v_d, v_v[2], 'facility', 'Demo processing shed (sample)', 'Sample data for demonstration (unit)', 900000, (v_today - 140), 'demo', 'demo:521:prj:01:unit:01'
+  select 'a08df81d-19c4-f20b-03a6-4bf9f1522cfb'::uuid, 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, v_d, v_v[2], 'facility', 'Demo processing shed (sample)', 'Sample data for demonstration (unit)', 800000, (v_today - 140), 'demo', 'demo:521:prj:01:unit:01'
    where not exists (select 1 from proj.units x where x.id = 'a08df81d-19c4-f20b-03a6-4bf9f1522cfb'::uuid) and exists (select 1 from proj.projects y where y.id = 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select '7760414b-6b04-e663-b4f6-854de92e2a85'::uuid, 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, 'a08df81d-19c4-f20b-03a6-4bf9f1522cfb'::uuid, v_d, 'status_change', 'works', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 70)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:01:unit:01:ev:01'
@@ -1140,13 +644,13 @@ begin
   select '72165651-606f-f3c1-a53d-3c9e420644e6'::uuid, 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, 'a08df81d-19c4-f20b-03a6-4bf9f1522cfb'::uuid, v_d, 'status_change', 'grounded', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 15)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:01:unit:01:ev:02'
    where not exists (select 1 from proj.events x where x.id = '72165651-606f-f3c1-a53d-3c9e420644e6'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, activity_en, investment_amount, start_date, source_system, source_record_id)
-  select '44b2c0b4-e416-70e0-cd7e-121b7adcfa03'::uuid, 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, v_d, v_v[3], 'asset', 'Demo grading machine (sample)', 'Sample data for demonstration (unit)', 400000, (v_today - 140), 'demo', 'demo:521:prj:01:unit:02'
+  select '44b2c0b4-e416-70e0-cd7e-121b7adcfa03'::uuid, 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, v_d, v_v[3], 'asset', 'Demo grading machine (sample)', 'Sample data for demonstration (unit)', 600000, (v_today - 140), 'demo', 'demo:521:prj:01:unit:02'
    where not exists (select 1 from proj.units x where x.id = '44b2c0b4-e416-70e0-cd7e-121b7adcfa03'::uuid) and exists (select 1 from proj.projects y where y.id = 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select '5f64e921-de43-e740-8756-de84ba45acd0'::uuid, 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, '44b2c0b4-e416-70e0-cd7e-121b7adcfa03'::uuid, v_d, 'status_change', 'works', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 60)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:01:unit:02:ev:01'
    where not exists (select 1 from proj.events x where x.id = '5f64e921-de43-e740-8756-de84ba45acd0'::uuid);
   insert into proj.projects (id, district_id, geo_unit_id, project_type_id, programme_id, name_en, name_te, description, source_reference, sanctioned_on, start_date, sanctioned_amount, details, source_system, source_record_id)
-  select '22fb13a2-9d1f-d68d-405c-f1c325e94e9f'::uuid, v_d, v_m[3], v_type_fac, v_prog[2], 'Demo storage godown project (sample)', null, 'Sample data for demonstration. Not a real project.', 'Sample sanction letter (demo)', (v_today - 45), (v_today - 40), 1200000, '{"gramanidhi_proposal_id":"DEMO-REF-02 (sample)","capacity_mt_per_day":4}'::jsonb, 'demo', 'demo:521:prj:02'
+  select '22fb13a2-9d1f-d68d-405c-f1c325e94e9f'::uuid, v_d, v_m[3], v_type_fac, null, 'Demo storage godown project (sample)', null, 'Sample data for demonstration. Not a real project.', 'Sample sanction letter (demo)', (v_today - 45), (v_today - 40), 1200000, '{"gramanidhi_proposal_id":"DEMO-REF-02 (sample)","capacity_mt_per_day":4}'::jsonb, 'demo', 'demo:521:prj:02'
    where not exists (select 1 from proj.projects x where x.id = '22fb13a2-9d1f-d68d-405c-f1c325e94e9f'::uuid) and v_type_fac is not null;
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select '10cd9e94-7d16-cb6a-236d-1f6412a83b65'::uuid, '22fb13a2-9d1f-d68d-405c-f1c325e94e9f'::uuid, null, v_d, 'status_change', 'funds_released', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 15)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:02:ev:01'
@@ -1155,10 +659,10 @@ begin
   select '7408f60b-bb86-e612-a8a8-dca6781170e7'::uuid, '22fb13a2-9d1f-d68d-405c-f1c325e94e9f'::uuid, null, v_d, 'status_change', 'fpo_identified', null, 'Sample update from the field, awaiting review.', '{}'::jsonb, (((v_today - 1)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'pending', 'demo', 'demo:521:prj:02:ev:02'
    where not exists (select 1 from proj.events x where x.id = '7408f60b-bb86-e612-a8a8-dca6781170e7'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, activity_en, investment_amount, start_date, source_system, source_record_id)
-  select 'e5f2469f-520a-4442-66be-8a025bb8586f'::uuid, '22fb13a2-9d1f-d68d-405c-f1c325e94e9f'::uuid, v_d, v_v[14], 'site', 'Demo godown site (sample)', 'Sample data for demonstration (unit)', 1200000, (v_today - 30), 'demo', 'demo:521:prj:02:unit:01'
+  select 'e5f2469f-520a-4442-66be-8a025bb8586f'::uuid, '22fb13a2-9d1f-d68d-405c-f1c325e94e9f'::uuid, v_d, v_v[14], 'site', 'Demo godown site (sample)', 'Sample data for demonstration (unit)', 600000, (v_today - 30), 'demo', 'demo:521:prj:02:unit:01'
    where not exists (select 1 from proj.units x where x.id = 'e5f2469f-520a-4442-66be-8a025bb8586f'::uuid) and exists (select 1 from proj.projects y where y.id = '22fb13a2-9d1f-d68d-405c-f1c325e94e9f'::uuid);
   insert into proj.projects (id, district_id, geo_unit_id, project_type_id, programme_id, name_en, name_te, description, source_reference, sanctioned_on, start_date, sanctioned_amount, details, source_system, source_record_id)
-  select '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, v_d, v_root, v_type_fac, v_prog[3], 'Demo custom hiring equipment project (sample)', null, 'Sample data for demonstration. Not a real project.', 'Sample sanction letter (demo)', (v_today - 215), (v_today - 210), 1800000, '{"gramanidhi_proposal_id":"DEMO-REF-03 (sample)","capacity_mt_per_day":6}'::jsonb, 'demo', 'demo:521:prj:03'
+  select '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, v_d, v_root, v_type_fac, null, 'Demo custom hiring equipment project (sample)', null, 'Sample data for demonstration. Not a real project.', 'Sample sanction letter (demo)', (v_today - 215), (v_today - 210), 1800000, '{"gramanidhi_proposal_id":"DEMO-REF-03 (sample)","capacity_mt_per_day":6}'::jsonb, 'demo', 'demo:521:prj:03'
    where not exists (select 1 from proj.projects x where x.id = '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid) and v_type_fac is not null;
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select '24b9c27a-c831-b4c4-03f5-18e7e6245874'::uuid, '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, null, v_d, 'status_change', 'funds_released', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 185)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:03:ev:01'
@@ -1185,7 +689,7 @@ begin
   select 'd9c02045-4e43-b83a-dcb1-c633e80b6d16'::uuid, '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, null, v_d, 'status_change', 'operating', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 60)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:03:ev:08'
    where not exists (select 1 from proj.events x where x.id = 'd9c02045-4e43-b83a-dcb1-c633e80b6d16'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, activity_en, investment_amount, start_date, source_system, source_record_id)
-  select 'a9277e0d-5a3b-5e5b-1aa1-aa554a1ae079'::uuid, '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, v_d, v_m[3], 'asset', 'Demo tractor unit (sample)', 'Sample data for demonstration (unit)', 700000, (v_today - 200), 'demo', 'demo:521:prj:03:unit:01'
+  select 'a9277e0d-5a3b-5e5b-1aa1-aa554a1ae079'::uuid, '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, v_d, v_m[3], 'asset', 'Demo tractor unit (sample)', 'Sample data for demonstration (unit)', 800000, (v_today - 200), 'demo', 'demo:521:prj:03:unit:01'
    where not exists (select 1 from proj.units x where x.id = 'a9277e0d-5a3b-5e5b-1aa1-aa554a1ae079'::uuid) and exists (select 1 from proj.projects y where y.id = '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select 'b95a419c-7dce-6245-8355-8e6e976479a0'::uuid, '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, 'a9277e0d-5a3b-5e5b-1aa1-aa554a1ae079'::uuid, v_d, 'status_change', 'works', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 125)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:03:unit:01:ev:01'
@@ -1197,7 +701,7 @@ begin
   select '77acd27f-9ad0-0e76-19cf-f1338b5ca70f'::uuid, '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, 'a9277e0d-5a3b-5e5b-1aa1-aa554a1ae079'::uuid, v_d, 'status_change', 'operating', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 58)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:03:unit:01:ev:03'
    where not exists (select 1 from proj.events x where x.id = '77acd27f-9ad0-0e76-19cf-f1338b5ca70f'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, activity_en, investment_amount, start_date, source_system, source_record_id)
-  select '8bb3607f-af20-68d4-cdde-ef5834d54ab6'::uuid, '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, v_d, v_m[2], 'asset', 'Demo harvester unit (sample)', 'Sample data for demonstration (unit)', 600000, (v_today - 200), 'demo', 'demo:521:prj:03:unit:02'
+  select '8bb3607f-af20-68d4-cdde-ef5834d54ab6'::uuid, '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, v_d, v_m[2], 'asset', 'Demo harvester unit (sample)', 'Sample data for demonstration (unit)', 1100000, (v_today - 200), 'demo', 'demo:521:prj:03:unit:02'
    where not exists (select 1 from proj.units x where x.id = '8bb3607f-af20-68d4-cdde-ef5834d54ab6'::uuid) and exists (select 1 from proj.projects y where y.id = '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select 'aaf5ba5a-da59-6656-6c3a-43f3cb792db5'::uuid, '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, '8bb3607f-af20-68d4-cdde-ef5834d54ab6'::uuid, v_d, 'status_change', 'works', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 120)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:03:unit:02:ev:01'
@@ -1205,72 +709,46 @@ begin
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select 'af47d292-d6b6-612a-40db-6a9217c88070'::uuid, '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, '8bb3607f-af20-68d4-cdde-ef5834d54ab6'::uuid, v_d, 'status_change', 'grounded', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 100)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:03:unit:02:ev:02'
    where not exists (select 1 from proj.events x where x.id = 'af47d292-d6b6-612a-40db-6a9217c88070'::uuid);
-  insert into proj.links (id, project_id, district_id, valid_from, note, object_type, institution_id, role, source_system, source_record_id)
-  select '258d4c28-5794-6540-6673-8031bd09c96a'::uuid, 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'institution', 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, 'implementing_body', 'demo', 'demo:521:prj:01:link:fpo'
-   where not exists (select 1 from proj.links x where x.id = '258d4c28-5794-6540-6673-8031bd09c96a'::uuid) and exists (select 1 from proj.projects y where y.id = 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid);
-  insert into proj.links (id, project_id, district_id, valid_from, note, object_type, programme_id, role, source_system, source_record_id)
-  select '8b767700-9206-3005-4454-75012b58e24a'::uuid, 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'programme', v_prog[1], 'funded_by', 'demo', 'demo:521:prj:01:link:programme'
-   where not exists (select 1 from proj.links x where x.id = '8b767700-9206-3005-4454-75012b58e24a'::uuid) and exists (select 1 from proj.projects y where y.id = 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid) and v_prog[1] is not null;
-  insert into proj.links (id, project_id, district_id, valid_from, note, object_type, chc_centre_id, role, source_system, source_record_id)
-  select 'ca673b68-1c3d-7411-54a0-0846e7e0fabe'::uuid, 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'chc_centre', '4b869d15-b59d-b5da-2b2f-9abe2e0813f8'::uuid, 'delivery_point', 'demo', 'demo:521:prj:01:link:chc'
-   where not exists (select 1 from proj.links x where x.id = 'ca673b68-1c3d-7411-54a0-0846e7e0fabe'::uuid) and exists (select 1 from proj.projects y where y.id = 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid);
-  insert into proj.links (id, project_id, district_id, valid_from, note, object_type, ifc_cluster_id, role, source_system, source_record_id)
-  select 'a4647bbd-8097-c1e4-71aa-acd4a8bc4230'::uuid, 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'ifc_cluster', 'bcd810d8-0333-e219-5cfc-00bdd17e7490'::uuid, 'located_in', 'demo', 'demo:521:prj:01:link:ifc'
-   where not exists (select 1 from proj.links x where x.id = 'a4647bbd-8097-c1e4-71aa-acd4a8bc4230'::uuid) and exists (select 1 from proj.projects y where y.id = 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid);
   insert into proj.links (id, project_id, district_id, valid_from, note, object_type, object_geo_unit_id, role, source_system, source_record_id)
   select 'ed86b3e1-36db-0efc-6eb0-3940f15a129d'::uuid, 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'geo_unit', v_v[2], 'location', 'demo', 'demo:521:prj:01:link:place'
    where not exists (select 1 from proj.links x where x.id = 'ed86b3e1-36db-0efc-6eb0-3940f15a129d'::uuid) and exists (select 1 from proj.projects y where y.id = 'ede96a17-4f06-3158-c382-a1e72754c31e'::uuid);
-  insert into proj.links (id, project_id, district_id, valid_from, note, object_type, institution_id, role, source_system, source_record_id)
-  select '05a2a01f-00f1-1210-ec5b-a6cdfdae8488'::uuid, '22fb13a2-9d1f-d68d-405c-f1c325e94e9f'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'institution', '3c51a551-8a50-4951-9718-8719047e51a2'::uuid, 'fund_recipient', 'demo', 'demo:521:prj:02:link:ms'
-   where not exists (select 1 from proj.links x where x.id = '05a2a01f-00f1-1210-ec5b-a6cdfdae8488'::uuid) and exists (select 1 from proj.projects y where y.id = '22fb13a2-9d1f-d68d-405c-f1c325e94e9f'::uuid);
   insert into proj.links (id, project_id, district_id, valid_from, note, object_type, object_geo_unit_id, role, source_system, source_record_id)
   select 'f64657cb-e9b6-e4bf-3e90-16dcf78142f2'::uuid, '22fb13a2-9d1f-d68d-405c-f1c325e94e9f'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'geo_unit', v_m[3], 'coverage', 'demo', 'demo:521:prj:02:link:place'
    where not exists (select 1 from proj.links x where x.id = 'f64657cb-e9b6-e4bf-3e90-16dcf78142f2'::uuid) and exists (select 1 from proj.projects y where y.id = '22fb13a2-9d1f-d68d-405c-f1c325e94e9f'::uuid);
   insert into proj.links (id, project_id, district_id, valid_from, note, object_type, institution_id, role, members_covered, source_system, source_record_id)
   select '4ad06552-e6d0-2409-d022-a15f23ff5383'::uuid, '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'institution', '48b363d2-7935-6829-c3cc-c973e153aaf9'::uuid, 'beneficiary', 120, 'demo', 'demo:521:prj:03:link:vo'
    where not exists (select 1 from proj.links x where x.id = '4ad06552-e6d0-2409-d022-a15f23ff5383'::uuid) and exists (select 1 from proj.projects y where y.id = '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid);
-  insert into proj.links (id, project_id, district_id, valid_from, note, object_type, programme_id, role, source_system, source_record_id)
-  select '455ab9aa-824d-cd2f-591a-14934524feec'::uuid, '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'programme', v_prog[3], 'counts_towards', 'demo', 'demo:521:prj:03:link:programme'
-   where not exists (select 1 from proj.links x where x.id = '455ab9aa-824d-cd2f-591a-14934524feec'::uuid) and exists (select 1 from proj.projects y where y.id = '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid) and v_prog[3] is not null;
-  insert into proj.links (id, project_id, district_id, valid_from, note, object_type, ifc_cluster_id, role, source_system, source_record_id)
-  select '7f65fa37-b08e-c21c-e8ad-cb94fad38107'::uuid, '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'ifc_cluster', '9737ae4a-3f95-af7d-470f-ccde15f43799'::uuid, 'covers', 'demo', 'demo:521:prj:03:link:ifc'
-   where not exists (select 1 from proj.links x where x.id = '7f65fa37-b08e-c21c-e8ad-cb94fad38107'::uuid) and exists (select 1 from proj.projects y where y.id = '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid);
-  insert into proj.links (id, project_id, district_id, valid_from, note, object_type, chc_centre_id, role, source_system, source_record_id)
-  select '51df0f61-6c8f-5d20-2202-d4dd92bd19c3'::uuid, '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'chc_centre', 'ea585893-b492-0777-6960-2058ce2c5b1a'::uuid, 'created_by_project', 'demo', 'demo:521:prj:03:link:chc'
-   where not exists (select 1 from proj.links x where x.id = '51df0f61-6c8f-5d20-2202-d4dd92bd19c3'::uuid) and exists (select 1 from proj.projects y where y.id = '17e9eb08-ddd7-54ba-4ab2-4d519560e0a0'::uuid);
-  update chc.equipment set unit_id = 'a9277e0d-5a3b-5e5b-1aa1-aa554a1ae079'::uuid where id = 'dfeb76a6-b10d-05bb-d2c7-876e38934eb4'::uuid and unit_id is null
-     and exists (select 1 from proj.units y where y.id = 'a9277e0d-5a3b-5e5b-1aa1-aa554a1ae079'::uuid);
 
   -- Women entrepreneurs pipeline: individual enterprises across the stages, each linked to a demo SHG (no names).
   insert into proj.projects (id, district_id, geo_unit_id, project_type_id, programme_id, name_en, name_te, description, source_reference, sanctioned_on, start_date, sanctioned_amount, details, source_system, source_record_id)
   select 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_root, v_type_ent, null, 'Demo women entrepreneurs pipeline (sample)', 'డెమో మహిళా వ్యవస్థాపకుల పైప్‌లైన్ (నమూనా)', 'Sample data for demonstration. Enterprises are known by their code only.', null, null, (v_today - 240), null, '{}'::jsonb, 'demo', 'demo:521:prj:ent'
    where not exists (select 1 from proj.projects x where x.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid) and v_type_ent is not null;
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select '324bc7bc-9ef0-90a4-5d2e-b2f5191de648'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[1], 'individual_enterprise', null, 'agriculture', 'Sample agriculture enterprise (demo)', true, 300000, null, null, (v_today - 68), 'demo', 'demo:521:prj:ent:unit:01'
+  select '324bc7bc-9ef0-90a4-5d2e-b2f5191de648'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[1], 'individual_enterprise', null, 'agriculture', 'Sample agriculture enterprise (demo)', true, 230000, null, null, (v_today - 68), 'demo', 'demo:521:prj:ent:unit:01'
    where not exists (select 1 from proj.units x where x.id = '324bc7bc-9ef0-90a4-5d2e-b2f5191de648'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.links (id, project_id, unit_id, district_id, object_type, institution_id, role, valid_from, note, source_system, source_record_id)
   select '27dae026-e26f-6912-d2d5-d54a674edd02'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '324bc7bc-9ef0-90a4-5d2e-b2f5191de648'::uuid, v_d, 'institution', 'd6a9f0c1-4938-9554-399c-184b105037b4'::uuid, 'enterprise_shg', (v_today - 68), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:01:shg'
    where not exists (select 1 from proj.links x where x.id = '27dae026-e26f-6912-d2d5-d54a674edd02'::uuid) and exists (select 1 from proj.units y where y.id = '324bc7bc-9ef0-90a4-5d2e-b2f5191de648'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select '298f0767-9ece-f748-f43f-ae71c326460b'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[3], 'individual_enterprise', null, 'livestock', 'Sample livestock enterprise (demo)', true, 60000, null, null, (v_today - 76), 'demo', 'demo:521:prj:ent:unit:02'
+  select '298f0767-9ece-f748-f43f-ae71c326460b'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[3], 'individual_enterprise', null, 'livestock', 'Sample livestock enterprise (demo)', true, 200000, null, null, (v_today - 76), 'demo', 'demo:521:prj:ent:unit:02'
    where not exists (select 1 from proj.units x where x.id = '298f0767-9ece-f748-f43f-ae71c326460b'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.links (id, project_id, unit_id, district_id, object_type, institution_id, role, valid_from, note, source_system, source_record_id)
   select '48632cac-c601-3290-24ce-78d41c81582c'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '298f0767-9ece-f748-f43f-ae71c326460b'::uuid, v_d, 'institution', '16a760a6-e796-507c-6c94-6b876dcefab1'::uuid, 'enterprise_shg', (v_today - 76), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:02:shg'
    where not exists (select 1 from proj.links x where x.id = '48632cac-c601-3290-24ce-78d41c81582c'::uuid) and exists (select 1 from proj.units y where y.id = '298f0767-9ece-f748-f43f-ae71c326460b'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select '1ce3fcbf-1f1d-44a0-d078-d7a829ac209f'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[5], 'individual_enterprise', null, 'manufacturing', 'Sample manufacturing enterprise (demo)', false, 210000, null, null, (v_today - 84), 'demo', 'demo:521:prj:ent:unit:03'
+  select '1ce3fcbf-1f1d-44a0-d078-d7a829ac209f'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[5], 'individual_enterprise', null, 'manufacturing', 'Sample manufacturing enterprise (demo)', false, 270000, null, null, (v_today - 84), 'demo', 'demo:521:prj:ent:unit:03'
    where not exists (select 1 from proj.units x where x.id = '1ce3fcbf-1f1d-44a0-d078-d7a829ac209f'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.links (id, project_id, unit_id, district_id, object_type, institution_id, role, valid_from, note, source_system, source_record_id)
   select '3db939df-42f5-bcc9-0140-5e2d4ffccfc6'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '1ce3fcbf-1f1d-44a0-d078-d7a829ac209f'::uuid, v_d, 'institution', '340d09e3-9897-dfa3-97a1-4966f68635ba'::uuid, 'enterprise_shg', (v_today - 84), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:03:shg'
    where not exists (select 1 from proj.links x where x.id = '3db939df-42f5-bcc9-0140-5e2d4ffccfc6'::uuid) and exists (select 1 from proj.units y where y.id = '1ce3fcbf-1f1d-44a0-d078-d7a829ac209f'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select '93d4d466-00be-ad61-02e2-ede88375e12e'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[5], 'individual_enterprise', null, 'horticulture', 'Sample horticulture enterprise (demo)', true, 90000, null, null, (v_today - 92), 'demo', 'demo:521:prj:ent:unit:04'
+  select '93d4d466-00be-ad61-02e2-ede88375e12e'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[5], 'individual_enterprise', null, 'horticulture', 'Sample horticulture enterprise (demo)', true, 200000, null, null, (v_today - 92), 'demo', 'demo:521:prj:ent:unit:04'
    where not exists (select 1 from proj.units x where x.id = '93d4d466-00be-ad61-02e2-ede88375e12e'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.links (id, project_id, unit_id, district_id, object_type, institution_id, role, valid_from, note, source_system, source_record_id)
   select 'd270c376-f80b-4cf9-9a20-1af982cd3634'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '93d4d466-00be-ad61-02e2-ede88375e12e'::uuid, v_d, 'institution', '8162e31f-124b-9574-8a71-399c9bf22071'::uuid, 'enterprise_shg', (v_today - 92), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:04:shg'
    where not exists (select 1 from proj.links x where x.id = 'd270c376-f80b-4cf9-9a20-1af982cd3634'::uuid) and exists (select 1 from proj.units y where y.id = '93d4d466-00be-ad61-02e2-ede88375e12e'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select '13d8cd23-e94a-49ed-92ec-3c3f88ecc5d5'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[7], 'individual_enterprise', null, 'services', 'Sample services enterprise (demo)', true, 120000, null, null, (v_today - 100), 'demo', 'demo:521:prj:ent:unit:05'
+  select '13d8cd23-e94a-49ed-92ec-3c3f88ecc5d5'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[7], 'individual_enterprise', null, 'services', 'Sample services enterprise (demo)', true, 230000, null, null, (v_today - 100), 'demo', 'demo:521:prj:ent:unit:05'
    where not exists (select 1 from proj.units x where x.id = '13d8cd23-e94a-49ed-92ec-3c3f88ecc5d5'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select 'c6ba7987-2920-331c-a74e-15366a212da7'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '13d8cd23-e94a-49ed-92ec-3c3f88ecc5d5'::uuid, v_d, 'status_change', 'credit_sanctioned', null, 'Loan sanctioned (sample update, awaiting review).', '{}'::jsonb, (((v_today - 3)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'pending', 'demo', 'demo:521:prj:ent:unit:05:ev:01'
@@ -1279,7 +757,7 @@ begin
   select '3db860e7-f6b8-65dd-e415-fd88c7ec86d3'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '13d8cd23-e94a-49ed-92ec-3c3f88ecc5d5'::uuid, v_d, 'institution', 'b4a8be7d-9260-129d-25a4-d6d909345a44'::uuid, 'enterprise_shg', (v_today - 100), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:05:shg'
    where not exists (select 1 from proj.links x where x.id = '3db860e7-f6b8-65dd-e415-fd88c7ec86d3'::uuid) and exists (select 1 from proj.units y where y.id = '13d8cd23-e94a-49ed-92ec-3c3f88ecc5d5'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select '7f693662-1e06-e863-c33d-73be14630253'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[9], 'individual_enterprise', null, 'fisheries', 'Sample fisheries enterprise (demo)', false, 250000, null, null, (v_today - 108), 'demo', 'demo:521:prj:ent:unit:06'
+  select '7f693662-1e06-e863-c33d-73be14630253'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[9], 'individual_enterprise', null, 'fisheries', 'Sample fisheries enterprise (demo)', false, 210000, null, null, (v_today - 108), 'demo', 'demo:521:prj:ent:unit:06'
    where not exists (select 1 from proj.units x where x.id = '7f693662-1e06-e863-c33d-73be14630253'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select '680af749-1aff-8055-5e6b-95eb40de529a'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '7f693662-1e06-e863-c33d-73be14630253'::uuid, v_d, 'status_change', 'credit_sanctioned', null, 'Loan sanctioned (sample update, awaiting review).', '{}'::jsonb, (((v_today - 3)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'pending', 'demo', 'demo:521:prj:ent:unit:06:ev:01'
@@ -1288,7 +766,7 @@ begin
   select '09d45f27-6310-04bd-e1d7-7b8d17748fb6'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '7f693662-1e06-e863-c33d-73be14630253'::uuid, v_d, 'institution', '1bf110f3-86b1-8e14-1ca1-a87b8cd1e510'::uuid, 'enterprise_shg', (v_today - 108), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:06:shg'
    where not exists (select 1 from proj.links x where x.id = '09d45f27-6310-04bd-e1d7-7b8d17748fb6'::uuid) and exists (select 1 from proj.units y where y.id = '7f693662-1e06-e863-c33d-73be14630253'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select '6add6c6d-0053-aad8-7541-7181b3c748fc'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[11], 'individual_enterprise', null, 'trading', 'Sample trading enterprise (demo)', true, 240000, 180000, v_credit[1], (v_today - 116), 'demo', 'demo:521:prj:ent:unit:07'
+  select '6add6c6d-0053-aad8-7541-7181b3c748fc'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[11], 'individual_enterprise', null, 'trading', 'Sample trading enterprise (demo)', true, 100000, 190000, v_credit[1], (v_today - 116), 'demo', 'demo:521:prj:ent:unit:07'
    where not exists (select 1 from proj.units x where x.id = '6add6c6d-0053-aad8-7541-7181b3c748fc'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select '5ed3e9c6-6248-38c8-4de3-d190b96b3b09'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '6add6c6d-0053-aad8-7541-7181b3c748fc'::uuid, v_d, 'status_change', 'credit_sanctioned', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 96)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:ent:unit:07:ev:01'
@@ -1297,7 +775,7 @@ begin
   select '09293605-33da-1b1e-b3ba-49a356f0f6f3'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '6add6c6d-0053-aad8-7541-7181b3c748fc'::uuid, v_d, 'institution', '33eb1419-eb4c-821e-d222-f3e86fe77744'::uuid, 'enterprise_shg', (v_today - 116), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:07:shg'
    where not exists (select 1 from proj.links x where x.id = '09293605-33da-1b1e-b3ba-49a356f0f6f3'::uuid) and exists (select 1 from proj.units y where y.id = '6add6c6d-0053-aad8-7541-7181b3c748fc'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select '85b57487-1c82-0d96-110f-b7f0da00dbe8'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[11], 'individual_enterprise', null, 'sericulture', 'Sample sericulture enterprise (demo)', true, 50000, 190000, v_credit[1], (v_today - 124), 'demo', 'demo:521:prj:ent:unit:08'
+  select '85b57487-1c82-0d96-110f-b7f0da00dbe8'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[11], 'individual_enterprise', null, 'sericulture', 'Sample sericulture enterprise (demo)', true, 240000, 30000, v_credit[1], (v_today - 124), 'demo', 'demo:521:prj:ent:unit:08'
    where not exists (select 1 from proj.units x where x.id = '85b57487-1c82-0d96-110f-b7f0da00dbe8'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select '36bbd7a0-0b46-da6e-fcab-e840f316c606'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '85b57487-1c82-0d96-110f-b7f0da00dbe8'::uuid, v_d, 'status_change', 'credit_sanctioned', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 104)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:ent:unit:08:ev:01'
@@ -1306,7 +784,7 @@ begin
   select '4eb10098-6d75-a14b-9c4d-1a7c5ac462c5'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '85b57487-1c82-0d96-110f-b7f0da00dbe8'::uuid, v_d, 'institution', '88abebeb-48f9-48fc-adb0-c5345d223470'::uuid, 'enterprise_shg', (v_today - 124), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:08:shg'
    where not exists (select 1 from proj.links x where x.id = '4eb10098-6d75-a14b-9c4d-1a7c5ac462c5'::uuid) and exists (select 1 from proj.units y where y.id = '85b57487-1c82-0d96-110f-b7f0da00dbe8'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select '71242c8a-4e7f-ab84-db80-c0ac8328671f'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[13], 'individual_enterprise', null, 'apiculture', 'Sample apiculture enterprise (demo)', false, 110000, 60000, v_credit[1], (v_today - 132), 'demo', 'demo:521:prj:ent:unit:09'
+  select '71242c8a-4e7f-ab84-db80-c0ac8328671f'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[13], 'individual_enterprise', null, 'apiculture', 'Sample apiculture enterprise (demo)', false, 270000, 170000, v_credit[1], (v_today - 132), 'demo', 'demo:521:prj:ent:unit:09'
    where not exists (select 1 from proj.units x where x.id = '71242c8a-4e7f-ab84-db80-c0ac8328671f'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select '1e06a1c0-dcd9-858d-4397-3017bb0ca37a'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '71242c8a-4e7f-ab84-db80-c0ac8328671f'::uuid, v_d, 'status_change', 'credit_sanctioned', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 112)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:ent:unit:09:ev:01'
@@ -1318,7 +796,7 @@ begin
   select '34a842f0-0654-ca19-89ab-bc8b614e47da'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '71242c8a-4e7f-ab84-db80-c0ac8328671f'::uuid, v_d, 'institution', 'cde3e5db-c40b-cf69-77e0-bf300c3b0388'::uuid, 'enterprise_shg', (v_today - 132), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:09:shg'
    where not exists (select 1 from proj.links x where x.id = '34a842f0-0654-ca19-89ab-bc8b614e47da'::uuid) and exists (select 1 from proj.units y where y.id = '71242c8a-4e7f-ab84-db80-c0ac8328671f'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select '7167da25-a87b-9ef3-3e81-bb41564edc2a'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[15], 'individual_enterprise', null, 'agriculture', 'Sample agriculture enterprise (demo)', true, 170000, 180000, v_credit[1], (v_today - 140), 'demo', 'demo:521:prj:ent:unit:10'
+  select '7167da25-a87b-9ef3-3e81-bb41564edc2a'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[15], 'individual_enterprise', null, 'agriculture', 'Sample agriculture enterprise (demo)', true, 90000, 40000, v_credit[1], (v_today - 140), 'demo', 'demo:521:prj:ent:unit:10'
    where not exists (select 1 from proj.units x where x.id = '7167da25-a87b-9ef3-3e81-bb41564edc2a'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select 'f9d368d4-674b-565c-eb8c-ea4961525fdd'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '7167da25-a87b-9ef3-3e81-bb41564edc2a'::uuid, v_d, 'status_change', 'credit_sanctioned', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 120)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:ent:unit:10:ev:01'
@@ -1330,7 +808,7 @@ begin
   select 'b7e5d8b3-7e33-d1ba-cdd7-3020d0987bb4'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '7167da25-a87b-9ef3-3e81-bb41564edc2a'::uuid, v_d, 'institution', 'ced413ea-db6d-abb8-094f-300e3c1c187b'::uuid, 'enterprise_shg', (v_today - 140), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:10:shg'
    where not exists (select 1 from proj.links x where x.id = 'b7e5d8b3-7e33-d1ba-cdd7-3020d0987bb4'::uuid) and exists (select 1 from proj.units y where y.id = '7167da25-a87b-9ef3-3e81-bb41564edc2a'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select '0a57c7e0-2a6e-4ee0-d6c7-5f04ba8d2329'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[17], 'individual_enterprise', null, 'livestock', 'Sample livestock enterprise (demo)', true, 260000, 130000, v_credit[1], (v_today - 148), 'demo', 'demo:521:prj:ent:unit:11'
+  select '0a57c7e0-2a6e-4ee0-d6c7-5f04ba8d2329'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[17], 'individual_enterprise', null, 'livestock', 'Sample livestock enterprise (demo)', true, 80000, 50000, v_credit[1], (v_today - 148), 'demo', 'demo:521:prj:ent:unit:11'
    where not exists (select 1 from proj.units x where x.id = '0a57c7e0-2a6e-4ee0-d6c7-5f04ba8d2329'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select '942746c8-b574-07fc-b95d-a0ed439a5b41'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '0a57c7e0-2a6e-4ee0-d6c7-5f04ba8d2329'::uuid, v_d, 'status_change', 'credit_sanctioned', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 128)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:ent:unit:11:ev:01'
@@ -1342,7 +820,7 @@ begin
   select 'f9cb7bd1-6988-cf40-b5e3-9edceb96f453'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '0a57c7e0-2a6e-4ee0-d6c7-5f04ba8d2329'::uuid, v_d, 'institution', '4df3f134-d295-7f86-3dfe-ae87063b313a'::uuid, 'enterprise_shg', (v_today - 148), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:11:shg'
    where not exists (select 1 from proj.links x where x.id = 'f9cb7bd1-6988-cf40-b5e3-9edceb96f453'::uuid) and exists (select 1 from proj.units y where y.id = '0a57c7e0-2a6e-4ee0-d6c7-5f04ba8d2329'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select '55341880-1854-b435-0cf6-6d91ce0b131c'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[17], 'individual_enterprise', null, 'manufacturing', 'Sample manufacturing enterprise (demo)', false, 150000, 170000, v_credit[1], (v_today - 156), 'demo', 'demo:521:prj:ent:unit:12'
+  select '55341880-1854-b435-0cf6-6d91ce0b131c'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[17], 'individual_enterprise', null, 'manufacturing', 'Sample manufacturing enterprise (demo)', false, 100000, 170000, v_credit[1], (v_today - 156), 'demo', 'demo:521:prj:ent:unit:12'
    where not exists (select 1 from proj.units x where x.id = '55341880-1854-b435-0cf6-6d91ce0b131c'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select 'e216afe2-4560-be98-fb32-3fa15314a6c9'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '55341880-1854-b435-0cf6-6d91ce0b131c'::uuid, v_d, 'status_change', 'credit_sanctioned', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 136)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:ent:unit:12:ev:01'
@@ -1354,7 +832,7 @@ begin
   select '139ace09-c460-b8dd-e1c9-6300a2721973'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '55341880-1854-b435-0cf6-6d91ce0b131c'::uuid, v_d, 'institution', '6442b4f1-fcf4-f76a-cb47-4dca1f89bbc6'::uuid, 'enterprise_shg', (v_today - 156), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:12:shg'
    where not exists (select 1 from proj.links x where x.id = '139ace09-c460-b8dd-e1c9-6300a2721973'::uuid) and exists (select 1 from proj.units y where y.id = '55341880-1854-b435-0cf6-6d91ce0b131c'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select '52ba90db-50e4-99bb-70db-b509bc97b62d'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[19], 'individual_enterprise', null, 'horticulture', 'Sample horticulture enterprise (demo)', true, 130000, 120000, v_credit[1], (v_today - 164), 'demo', 'demo:521:prj:ent:unit:13'
+  select '52ba90db-50e4-99bb-70db-b509bc97b62d'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[19], 'individual_enterprise', null, 'horticulture', 'Sample horticulture enterprise (demo)', true, 70000, 150000, v_credit[1], (v_today - 164), 'demo', 'demo:521:prj:ent:unit:13'
    where not exists (select 1 from proj.units x where x.id = '52ba90db-50e4-99bb-70db-b509bc97b62d'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select 'c385c032-b2b2-d87b-bac5-23afe6543841'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '52ba90db-50e4-99bb-70db-b509bc97b62d'::uuid, v_d, 'status_change', 'credit_sanctioned', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 144)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:ent:unit:13:ev:01'
@@ -1366,7 +844,7 @@ begin
   select '47156eda-7df2-a4f5-6a78-79524405d1c9'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '52ba90db-50e4-99bb-70db-b509bc97b62d'::uuid, v_d, 'institution', '87d3126f-5cea-ed34-b401-93323bb0fe7d'::uuid, 'enterprise_shg', (v_today - 164), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:13:shg'
    where not exists (select 1 from proj.links x where x.id = '47156eda-7df2-a4f5-6a78-79524405d1c9'::uuid) and exists (select 1 from proj.units y where y.id = '52ba90db-50e4-99bb-70db-b509bc97b62d'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select '389fe439-6fed-a7dc-9397-ee60f4e2dafe'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[21], 'individual_enterprise', null, 'services', 'Sample services enterprise (demo)', true, 110000, 170000, v_credit[1], (v_today - 172), 'demo', 'demo:521:prj:ent:unit:14'
+  select '389fe439-6fed-a7dc-9397-ee60f4e2dafe'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[21], 'individual_enterprise', null, 'services', 'Sample services enterprise (demo)', true, 210000, 70000, v_credit[1], (v_today - 172), 'demo', 'demo:521:prj:ent:unit:14'
    where not exists (select 1 from proj.units x where x.id = '389fe439-6fed-a7dc-9397-ee60f4e2dafe'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select '06491c5b-122b-57d9-58a1-bddafb2293d3'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '389fe439-6fed-a7dc-9397-ee60f4e2dafe'::uuid, v_d, 'status_change', 'credit_sanctioned', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 152)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:ent:unit:14:ev:01'
@@ -1378,7 +856,7 @@ begin
   select 'a852bcaa-09da-306a-a055-46208498e7cf'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, '389fe439-6fed-a7dc-9397-ee60f4e2dafe'::uuid, v_d, 'institution', 'f7b1836a-d0e7-b903-251c-657de80aaa5e'::uuid, 'enterprise_shg', (v_today - 172), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:14:shg'
    where not exists (select 1 from proj.links x where x.id = 'a852bcaa-09da-306a-a055-46208498e7cf'::uuid) and exists (select 1 from proj.units y where y.id = '389fe439-6fed-a7dc-9397-ee60f4e2dafe'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select 'bb9d281b-30b7-f7c0-f9de-7d1c0d33c189'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[23], 'individual_enterprise', null, 'fisheries', 'Sample fisheries enterprise (demo)', false, 170000, 140000, v_credit[1], (v_today - 180), 'demo', 'demo:521:prj:ent:unit:15'
+  select 'bb9d281b-30b7-f7c0-f9de-7d1c0d33c189'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[23], 'individual_enterprise', null, 'fisheries', 'Sample fisheries enterprise (demo)', false, 270000, 160000, v_credit[1], (v_today - 180), 'demo', 'demo:521:prj:ent:unit:15'
    where not exists (select 1 from proj.units x where x.id = 'bb9d281b-30b7-f7c0-f9de-7d1c0d33c189'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select '9fd67bf2-b771-b8c3-85bd-84934f687c29'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, 'bb9d281b-30b7-f7c0-f9de-7d1c0d33c189'::uuid, v_d, 'status_change', 'credit_sanctioned', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 160)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:ent:unit:15:ev:01'
@@ -1390,7 +868,7 @@ begin
   select '11ea14e4-6a2c-d285-1940-f5fde54d6aba'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, 'bb9d281b-30b7-f7c0-f9de-7d1c0d33c189'::uuid, v_d, 'institution', '12b680c0-4d4b-7783-2484-8214b1ca4515'::uuid, 'enterprise_shg', (v_today - 180), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:15:shg'
    where not exists (select 1 from proj.links x where x.id = '11ea14e4-6a2c-d285-1940-f5fde54d6aba'::uuid) and exists (select 1 from proj.units y where y.id = 'bb9d281b-30b7-f7c0-f9de-7d1c0d33c189'::uuid);
   insert into proj.units (id, project_id, district_id, geo_unit_id, unit_kind, label, sector_code, activity_en, is_new_enterprise, investment_amount, credit_amount, credit_programme_id, start_date, source_system, source_record_id)
-  select 'e198b5ca-5275-b2ff-1b9e-6812b0d0d15e'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[23], 'individual_enterprise', null, 'trading', 'Sample trading enterprise (demo)', true, 120000, null, null, (v_today - 188), 'demo', 'demo:521:prj:ent:unit:16'
+  select 'e198b5ca-5275-b2ff-1b9e-6812b0d0d15e'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, v_d, v_v[23], 'individual_enterprise', null, 'trading', 'Sample trading enterprise (demo)', true, 100000, null, null, (v_today - 188), 'demo', 'demo:521:prj:ent:unit:16'
    where not exists (select 1 from proj.units x where x.id = 'e198b5ca-5275-b2ff-1b9e-6812b0d0d15e'::uuid) and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid);
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select '3477a26b-7f12-5fa8-ec89-68df60dd442c'::uuid, 'b3dbd992-40be-02fc-79b0-29eddcb19fd1'::uuid, 'e198b5ca-5275-b2ff-1b9e-6812b0d0d15e'::uuid, v_d, 'status_change', 'on_hold', 'beneficiary_not_interested', 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 158)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:521:prj:ent:unit:16:ev:01'
@@ -1445,7 +923,7 @@ begin
   select '2c6fd394-6a4a-4141-4b33-e4be6f7fa12b'::uuid, v_d, v_m[1], v_ck[1], v_c[1], case when v_ck[1] = 'service' then null else 'expected' end, case when v_ck[1] <> 'service' and 'expected' = 'expected' then 40 end, case when v_ck[1] <> 'service' and 'expected' = 'expected' then 60 end, case when v_ck[1] <> 'service' and 'expected' = 'stock' then 60 end, case when v_ck[1] = 'service' then 'Sample capacity (demo)' end, 'Demo variety A (sample)', '{1,2,3}'::smallint[], extract(year from v_today)::smallint, 'Sample grade (demo)', '{}'::text[], 'Sample packing (demo)', 'Sample data for demonstration', 'draft', null, null, 'reported', 'demo', 'demo:521:mkt:lot:01'
    where not exists (select 1 from mkt.lots x where x.id = '2c6fd394-6a4a-4141-4b33-e4be6f7fa12b'::uuid) and v_c[1] is not null;
   insert into mkt.lot_producers (id, lot_id, institution_id, district_id, share_t, note, source_system, source_record_id)
-  select 'da8ba0ba-f898-b62b-2003-0621aa590ceb'::uuid, '2c6fd394-6a4a-4141-4b33-e4be6f7fa12b'::uuid, 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, v_d, null, 'Sample data for demonstration', 'demo', 'demo:521:mkt:lot:01:producer:01'
+  select 'da8ba0ba-f898-b62b-2003-0621aa590ceb'::uuid, '2c6fd394-6a4a-4141-4b33-e4be6f7fa12b'::uuid, '1800e687-8582-43cf-6581-1fd72d679423'::uuid, v_d, null, 'Sample data for demonstration', 'demo', 'demo:521:mkt:lot:01:producer:01'
    where not exists (select 1 from mkt.lot_producers x where x.id = 'da8ba0ba-f898-b62b-2003-0621aa590ceb'::uuid) and exists (select 1 from mkt.lots y where y.id = '2c6fd394-6a4a-4141-4b33-e4be6f7fa12b'::uuid);
   insert into mkt.lot_producers (id, lot_id, institution_id, district_id, share_t, note, source_system, source_record_id)
   select '6d458462-a00f-f4e3-4cac-807a24966f82'::uuid, '2c6fd394-6a4a-4141-4b33-e4be6f7fa12b'::uuid, 'd6a9f0c1-4938-9554-399c-184b105037b4'::uuid, v_d, null, 'Sample data for demonstration', 'demo', 'demo:521:mkt:lot:01:producer:02'
@@ -1454,7 +932,7 @@ begin
   select 'acbe7b22-0de8-ad98-b4a3-d5ece427a253'::uuid, v_d, v_m[1], v_ck[2], v_c[2], case when v_ck[2] = 'service' then null else 'stock' end, case when v_ck[2] <> 'service' and 'stock' = 'expected' then 0 end, case when v_ck[2] <> 'service' and 'stock' = 'expected' then 12 end, case when v_ck[2] <> 'service' and 'stock' = 'stock' then 12 end, case when v_ck[2] = 'service' then 'Sample capacity (demo)' end, 'Demo variety B (sample)', '{11,12,1,2}'::smallint[], extract(year from v_today)::smallint, 'Sample grade (demo)', '{}'::text[], 'Sample packing (demo)', 'Sample data for demonstration', 'draft', now(), 'Sample check (demo)', 'verified', 'demo', 'demo:521:mkt:lot:02'
    where not exists (select 1 from mkt.lots x where x.id = 'acbe7b22-0de8-ad98-b4a3-d5ece427a253'::uuid) and v_c[2] is not null;
   insert into mkt.lot_producers (id, lot_id, institution_id, district_id, share_t, note, source_system, source_record_id)
-  select '42346311-f661-d506-27bc-633f602dbf12'::uuid, 'acbe7b22-0de8-ad98-b4a3-d5ece427a253'::uuid, '3cc65c4a-ed29-0d9b-663e-af547dea16b8'::uuid, v_d, null, 'Sample data for demonstration', 'demo', 'demo:521:mkt:lot:02:producer:01'
+  select '42346311-f661-d506-27bc-633f602dbf12'::uuid, 'acbe7b22-0de8-ad98-b4a3-d5ece427a253'::uuid, 'b4a8be7d-9260-129d-25a4-d6d909345a44'::uuid, v_d, null, 'Sample data for demonstration', 'demo', 'demo:521:mkt:lot:02:producer:01'
    where not exists (select 1 from mkt.lot_producers x where x.id = '42346311-f661-d506-27bc-633f602dbf12'::uuid) and exists (select 1 from mkt.lots y where y.id = 'acbe7b22-0de8-ad98-b4a3-d5ece427a253'::uuid);
   insert into mkt.lots (id, district_id, geo_unit_id, kind, commodity_id, stage, qty_low_t, qty_high_t, qty_t, capacity_text, variety, months, season_year, grade, certifications, packing, notes, status, verified_at, check_note, trust_level, source_system, source_record_id)
   select 'fc85b182-60e9-5a23-fdbf-1b691d2266a9'::uuid, v_d, v_m[2], v_ck[3], v_c[3], case when v_ck[3] = 'service' then null else 'expected' end, case when v_ck[3] <> 'service' and 'expected' = 'expected' then 5 end, case when v_ck[3] <> 'service' and 'expected' = 'expected' then 8 end, case when v_ck[3] <> 'service' and 'expected' = 'stock' then 8 end, case when v_ck[3] = 'service' then 'Sample capacity (demo)' end, 'Demo variety C (sample)', '{3,4,5}'::smallint[], extract(year from v_today)::smallint, 'Sample grade (demo)', '{}'::text[], 'Sample packing (demo)', 'Sample data for demonstration', 'draft', null, null, 'reported', 'demo', 'demo:521:mkt:lot:03'
@@ -1469,13 +947,13 @@ begin
   select 'd7425e20-9209-e1ce-2c29-5fa132a8eec9'::uuid, v_d, v_m[1], v_ck[1], v_c[1], case when v_ck[1] = 'service' then null else 'stock' end, case when v_ck[1] <> 'service' and 'stock' = 'expected' then 0 end, case when v_ck[1] <> 'service' and 'stock' = 'expected' then 20 end, case when v_ck[1] <> 'service' and 'stock' = 'stock' then 20 end, case when v_ck[1] = 'service' then 'Sample capacity (demo)' end, 'Demo variety D (sample)', '{11,12}'::smallint[], extract(year from v_today)::smallint, 'Sample grade (demo)', '{}'::text[], 'Sample packing (demo)', 'Sample data for demonstration', 'draft', now(), 'Sample check (demo)', 'verified', 'demo', 'demo:521:mkt:lot:04'
    where not exists (select 1 from mkt.lots x where x.id = 'd7425e20-9209-e1ce-2c29-5fa132a8eec9'::uuid) and v_c[1] is not null;
   insert into mkt.lot_producers (id, lot_id, institution_id, district_id, share_t, note, source_system, source_record_id)
-  select '43b22f3f-0c2b-48ed-feec-e1d570704706'::uuid, 'd7425e20-9209-e1ce-2c29-5fa132a8eec9'::uuid, 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, v_d, null, 'Sample data for demonstration', 'demo', 'demo:521:mkt:lot:04:producer:01'
+  select '43b22f3f-0c2b-48ed-feec-e1d570704706'::uuid, 'd7425e20-9209-e1ce-2c29-5fa132a8eec9'::uuid, '33eb1419-eb4c-821e-d222-f3e86fe77744'::uuid, v_d, null, 'Sample data for demonstration', 'demo', 'demo:521:mkt:lot:04:producer:01'
    where not exists (select 1 from mkt.lot_producers x where x.id = '43b22f3f-0c2b-48ed-feec-e1d570704706'::uuid) and exists (select 1 from mkt.lots y where y.id = 'd7425e20-9209-e1ce-2c29-5fa132a8eec9'::uuid);
   insert into mkt.lots (id, district_id, geo_unit_id, kind, commodity_id, stage, qty_low_t, qty_high_t, qty_t, capacity_text, variety, months, season_year, grade, certifications, packing, notes, status, verified_at, check_note, published_at, trust_level, source_system, source_record_id)
   select '37fb41d8-82fb-4c10-bd94-74532f17a0a3'::uuid, v_d, v_m[1], v_ck[2], v_c[2], case when v_ck[2] = 'service' then null else 'stock' end, case when v_ck[2] <> 'service' and 'stock' = 'expected' then 0 end, case when v_ck[2] <> 'service' and 'stock' = 'expected' then 10 end, case when v_ck[2] <> 'service' and 'stock' = 'stock' then 10 end, case when v_ck[2] = 'service' then 'Sample capacity (demo)' end, 'Sample lot (demo)', '{1,2,3,4,5,6,7,8,9,10,11,12}'::smallint[], extract(year from v_today)::smallint, 'Sample grade (demo)', '{}'::text[], 'Sample packing (demo)', 'Sample data for demonstration. Published only because the demo pack was loaded with --with-public.', 'published', now(), 'Sample check (demo)', now(), 'published', 'demo', 'demo:521:mkt:lot:public'
    where not exists (select 1 from mkt.lots x where x.id = '37fb41d8-82fb-4c10-bd94-74532f17a0a3'::uuid) and v_public and v_c[2] is not null;
   insert into mkt.lot_producers (id, lot_id, institution_id, district_id, share_t, note, source_system, source_record_id)
-  select '59fa670e-5486-0f65-d6b3-f24f1021b6e8'::uuid, '37fb41d8-82fb-4c10-bd94-74532f17a0a3'::uuid, '3cc65c4a-ed29-0d9b-663e-af547dea16b8'::uuid, v_d, null, 'Sample data for demonstration', 'demo', 'demo:521:mkt:lot:public:producer:01'
+  select '59fa670e-5486-0f65-d6b3-f24f1021b6e8'::uuid, '37fb41d8-82fb-4c10-bd94-74532f17a0a3'::uuid, 'b4a8be7d-9260-129d-25a4-d6d909345a44'::uuid, v_d, null, 'Sample data for demonstration', 'demo', 'demo:521:mkt:lot:public:producer:01'
    where not exists (select 1 from mkt.lot_producers x where x.id = '59fa670e-5486-0f65-d6b3-f24f1021b6e8'::uuid) and exists (select 1 from mkt.lots y where y.id = '37fb41d8-82fb-4c10-bd94-74532f17a0a3'::uuid);
   insert into mkt.enquiries (id, district_id, lot_id, commodity_id, buyer_id, organisation, buyer_type, contact_name, contact_email, channel, received_on, quantity_t, delivery_place, preferred_from, preferred_to, quality_requirements, consent_at, buyer_checked_at, buyer_check_note, stage, introduced_at, notes, source_system, source_record_id)
   select 'bc08d25c-2418-d537-a066-c02043c055c4'::uuid, v_d, '2c6fd394-6a4a-4141-4b33-e4be6f7fa12b'::uuid, (select y.commodity_id from mkt.lots y where y.id = '2c6fd394-6a4a-4141-4b33-e4be6f7fa12b'::uuid), 'f8884c7b-0d33-63d7-a1be-c2f1978bb51b'::uuid, 'Demo buyer 01 — sample traders', 'trader', 'Sample contact (demo)', 'demo.buyer01@example.com', 'email', (v_today - 5), 20, 'Sample delivery place (demo)', (v_today - -15), (v_today - -60), 'Sample quality requirement (demo)', (((v_today - 5)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), null, null, 'enquiry', null, 'Sample data for demonstration', 'demo', 'demo:521:mkt:enq:01'
@@ -1484,7 +962,7 @@ begin
   select '1d678452-02ac-e42e-6ddf-814c1f547cf5'::uuid, v_d, 'acbe7b22-0de8-ad98-b4a3-d5ece427a253'::uuid, (select y.commodity_id from mkt.lots y where y.id = 'acbe7b22-0de8-ad98-b4a3-d5ece427a253'::uuid), '53d964b9-34a0-1876-2ead-8dd9fdd3e086'::uuid, 'Demo buyer 02 — sample processors', 'processor', 'Sample contact (demo)', 'demo.buyer02@example.com', 'phone', (v_today - 12), 12, 'Sample delivery place (demo)', (v_today - -15), (v_today - -60), 'Sample quality requirement (demo)', (((v_today - 12)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), (((v_today - 11)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'Sample call-back check (demo)', 'matched', null, 'Sample data for demonstration', 'demo', 'demo:521:mkt:enq:02'
    where not exists (select 1 from mkt.enquiries x where x.id = '1d678452-02ac-e42e-6ddf-814c1f547cf5'::uuid) and exists (select 1 from mkt.lots y where y.id = 'acbe7b22-0de8-ad98-b4a3-d5ece427a253'::uuid);
   insert into mkt.lot_matches (id, enquiry_id, lot_id, institution_id, district_id, qty_t, note, source_system, source_record_id)
-  select '69d5003e-21ea-bcd5-2a3c-5f36c27223df'::uuid, '1d678452-02ac-e42e-6ddf-814c1f547cf5'::uuid, 'acbe7b22-0de8-ad98-b4a3-d5ece427a253'::uuid, '3cc65c4a-ed29-0d9b-663e-af547dea16b8'::uuid, v_d, 8, 'Sample data for demonstration', 'demo', 'demo:521:mkt:enq:02:match:01'
+  select '69d5003e-21ea-bcd5-2a3c-5f36c27223df'::uuid, '1d678452-02ac-e42e-6ddf-814c1f547cf5'::uuid, 'acbe7b22-0de8-ad98-b4a3-d5ece427a253'::uuid, 'b4a8be7d-9260-129d-25a4-d6d909345a44'::uuid, v_d, 8, 'Sample data for demonstration', 'demo', 'demo:521:mkt:enq:02:match:01'
    where not exists (select 1 from mkt.lot_matches x where x.id = '69d5003e-21ea-bcd5-2a3c-5f36c27223df'::uuid) and exists (select 1 from mkt.enquiries y where y.id = '1d678452-02ac-e42e-6ddf-814c1f547cf5'::uuid);
   insert into mkt.lot_matches (id, enquiry_id, lot_id, institution_id, district_id, qty_t, note, source_system, source_record_id)
   select '567a43dd-7583-284f-3499-b40ac89c69ca'::uuid, '1d678452-02ac-e42e-6ddf-814c1f547cf5'::uuid, 'acbe7b22-0de8-ad98-b4a3-d5ece427a253'::uuid, '8162e31f-124b-9574-8a71-399c9bf22071'::uuid, v_d, 4, 'Sample data for demonstration', 'demo', 'demo:521:mkt:enq:02:match:02'
@@ -1493,7 +971,7 @@ begin
   select '1ef8f354-42a8-d533-465c-d7133a8754cd'::uuid, v_d, 'd7425e20-9209-e1ce-2c29-5fa132a8eec9'::uuid, (select y.commodity_id from mkt.lots y where y.id = 'd7425e20-9209-e1ce-2c29-5fa132a8eec9'::uuid), '555eec69-e2ec-2ac2-eb34-639001d17d89'::uuid, 'Demo buyer 03 — sample retail chain', 'retailer', 'Sample contact (demo)', 'demo.buyer03@example.com', 'letter', (v_today - 20), 15, 'Sample delivery place (demo)', (v_today - -15), (v_today - -60), 'Sample quality requirement (demo)', (((v_today - 20)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), (((v_today - 19)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'Sample call-back check (demo)', 'introduced', (((v_today - 17)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'Sample data for demonstration', 'demo', 'demo:521:mkt:enq:03'
    where not exists (select 1 from mkt.enquiries x where x.id = '1ef8f354-42a8-d533-465c-d7133a8754cd'::uuid) and exists (select 1 from mkt.lots y where y.id = 'd7425e20-9209-e1ce-2c29-5fa132a8eec9'::uuid);
   insert into mkt.lot_matches (id, enquiry_id, lot_id, institution_id, district_id, qty_t, note, source_system, source_record_id)
-  select '42727fe5-c004-36fe-2858-d3d45870d989'::uuid, '1ef8f354-42a8-d533-465c-d7133a8754cd'::uuid, 'd7425e20-9209-e1ce-2c29-5fa132a8eec9'::uuid, 'd7fef31d-a72c-aa1b-0d5b-31156477dceb'::uuid, v_d, 15, 'Sample data for demonstration', 'demo', 'demo:521:mkt:enq:03:match:01'
+  select '42727fe5-c004-36fe-2858-d3d45870d989'::uuid, '1ef8f354-42a8-d533-465c-d7133a8754cd'::uuid, 'd7425e20-9209-e1ce-2c29-5fa132a8eec9'::uuid, '33eb1419-eb4c-821e-d222-f3e86fe77744'::uuid, v_d, 15, 'Sample data for demonstration', 'demo', 'demo:521:mkt:enq:03:match:01'
    where not exists (select 1 from mkt.lot_matches x where x.id = '42727fe5-c004-36fe-2858-d3d45870d989'::uuid) and exists (select 1 from mkt.enquiries y where y.id = '1ef8f354-42a8-d533-465c-d7133a8754cd'::uuid);
 
   -- Data Exchange: one committed demo batch (SHG register) in the history. Its rows point at demo SHGs with target_row_version -1,
@@ -1522,114 +1000,6 @@ begin
    where not exists (select 1 from exchange.import_rows x where x.id = 'e5623266-150e-72cf-72b3-8b4a5f2b66e0'::uuid) and exists (select 1 from exchange.import_batches y where y.id = '26a97b1a-9fcd-4497-8881-f41ad86635f8'::uuid and y.status = 'uploaded');
   update exchange.import_batches set status = 'validated', counts = '{"insert": 6}'::jsonb where id = '26a97b1a-9fcd-4497-8881-f41ad86635f8'::uuid and status = 'uploaded';
   update exchange.import_batches set status = 'committed', counts = '{"insert": 6, "inserted": 6, "updated": 0, "skipped": 0}'::jsonb where id = '26a97b1a-9fcd-4497-8881-f41ad86635f8'::uuid and status = 'validated';
-
-  -- Schemes: enable demo programmes for the district (only where no row exists; tagged in settings) and set FY targets.
-  insert into proj.programme_districts (district_id, programme_id, status, note_en, settings)
-  select v_d, p.id, 'enabled', 'Enabled by the demo data pack (sample)', jsonb_build_object('demo_source_record_id', 'demo:521:scheme:' || p.code)
-    from proj.programmes p
-   where p.id = any (v_prog || v_credit)
-     and not exists (select 1 from proj.programme_districts y where y.district_id = v_d and y.programme_id = p.id);
-  insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
-  select 'b23aeef9-56d1-78d3-0bb8-185c74f17b68'::uuid, v_d, null, v_prog[1], v_fy, null, 470, 'count', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'verified', now(), 'demo', 'demo:521:target:01:district'
-   where not exists (select 1 from proj.targets x where x.id = 'b23aeef9-56d1-78d3-0bb8-185c74f17b68'::uuid) and v_prog[1] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_prog[1] and y.geo_unit_id is null and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-  insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
-  select 'c9fc0766-a508-38ba-1e22-1de649235715'::uuid, v_d, v_m[1], v_prog[1], v_fy, null, 118, 'count', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'verified', now(), 'demo', 'demo:521:target:01:mandal:1'
-   where not exists (select 1 from proj.targets x where x.id = 'c9fc0766-a508-38ba-1e22-1de649235715'::uuid) and v_prog[1] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_prog[1] and y.geo_unit_id = v_m[1] and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-  insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
-  select 'd45644fd-2271-0a79-1957-2e2e46da916a'::uuid, v_d, v_m[2], v_prog[1], v_fy, null, 118, 'count', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'reported', null, 'demo', 'demo:521:target:01:mandal:2'
-   where not exists (select 1 from proj.targets x where x.id = 'd45644fd-2271-0a79-1957-2e2e46da916a'::uuid) and v_prog[1] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_prog[1] and y.geo_unit_id = v_m[2] and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-  insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
-  select '4250e256-a3f0-1243-c9c8-911882994c69'::uuid, v_d, v_m[3], v_prog[1], v_fy, null, 118, 'count', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'verified', now(), 'demo', 'demo:521:target:01:mandal:3'
-   where not exists (select 1 from proj.targets x where x.id = '4250e256-a3f0-1243-c9c8-911882994c69'::uuid) and v_prog[1] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_prog[1] and y.geo_unit_id = v_m[3] and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-  insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
-  select 'bcfce222-337d-49e6-136b-e39bdbc57687'::uuid, v_d, v_m[4], v_prog[1], v_fy, null, 118, 'count', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'reported', null, 'demo', 'demo:521:target:01:mandal:4'
-   where not exists (select 1 from proj.targets x where x.id = 'bcfce222-337d-49e6-136b-e39bdbc57687'::uuid) and v_prog[1] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_prog[1] and y.geo_unit_id = v_m[4] and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-  insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
-  select '65a13b3c-043a-9cac-2e0d-d91593449f69'::uuid, v_d, null, v_prog[2], v_fy, null, 600, 'count', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'reported', null, 'demo', 'demo:521:target:02:district'
-   where not exists (select 1 from proj.targets x where x.id = '65a13b3c-043a-9cac-2e0d-d91593449f69'::uuid) and v_prog[2] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_prog[2] and y.geo_unit_id is null and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-  insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
-  select '796b039b-e866-b082-63fd-6affaf4d618e'::uuid, v_d, v_m[1], v_prog[2], v_fy, null, 150, 'count', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'verified', now(), 'demo', 'demo:521:target:02:mandal:1'
-   where not exists (select 1 from proj.targets x where x.id = '796b039b-e866-b082-63fd-6affaf4d618e'::uuid) and v_prog[2] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_prog[2] and y.geo_unit_id = v_m[1] and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-  insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
-  select 'f2da6070-14b7-0f54-3e02-8e53ab91854e'::uuid, v_d, v_m[2], v_prog[2], v_fy, null, 150, 'count', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'reported', null, 'demo', 'demo:521:target:02:mandal:2'
-   where not exists (select 1 from proj.targets x where x.id = 'f2da6070-14b7-0f54-3e02-8e53ab91854e'::uuid) and v_prog[2] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_prog[2] and y.geo_unit_id = v_m[2] and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-  insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
-  select '8b0d2c2b-ff6e-be0f-9ff7-ebe62a348868'::uuid, v_d, v_m[3], v_prog[2], v_fy, null, 150, 'count', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'verified', now(), 'demo', 'demo:521:target:02:mandal:3'
-   where not exists (select 1 from proj.targets x where x.id = '8b0d2c2b-ff6e-be0f-9ff7-ebe62a348868'::uuid) and v_prog[2] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_prog[2] and y.geo_unit_id = v_m[3] and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-  insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
-  select '10201ca7-05ca-6cd4-5c1e-ef7e1ce4fc47'::uuid, v_d, v_m[4], v_prog[2], v_fy, null, 150, 'count', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'reported', null, 'demo', 'demo:521:target:02:mandal:4'
-   where not exists (select 1 from proj.targets x where x.id = '10201ca7-05ca-6cd4-5c1e-ef7e1ce4fc47'::uuid) and v_prog[2] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_prog[2] and y.geo_unit_id = v_m[4] and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-  insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
-  select '243462cb-ced7-7e3b-ae24-0919d9bd040f'::uuid, v_d, null, v_prog[3], v_fy, null, 300, 'count', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'verified', now(), 'demo', 'demo:521:target:03:district'
-   where not exists (select 1 from proj.targets x where x.id = '243462cb-ced7-7e3b-ae24-0919d9bd040f'::uuid) and v_prog[3] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_prog[3] and y.geo_unit_id is null and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-  insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
-  select 'd0ae3325-ed15-b1dd-b383-292725581323'::uuid, v_d, null, v_prog[4], v_fy, null, 380, 'count', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'reported', null, 'demo', 'demo:521:target:04:district'
-   where not exists (select 1 from proj.targets x where x.id = 'd0ae3325-ed15-b1dd-b383-292725581323'::uuid) and v_prog[4] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_prog[4] and y.geo_unit_id is null and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-  insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
-  select 'bc6547b9-f1e8-47b8-c481-894e03fe49c7'::uuid, v_d, null, v_credit[1], v_fy, null, 5.81, 'inr_crore', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'verified', now(), 'demo', 'demo:521:target:05:district'
-   where not exists (select 1 from proj.targets x where x.id = 'bc6547b9-f1e8-47b8-c481-894e03fe49c7'::uuid) and v_credit[1] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_credit[1] and y.geo_unit_id is null and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-  insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
-  select 'd1808763-6bc7-a1bf-9924-4282ceed07a2'::uuid, v_d, null, v_credit[2], v_fy, null, 18.18, 'inr_crore', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'reported', null, 'demo', 'demo:521:target:06:district'
-   where not exists (select 1 from proj.targets x where x.id = 'd1808763-6bc7-a1bf-9924-4282ceed07a2'::uuid) and v_credit[2] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_credit[2] and y.geo_unit_id is null and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-
-  -- Dashboard: only for a district WITHOUT reference figures, one reported "Demo" figure per indicator key the dashboards use
-
-  -- (every key that has a figure for the state or another district, plus every indicator without breakdown). Counts that the
-
-  -- Institution Registry can give are the demo register counts; the rest are fictional values derived from the key.
-  if not v_has_ref then
-    insert into proj.aggregate_reports (district_id, indicator_code, programme_id, sector_code, value, target_value, achieved_value, unit,
-                                        as_of, period_label, captured_on, source_note_en, source_note_te, trust_level, verified_at,
-                                        source_system, source_record_id)
-    select v_d, k.code, k.programme_id, k.sector_code,
-           case when k.shape = 'value' then k.v end,
-           case when k.shape = 'pair' then k.t end,
-           case when k.shape = 'pair' then k.a end,
-           k.unit, v_today - 3, 'FY ' || v_fy || ' (demo)', v_today,
-           'Demo figure — sample data for demonstration, not an official figure.', 'డెమో సంఖ్య — ప్రదర్శన కోసం నమూనా డేటా, అధికారిక సంఖ్య కాదు.',
-           case when k.h % 3 = 0 then 'verified'::core.trust_level else 'reported'::core.trust_level end,
-           case when k.h % 3 = 0 then now() end,
-           'demo', k.src
-      from (
-        select x.*, 'demo:521:figure:' || x.code || ':' || coalesce(pr.code, '-') || ':' || coalesce(x.sector_code, '-') as src,
-               case
-                 when x.unit = 'percent' then (40 + x.h % 55)::numeric
-                 when x.unit = 'inr_crore' then round((50 + x.h % 2000) / 100.0, 2)
-                 when x.reg is not null then x.reg
-                 else (20 + x.h % 480)::numeric
-               end as v,
-               case when x.unit = 'percent' then (60 + x.h % 40)::numeric
-                    when x.unit = 'inr_crore' then round((200 + x.h % 2000) / 100.0, 2)
-                    else (100 + x.h % 900)::numeric end as t,
-               case when x.unit = 'percent' then round((60 + x.h % 40) * (40 + x.h % 55) / 100.0)
-                    when x.unit = 'inr_crore' then round((200 + x.h % 2000) / 100.0 * (40 + x.h % 55) / 100.0, 2)
-                    else round((100 + x.h % 900) * (40 + x.h % 55) / 100.0) end as a
-          from (
-            select i.code, i.unit, i.shape, kk.programme_id, kk.sector_code,
-                   abs(hashtext('521:' || i.code || ':' || coalesce((select p2.code from proj.programmes p2 where p2.id = kk.programme_id), '-') || ':' || coalesce(kk.sector_code, '-'))::bigint) as h,
-                   case
-                     when exists (select 1 from inst.institution_types t where t.count_indicator_code = i.code)
-                       then (select count(*)::numeric from inst.institutions s join inst.institution_types t on t.code = s.type_code
-                              where s.district_id = v_d and s.source_system = 'demo' and s.status = 'active' and t.count_indicator_code = i.code)
-                     when exists (select 1 from inst.institution_types t where t.members_indicator_code = i.code)
-                       then (select coalesce(sum(sd.members_count), 0)::numeric from inst.shg_details sd join inst.institutions s on s.id = sd.institution_id
-                              where s.district_id = v_d and s.source_system = 'demo' and s.status = 'active')
-                   end as reg
-              from (
-                select r.indicator_code, r.programme_id, r.sector_code
-                  from proj.aggregate_reports r
-                 where r.geo_unit_id is null and r.deleted_at is null and r.record_status = 'active' and r.source_system <> 'demo'
-                union
-                select i2.code, null::uuid, null::text from config.indicators i2 where i2.dimension = 'none'
-              ) kk
-              join config.indicators i on i.code = kk.indicator_code and i.deleted_at is null and i.record_status = 'active'
-             where (i.dimension = 'programme') = (kk.programme_id is not null)
-               and (i.dimension = 'sector') = (kk.sector_code is not null)
-          ) x
-          left join proj.programmes pr on pr.id = x.programme_id
-      ) k
-     where not exists (select 1 from proj.aggregate_reports y where y.source_system = 'demo' and y.source_record_id = k.src);
-  end if;
 
   -- The portal shows the demo banner for this district while this setting is true.
   insert into core.settings (key, district_id, value, description)
@@ -1663,7 +1033,6 @@ declare
   v_type_ent uuid;
   v_owner    uuid;
   v_reviewer uuid;
-  v_has_ref  boolean;
   v_public   boolean := coalesce(current_setting('serp.demo_with_public', true), '') = 'on';
 begin
   select d.id, d.code into v_d, v_dcode from core.districts d where d.lgd_code = '743' and d.deleted_at is null;
@@ -1740,7 +1109,6 @@ begin
    where a.district_id = v_d and a.deleted_at is null and a.valid_from <= v_today and (a.valid_to is null or a.valid_to > v_today)
      and a.user_id is distinct from v_owner
    order by a.created_at, a.user_id limit 1;
-  v_has_ref := exists (select 1 from proj.aggregate_reports r where r.district_id = v_d and r.trust_level = 'reference' and r.deleted_at is null);
 
   -- Institution Registry: a federation (ZS, one MS per mandal, VOs, SHGs with member COUNTS only), FPOs and FPGs.
   insert into inst.institutions (id, district_id, type_code, geo_unit_id, official_code, name_en, name_te, formed_on, status, source_system, source_record_id)
@@ -2814,6 +2182,15 @@ begin
   insert into proj.events (id, project_id, unit_id, district_id, kind, to_stage, reason_code, note, quantities, occurred_at, actor_type, source, review_state, source_system, source_record_id)
   select '097aff9e-dd38-62c8-18d2-05a629d842d9'::uuid, 'f46a1ccd-5732-1b3e-da37-b59ecf12dc1e'::uuid, '81ef13b2-ea3d-0780-e9a0-1eee793e3b8c'::uuid, v_d, 'status_change', 'grounded', null, 'Sample data for demonstration.', '{}'::jsonb, (((v_today - 100)::timestamp + interval '11 hours') at time zone 'Asia/Kolkata'), 'system', 'portal', 'auto_accepted', 'demo', 'demo:743:prj:03:unit:02:ev:02'
    where not exists (select 1 from proj.events x where x.id = '097aff9e-dd38-62c8-18d2-05a629d842d9'::uuid);
+  insert into proj.links (id, project_id, district_id, valid_from, note, object_type, object_geo_unit_id, role, source_system, source_record_id)
+  select '6aeffe6f-9ffe-93d0-08bd-1d5c90138572'::uuid, '21fe5897-4909-86ac-b44f-952d47c5de3a'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'geo_unit', v_v[2], 'location', 'demo', 'demo:743:prj:01:link:place'
+   where not exists (select 1 from proj.links x where x.id = '6aeffe6f-9ffe-93d0-08bd-1d5c90138572'::uuid) and exists (select 1 from proj.projects y where y.id = '21fe5897-4909-86ac-b44f-952d47c5de3a'::uuid);
+  insert into proj.links (id, project_id, district_id, valid_from, note, object_type, object_geo_unit_id, role, source_system, source_record_id)
+  select 'c0323a13-db0c-aca6-559a-baa0698b92ca'::uuid, 'af781e9b-1c2b-9232-7dfc-31d6f717ed23'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'geo_unit', v_m[3], 'coverage', 'demo', 'demo:743:prj:02:link:place'
+   where not exists (select 1 from proj.links x where x.id = 'c0323a13-db0c-aca6-559a-baa0698b92ca'::uuid) and exists (select 1 from proj.projects y where y.id = 'af781e9b-1c2b-9232-7dfc-31d6f717ed23'::uuid);
+  insert into proj.links (id, project_id, district_id, valid_from, note, object_type, institution_id, role, members_covered, source_system, source_record_id)
+  select '17d60b9e-5ce8-a2c9-eed2-6d6b91dadc07'::uuid, 'f46a1ccd-5732-1b3e-da37-b59ecf12dc1e'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'institution', '611dea2f-e1ba-ab6a-ad0f-a7817ed40ba1'::uuid, 'beneficiary', 120, 'demo', 'demo:743:prj:03:link:vo'
+   where not exists (select 1 from proj.links x where x.id = '17d60b9e-5ce8-a2c9-eed2-6d6b91dadc07'::uuid) and exists (select 1 from proj.projects y where y.id = 'f46a1ccd-5732-1b3e-da37-b59ecf12dc1e'::uuid);
   insert into proj.links (id, project_id, district_id, valid_from, note, object_type, institution_id, role, source_system, source_record_id)
   select '141b49d7-a92a-aaaf-3f82-f8f68653cf79'::uuid, '21fe5897-4909-86ac-b44f-952d47c5de3a'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'institution', 'b625abbf-f2c5-4446-5657-e75b79d3f07e'::uuid, 'implementing_body', 'demo', 'demo:743:prj:01:link:fpo'
    where not exists (select 1 from proj.links x where x.id = '141b49d7-a92a-aaaf-3f82-f8f68653cf79'::uuid) and exists (select 1 from proj.projects y where y.id = '21fe5897-4909-86ac-b44f-952d47c5de3a'::uuid);
@@ -2826,18 +2203,9 @@ begin
   insert into proj.links (id, project_id, district_id, valid_from, note, object_type, ifc_cluster_id, role, source_system, source_record_id)
   select '2109265c-2c39-9771-4f19-ba1532474d06'::uuid, '21fe5897-4909-86ac-b44f-952d47c5de3a'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'ifc_cluster', 'd61be33e-d1c8-c989-eb44-238cfe330a80'::uuid, 'located_in', 'demo', 'demo:743:prj:01:link:ifc'
    where not exists (select 1 from proj.links x where x.id = '2109265c-2c39-9771-4f19-ba1532474d06'::uuid) and exists (select 1 from proj.projects y where y.id = '21fe5897-4909-86ac-b44f-952d47c5de3a'::uuid);
-  insert into proj.links (id, project_id, district_id, valid_from, note, object_type, object_geo_unit_id, role, source_system, source_record_id)
-  select '6aeffe6f-9ffe-93d0-08bd-1d5c90138572'::uuid, '21fe5897-4909-86ac-b44f-952d47c5de3a'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'geo_unit', v_v[2], 'location', 'demo', 'demo:743:prj:01:link:place'
-   where not exists (select 1 from proj.links x where x.id = '6aeffe6f-9ffe-93d0-08bd-1d5c90138572'::uuid) and exists (select 1 from proj.projects y where y.id = '21fe5897-4909-86ac-b44f-952d47c5de3a'::uuid);
   insert into proj.links (id, project_id, district_id, valid_from, note, object_type, institution_id, role, source_system, source_record_id)
   select '631650f1-aafd-601b-d5ef-37da7d857751'::uuid, 'af781e9b-1c2b-9232-7dfc-31d6f717ed23'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'institution', '6520977d-0ba9-8485-d9d0-71e6d93c7311'::uuid, 'fund_recipient', 'demo', 'demo:743:prj:02:link:ms'
    where not exists (select 1 from proj.links x where x.id = '631650f1-aafd-601b-d5ef-37da7d857751'::uuid) and exists (select 1 from proj.projects y where y.id = 'af781e9b-1c2b-9232-7dfc-31d6f717ed23'::uuid);
-  insert into proj.links (id, project_id, district_id, valid_from, note, object_type, object_geo_unit_id, role, source_system, source_record_id)
-  select 'c0323a13-db0c-aca6-559a-baa0698b92ca'::uuid, 'af781e9b-1c2b-9232-7dfc-31d6f717ed23'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'geo_unit', v_m[3], 'coverage', 'demo', 'demo:743:prj:02:link:place'
-   where not exists (select 1 from proj.links x where x.id = 'c0323a13-db0c-aca6-559a-baa0698b92ca'::uuid) and exists (select 1 from proj.projects y where y.id = 'af781e9b-1c2b-9232-7dfc-31d6f717ed23'::uuid);
-  insert into proj.links (id, project_id, district_id, valid_from, note, object_type, institution_id, role, members_covered, source_system, source_record_id)
-  select '17d60b9e-5ce8-a2c9-eed2-6d6b91dadc07'::uuid, 'f46a1ccd-5732-1b3e-da37-b59ecf12dc1e'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'institution', '611dea2f-e1ba-ab6a-ad0f-a7817ed40ba1'::uuid, 'beneficiary', 120, 'demo', 'demo:743:prj:03:link:vo'
-   where not exists (select 1 from proj.links x where x.id = '17d60b9e-5ce8-a2c9-eed2-6d6b91dadc07'::uuid) and exists (select 1 from proj.projects y where y.id = 'f46a1ccd-5732-1b3e-da37-b59ecf12dc1e'::uuid);
   insert into proj.links (id, project_id, district_id, valid_from, note, object_type, programme_id, role, source_system, source_record_id)
   select '5af98681-07d7-6e54-cd30-b7cc8103936e'::uuid, 'f46a1ccd-5732-1b3e-da37-b59ecf12dc1e'::uuid, v_d, (v_today - 100), 'Sample data for demonstration', 'programme', v_prog[3], 'counts_towards', 'demo', 'demo:743:prj:03:link:programme'
    where not exists (select 1 from proj.links x where x.id = '5af98681-07d7-6e54-cd30-b7cc8103936e'::uuid) and exists (select 1 from proj.projects y where y.id = 'f46a1ccd-5732-1b3e-da37-b59ecf12dc1e'::uuid) and v_prog[3] is not null;
@@ -3180,65 +2548,6 @@ begin
   insert into proj.targets (id, district_id, geo_unit_id, programme_id, financial_year, quarter, target_value, unit, source_note_en, source_note_te, trust_level, verified_at, source_system, source_record_id)
   select 'd6acc1cc-6466-42f1-118d-08bffe36dc9c'::uuid, v_d, null, v_credit[2], v_fy, null, 15.95, 'inr_crore', 'Demo target — sample data for demonstration, not an official target.', 'డెమో లక్ష్యం — ప్రదర్శన కోసం నమూనా డేటా', 'reported', null, 'demo', 'demo:743:target:06:district'
    where not exists (select 1 from proj.targets x where x.id = 'd6acc1cc-6466-42f1-118d-08bffe36dc9c'::uuid) and v_credit[2] is not null and not exists (select 1 from proj.targets y where y.district_id = v_d and y.programme_id = v_credit[2] and y.geo_unit_id is null and y.financial_year = v_fy and y.quarter is null and y.deleted_at is null);
-
-  -- Dashboard: only for a district WITHOUT reference figures, one reported "Demo" figure per indicator key the dashboards use
-
-  -- (every key that has a figure for the state or another district, plus every indicator without breakdown). Counts that the
-
-  -- Institution Registry can give are the demo register counts; the rest are fictional values derived from the key.
-  if not v_has_ref then
-    insert into proj.aggregate_reports (district_id, indicator_code, programme_id, sector_code, value, target_value, achieved_value, unit,
-                                        as_of, period_label, captured_on, source_note_en, source_note_te, trust_level, verified_at,
-                                        source_system, source_record_id)
-    select v_d, k.code, k.programme_id, k.sector_code,
-           case when k.shape = 'value' then k.v end,
-           case when k.shape = 'pair' then k.t end,
-           case when k.shape = 'pair' then k.a end,
-           k.unit, v_today - 3, 'FY ' || v_fy || ' (demo)', v_today,
-           'Demo figure — sample data for demonstration, not an official figure.', 'డెమో సంఖ్య — ప్రదర్శన కోసం నమూనా డేటా, అధికారిక సంఖ్య కాదు.',
-           case when k.h % 3 = 0 then 'verified'::core.trust_level else 'reported'::core.trust_level end,
-           case when k.h % 3 = 0 then now() end,
-           'demo', k.src
-      from (
-        select x.*, 'demo:743:figure:' || x.code || ':' || coalesce(pr.code, '-') || ':' || coalesce(x.sector_code, '-') as src,
-               case
-                 when x.unit = 'percent' then (40 + x.h % 55)::numeric
-                 when x.unit = 'inr_crore' then round((50 + x.h % 2000) / 100.0, 2)
-                 when x.reg is not null then x.reg
-                 else (20 + x.h % 480)::numeric
-               end as v,
-               case when x.unit = 'percent' then (60 + x.h % 40)::numeric
-                    when x.unit = 'inr_crore' then round((200 + x.h % 2000) / 100.0, 2)
-                    else (100 + x.h % 900)::numeric end as t,
-               case when x.unit = 'percent' then round((60 + x.h % 40) * (40 + x.h % 55) / 100.0)
-                    when x.unit = 'inr_crore' then round((200 + x.h % 2000) / 100.0 * (40 + x.h % 55) / 100.0, 2)
-                    else round((100 + x.h % 900) * (40 + x.h % 55) / 100.0) end as a
-          from (
-            select i.code, i.unit, i.shape, kk.programme_id, kk.sector_code,
-                   abs(hashtext('743:' || i.code || ':' || coalesce((select p2.code from proj.programmes p2 where p2.id = kk.programme_id), '-') || ':' || coalesce(kk.sector_code, '-'))::bigint) as h,
-                   case
-                     when exists (select 1 from inst.institution_types t where t.count_indicator_code = i.code)
-                       then (select count(*)::numeric from inst.institutions s join inst.institution_types t on t.code = s.type_code
-                              where s.district_id = v_d and s.source_system = 'demo' and s.status = 'active' and t.count_indicator_code = i.code)
-                     when exists (select 1 from inst.institution_types t where t.members_indicator_code = i.code)
-                       then (select coalesce(sum(sd.members_count), 0)::numeric from inst.shg_details sd join inst.institutions s on s.id = sd.institution_id
-                              where s.district_id = v_d and s.source_system = 'demo' and s.status = 'active')
-                   end as reg
-              from (
-                select r.indicator_code, r.programme_id, r.sector_code
-                  from proj.aggregate_reports r
-                 where r.geo_unit_id is null and r.deleted_at is null and r.record_status = 'active' and r.source_system <> 'demo'
-                union
-                select i2.code, null::uuid, null::text from config.indicators i2 where i2.dimension = 'none'
-              ) kk
-              join config.indicators i on i.code = kk.indicator_code and i.deleted_at is null and i.record_status = 'active'
-             where (i.dimension = 'programme') = (kk.programme_id is not null)
-               and (i.dimension = 'sector') = (kk.sector_code is not null)
-          ) x
-          left join proj.programmes pr on pr.id = x.programme_id
-      ) k
-     where not exists (select 1 from proj.aggregate_reports y where y.source_system = 'demo' and y.source_record_id = k.src);
-  end if;
 
   -- The portal shows the demo banner for this district while this setting is true.
   insert into core.settings (key, district_id, value, description)

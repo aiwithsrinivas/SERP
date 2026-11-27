@@ -32,8 +32,11 @@ class Block {
   readonly lines: string[] = [];
   readonly counts: DistrictCounts = {};
   readonly lgd: string;
-  constructor(lgd: string) {
+  /** full = every module; limited = no federation above VO, FPO/FPG, CHC, IFC or scheme targets (real data is loaded there). */
+  readonly full: boolean;
+  constructor(lgd: string, full: boolean) {
     this.lgd = lgd;
+    this.full = full;
   }
 
   key(k: string): string {
@@ -78,17 +81,19 @@ interface Inst {
   id: string;
 }
 
-function institutions(b: Block, rand: () => number): { zs: Inst; ms: Inst[]; vo: Inst[][]; shg: Inst[]; fpo: Inst[]; shgVillage: Map<string, Val> } {
+function institutions(b: Block, rand: () => number): { zs: Inst | null; ms: Inst[]; vo: Inst[][]; shg: Inst[]; fpo: Inst[]; shgVillage: Map<string, Val> } {
   const L = b.lgd;
-  b.comment('Institution Registry: a federation (ZS, one MS per mandal, VOs, SHGs with member COUNTS only), FPOs and FPGs.');
+  b.comment(b.full
+    ? 'Institution Registry: a federation (ZS, one MS per mandal, VOs, SHGs with member COUNTS only), FPOs and FPGs.'
+    : 'Institution Registry (limited scope): VOs and their SHGs only (member COUNTS); no ZS, MS, FPO or FPG, so no demo row links to a real one.');
   const inst = (key: string, type: string, cols: Record<string, Val>): Inst => ({ key, type, id: b.row('institutions', 'inst.institutions', key, { district_id: D, type_code: type, ...cols }) });
   const link = (key: string, parent: Inst, child: Inst, kind: string, from: number) =>
     b.row('institution_links', 'inst.institution_links', key, { district_id: D, parent_id: id(parent.id), child_id: id(child.id), link_kind: kind, valid_from: ago(from), note: SAMPLE_NOTE });
   const reg = (key: string, of: Inst, type: string, authority: string, n: string, days: number, compliance: string) =>
     b.row('registrations', 'inst.registrations', key, { district_id: D, institution_id: id(of.id), registration_type: type, authority, number: n, registered_on: ago(days), compliance_status: compliance, note: SAMPLE_NOTE });
 
-  const zs = inst('inst:zs:01', 'zs', { geo_unit_id: ROOT, official_code: `DEMO-${L}-ZS-01`, name_en: 'Demo Zilla Samakhya (sample)', name_te: 'డెమో జిల్లా సమాఖ్య (నమూనా)', formed_on: ago(5200), status: 'active' });
-  reg('inst:zs:01:reg:societies', zs, 'societies', 'Sample registering authority (demo)', `DEMO-REG-${L}-ZS-01`, 5100, 'compliant');
+  const zs = !b.full ? null : inst('inst:zs:01', 'zs', { geo_unit_id: ROOT, official_code: `DEMO-${L}-ZS-01`, name_en: 'Demo Zilla Samakhya (sample)', name_te: 'డెమో జిల్లా సమాఖ్య (నమూనా)', formed_on: ago(5200), status: 'active' });
+  if (zs) reg('inst:zs:01:reg:societies', zs, 'societies', 'Sample registering authority (demo)', `DEMO-REG-${L}-ZS-01`, 5100, 'compliant');
 
   const ms: Inst[] = [];
   const vo: Inst[][] = [];
@@ -97,10 +102,12 @@ function institutions(b: Block, rand: () => number): { zs: Inst; ms: Inst[]; vo:
   let shgNo = 0;
   for (let m = 1; m <= MANDALS; m++) {
     const k = `inst:ms:${pad(m, 2)}`;
-    const x = inst(k, 'ms', { geo_unit_id: M(m), official_code: `DEMO-${L}-MS-${pad(m, 2)}`, name_en: `Demo Mandal Samakhya ${pad(m, 2)} (sample)`, name_te: `డెమో మండల సమాఖ్య ${pad(m, 2)} (నమూనా)`, formed_on: ago(4800 - m * 30), status: 'active' });
-    ms.push(x);
-    link(`${k}:link`, zs, x, 'member_of', 4700);
-    reg(`${k}:reg:macs`, x, 'macs', 'Sample registering authority (demo)', `DEMO-REG-${L}-MS-${pad(m, 2)}`, 4600, m === 3 ? 'due' : 'compliant');
+    const x = !zs ? null : inst(k, 'ms', { geo_unit_id: M(m), official_code: `DEMO-${L}-MS-${pad(m, 2)}`, name_en: `Demo Mandal Samakhya ${pad(m, 2)} (sample)`, name_te: `డెమో మండల సమాఖ్య ${pad(m, 2)} (నమూనా)`, formed_on: ago(4800 - m * 30), status: 'active' });
+    if (x && zs) {
+      ms.push(x);
+      link(`${k}:link`, zs, x, 'member_of', 4700);
+    }
+    if (x) reg(`${k}:reg:macs`, x, 'macs', 'Sample registering authority (demo)', `DEMO-REG-${L}-MS-${pad(m, 2)}`, 4600, m === 3 ? 'due' : 'compliant');
     const vos: Inst[] = [];
     for (let j = 1; j <= VOS_PER_MANDAL; j++) {
       const n = (m - 1) * VOS_PER_MANDAL + j;
@@ -108,7 +115,7 @@ function institutions(b: Block, rand: () => number): { zs: Inst; ms: Inst[]; vo:
       const village = V(m, j * 2 - 1);
       const v = inst(vk, 'vo', { geo_unit_id: village, official_code: `DEMO-${L}-VO-${pad(n, 2)}`, name_en: `Demo VO ${pad(n, 2)} (sample)`, name_te: `డెమో గ్రామ సమాఖ్య ${pad(n, 2)} (నమూనా)`, formed_on: ago(3900 - n * 20), status: 'active' });
       vos.push(v);
-      link(`${vk}:link`, x, v, 'member_of', 3800);
+      if (x) link(`${vk}:link`, x, v, 'member_of', 3800);
       if (n % 2 === 1) reg(`${vk}:reg:societies`, v, 'societies', 'Sample registering authority (demo)', `DEMO-REG-${L}-VO-${pad(n, 2)}`, 3700, n % 3 === 0 ? 'overdue' : 'compliant');
       for (let s = 1; s <= SHGS_PER_VO; s++) {
         shgNo++;
@@ -135,7 +142,7 @@ function institutions(b: Block, rand: () => number): { zs: Inst; ms: Inst[]; vo:
   }
 
   const fpo: Inst[] = [];
-  for (let f = 1; f <= 2; f++) {
+  for (let f = 1; b.full && f <= 2; f++) {
     const k = `inst:fpo:${pad(f, 2)}`;
     const x = inst(k, 'fpo', { geo_unit_id: M(f), official_code: `DEMO-${L}-FPO-${pad(f, 2)}`, name_en: `Demo FPO ${pad(f, 2)} — sample`, name_te: `డెమో రైతు ఉత్పత్తిదారుల సంస్థ ${pad(f, 2)} (నమూనా)`, formed_on: ago(1800 - f * 200), status: 'active' });
     fpo.push(x);
@@ -159,7 +166,8 @@ function institutions(b: Block, rand: () => number): { zs: Inst; ms: Inst[]; vo:
   // Verification (reported -> verified) after the children exist: a details change sends a verified record back to
   // reported, so details and registrations are verified first, then the institutions. As the owner without a session
   // the trust guard allows it; verified_by stays null (a system step) and verified_at is now().
-  const verified = [zs, ms[0]!, ms[1]!, fpo[0]!, ...vo.flat().filter((_, i) => i % 2 === 0), ...shg.filter((_, i) => (i + 1) % 3 === 0)];
+  const verified = [zs, ms[0], ms[1], fpo[0], ...vo.flat().filter((_, i) => i % 2 === 0), ...shg.filter((_, i) => (i + 1) % 3 === 0)]
+    .filter((x): x is Inst => x !== null && x !== undefined);
   const ids = verified.map((x) => `'${x.id}'::uuid`).join(', ');
   b.comment('Verify a share of the records (no data change in the same step, as the trust guard requires).');
   b.sql(`  update inst.registrations set trust_level = 'verified' where institution_id in (${ids}) and source_system = 'demo' and trust_level = 'reported';`);
@@ -345,7 +353,7 @@ function projects(b: Block, rand: () => number, inst: ReturnType<typeof institut
   const ent = raw('v_type_ent');
   const facility = [
     {
-      n: 1, place: M(1), start: 150, name: 'Demo processing unit project (sample)', amount: 2500000, prog: raw('v_prog[1]'),
+      n: 1, place: M(1), start: 150, name: 'Demo processing unit project (sample)', amount: 2500000, prog: b.full ? raw('v_prog[1]') : null,
       ev: [
         { kind: 'status_change', day: 130, to: 'funds_released' }, { kind: 'status_change', day: 120, to: 'fpo_identified' },
         { kind: 'status_change', day: 110, to: 'due_diligence' },
@@ -361,7 +369,7 @@ function projects(b: Block, rand: () => number, inst: ReturnType<typeof institut
       ],
     },
     {
-      n: 2, place: M(3), start: 40, name: 'Demo storage godown project (sample)', amount: 1200000, prog: raw('v_prog[2]'),
+      n: 2, place: M(3), start: 40, name: 'Demo storage godown project (sample)', amount: 1200000, prog: b.full ? raw('v_prog[2]') : null,
       ev: [
         { kind: 'status_change', day: 15, to: 'funds_released' },
         { kind: 'status_change', day: 1, to: 'fpo_identified', note: 'Sample update from the field, awaiting review.', pending: true },
@@ -369,7 +377,7 @@ function projects(b: Block, rand: () => number, inst: ReturnType<typeof institut
       units: [{ kind: 'site', label: 'Demo godown site (sample)', place: V(3, 2), ev: [] as Ev[] }],
     },
     {
-      n: 3, place: ROOT, start: 210, name: 'Demo custom hiring equipment project (sample)', amount: 1800000, prog: raw('v_prog[3]'),
+      n: 3, place: ROOT, start: 210, name: 'Demo custom hiring equipment project (sample)', amount: 1800000, prog: b.full ? raw('v_prog[3]') : null,
       ev: [
         { kind: 'status_change', day: 185, to: 'funds_released' }, { kind: 'status_change', day: 175, to: 'fpo_identified' },
         { kind: 'status_change', day: 165, to: 'due_diligence' },
@@ -408,20 +416,22 @@ function projects(b: Block, rand: () => number, inst: ReturnType<typeof institut
   const plink = (key: string, project: string, cols: Record<string, Val>, guard?: string) =>
     b.row('projects', 'proj.links', key, { project_id: id(project), district_id: D, valid_from: ago(100), note: SAMPLE_NOTE, ...cols },
       `exists (select 1 from proj.projects y where y.id = '${project}'::uuid)${guard ? ` and ${guard}` : ''}`);
-  plink('prj:01:link:fpo', projectIds[0]!, { object_type: 'institution', institution_id: id(inst.fpo[0]!.id), role: 'implementing_body' });
-  plink('prj:01:link:programme', projectIds[0]!, { object_type: 'programme', programme_id: raw('v_prog[1]'), role: 'funded_by' }, 'v_prog[1] is not null');
-  plink('prj:01:link:chc', projectIds[0]!, { object_type: 'chc_centre', chc_centre_id: id(chcs[0]!.id), role: 'delivery_point' });
-  plink('prj:01:link:ifc', projectIds[0]!, { object_type: 'ifc_cluster', ifc_cluster_id: id(ifcs[0]!), role: 'located_in' });
   plink('prj:01:link:place', projectIds[0]!, { object_type: 'geo_unit', object_geo_unit_id: V(1, 2), role: 'location' });
-  plink('prj:02:link:ms', projectIds[1]!, { object_type: 'institution', institution_id: id(inst.ms[2]!.id), role: 'fund_recipient' });
   plink('prj:02:link:place', projectIds[1]!, { object_type: 'geo_unit', object_geo_unit_id: M(3), role: 'coverage' });
   plink('prj:03:link:vo', projectIds[2]!, { object_type: 'institution', institution_id: id(inst.vo[1]![0]!.id), role: 'beneficiary', members_covered: 120 });
-  plink('prj:03:link:programme', projectIds[2]!, { object_type: 'programme', programme_id: raw('v_prog[3]'), role: 'counts_towards' }, 'v_prog[3] is not null');
-  plink('prj:03:link:ifc', projectIds[2]!, { object_type: 'ifc_cluster', ifc_cluster_id: id(ifcs[1]!), role: 'covers' });
-  plink('prj:03:link:chc', projectIds[2]!, { object_type: 'chc_centre', chc_centre_id: id(chcs[1]!.id), role: 'created_by_project' });
-
-  // The tractor of the second centre is the counted unit of project 3 (chc.equipment.unit_id -> proj.units).
-  b.sql(`  update chc.equipment set unit_id = '${tractorUnit}'::uuid where id = '${chcs[1]!.equipment[0]!.id}'::uuid and unit_id is null\n     and exists (select 1 from proj.units y where y.id = '${tractorUnit}'::uuid);`);
+  if (b.full) {
+    // Links to registers and programmes that the limited scope leaves to real data.
+    plink('prj:01:link:fpo', projectIds[0]!, { object_type: 'institution', institution_id: id(inst.fpo[0]!.id), role: 'implementing_body' });
+    plink('prj:01:link:programme', projectIds[0]!, { object_type: 'programme', programme_id: raw('v_prog[1]'), role: 'funded_by' }, 'v_prog[1] is not null');
+    plink('prj:01:link:chc', projectIds[0]!, { object_type: 'chc_centre', chc_centre_id: id(chcs[0]!.id), role: 'delivery_point' });
+    plink('prj:01:link:ifc', projectIds[0]!, { object_type: 'ifc_cluster', ifc_cluster_id: id(ifcs[0]!), role: 'located_in' });
+    plink('prj:02:link:ms', projectIds[1]!, { object_type: 'institution', institution_id: id(inst.ms[2]!.id), role: 'fund_recipient' });
+    plink('prj:03:link:programme', projectIds[2]!, { object_type: 'programme', programme_id: raw('v_prog[3]'), role: 'counts_towards' }, 'v_prog[3] is not null');
+    plink('prj:03:link:ifc', projectIds[2]!, { object_type: 'ifc_cluster', ifc_cluster_id: id(ifcs[1]!), role: 'covers' });
+    plink('prj:03:link:chc', projectIds[2]!, { object_type: 'chc_centre', chc_centre_id: id(chcs[1]!.id), role: 'created_by_project' });
+    // The tractor of the second centre is the counted unit of project 3 (chc.equipment.unit_id -> proj.units).
+    b.sql(`  update chc.equipment set unit_id = '${tractorUnit}'::uuid where id = '${chcs[1]!.equipment[0]!.id}'::uuid and unit_id is null\n     and exists (select 1 from proj.units y where y.id = '${tractorUnit}'::uuid);`);
+  }
 
   b.comment('Women entrepreneurs pipeline: individual enterprises across the stages, each linked to a demo SHG (no names).');
   const project = b.row('projects', 'proj.projects', 'prj:ent', {
@@ -475,6 +485,8 @@ function projects(b: Block, rand: () => number, inst: ReturnType<typeof institut
 // Market: buyers, lots (draft / checked; published only with the with-public switch), enquiries with matches
 // ---------------------------------------------------------------------------------------------
 function market(b: Block, inst: ReturnType<typeof institutions>): void {
+  // In the limited scope there is no demo FPO: demo SHGs are the producers.
+  const fpo = (i: number, alt: number): Inst => inst.fpo[i] ?? inst.shg[alt]!;
   b.comment('Produce and buyers: buyers, lots in draft and checked states (none published unless serp.demo_with_public = on), enquiries with matches.');
   const buyers = [
     { n: 1, type: 'trader', name: 'Demo buyer 01 — sample traders' },
@@ -494,10 +506,10 @@ function market(b: Block, inst: ReturnType<typeof institutions>): void {
     capacity_text: raw(`case when v_ck[${c}] = 'service' then 'Sample capacity (demo)' end`),
   });
   const lots = [
-    { n: 1, c: 1, stage: 'expected' as const, low: 40, high: 60, months: [1, 2, 3], checked: false, variety: 'Demo variety A (sample)', producers: [inst.fpo[0]!, inst.shg[2]!] },
-    { n: 2, c: 2, stage: 'stock' as const, low: 0, high: 12, months: [11, 12, 1, 2], checked: true, variety: 'Demo variety B (sample)', producers: [inst.fpo[1]!] },
+    { n: 1, c: 1, stage: 'expected' as const, low: 40, high: 60, months: [1, 2, 3], checked: false, variety: 'Demo variety A (sample)', producers: [fpo(0, 0), inst.shg[2]!] },
+    { n: 2, c: 2, stage: 'stock' as const, low: 0, high: 12, months: [11, 12, 1, 2], checked: true, variety: 'Demo variety B (sample)', producers: [fpo(1, 14)] },
     { n: 3, c: 3, stage: 'expected' as const, low: 5, high: 8, months: [3, 4, 5], checked: false, variety: 'Demo variety C (sample)', producers: [inst.shg[5]!, inst.shg[8]!] },
-    { n: 4, c: 1, stage: 'stock' as const, low: 0, high: 20, months: [11, 12], checked: true, variety: 'Demo variety D (sample)', producers: [inst.fpo[0]!] },
+    { n: 4, c: 1, stage: 'stock' as const, low: 0, high: 20, months: [11, 12], checked: true, variety: 'Demo variety D (sample)', producers: [fpo(0, 20)] },
   ];
   const lotIds: string[] = [];
   for (const l of lots) {
@@ -521,14 +533,14 @@ function market(b: Block, inst: ReturnType<typeof institutions>): void {
     notes: `${SAMPLE_NOTE}. Published only because the demo pack was loaded with --with-public.`, status: 'published', verified_at: raw('now()'),
     check_note: 'Sample check (demo)', published_at: raw('now()'), trust_level: 'published',
   }, 'v_public and v_c[2] is not null');
-  b.row('market', 'mkt.lot_producers', 'mkt:lot:public:producer:01', { lot_id: id(pub), institution_id: id(inst.fpo[1]!.id), district_id: D, share_t: null, note: SAMPLE_NOTE },
+  b.row('market', 'mkt.lot_producers', 'mkt:lot:public:producer:01', { lot_id: id(pub), institution_id: id(fpo(1, 14).id), district_id: D, share_t: null, note: SAMPLE_NOTE },
     `exists (select 1 from mkt.lots y where y.id = '${pub}'::uuid)`);
   b.counts['market'] = (b.counts['market'] ?? 0) - 2; // the public lot and its producer are optional: not counted by default
 
   const enquiries = [
     { n: 1, lot: 0, buyer: 0, stage: 'enquiry', channel: 'email', days: 5, qty: 20, matches: [] as { inst: Inst; qty: number }[] },
-    { n: 2, lot: 1, buyer: 1, stage: 'matched', channel: 'phone', days: 12, qty: 12, matches: [{ inst: inst.fpo[1]!, qty: 8 }, { inst: inst.shg[11]!, qty: 4 }] },
-    { n: 3, lot: 3, buyer: 2, stage: 'introduced', channel: 'letter', days: 20, qty: 15, matches: [{ inst: inst.fpo[0]!, qty: 15 }] },
+    { n: 2, lot: 1, buyer: 1, stage: 'matched', channel: 'phone', days: 12, qty: 12, matches: [{ inst: fpo(1, 14), qty: 8 }, { inst: inst.shg[11]!, qty: 4 }] },
+    { n: 3, lot: 3, buyer: 2, stage: 'introduced', channel: 'letter', days: 20, qty: 15, matches: [{ inst: fpo(0, 20), qty: 15 }] },
   ];
   for (const e of enquiries) {
     const k = `mkt:enq:${pad(e.n, 2)}`;
@@ -614,82 +626,18 @@ function schemes(b: Block, rand: () => number): void {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Dashboard: reported demo figures for a district that has no SERP reference figure (method aggregate rows only)
-// ---------------------------------------------------------------------------------------------
-function figures(b: Block): void {
-  const L = b.lgd;
-  b.comment('Dashboard: only for a district WITHOUT reference figures, one reported "Demo" figure per indicator key the dashboards use');
-  b.comment('(every key that has a figure for the state or another district, plus every indicator without breakdown). Counts that the');
-  b.comment('Institution Registry can give are the demo register counts; the rest are fictional values derived from the key.');
-  b.sql(`  if not v_has_ref then
-    insert into proj.aggregate_reports (district_id, indicator_code, programme_id, sector_code, value, target_value, achieved_value, unit,
-                                        as_of, period_label, captured_on, source_note_en, source_note_te, trust_level, verified_at,
-                                        source_system, source_record_id)
-    select v_d, k.code, k.programme_id, k.sector_code,
-           case when k.shape = 'value' then k.v end,
-           case when k.shape = 'pair' then k.t end,
-           case when k.shape = 'pair' then k.a end,
-           k.unit, v_today - 3, 'FY ' || v_fy || ' (demo)', v_today,
-           'Demo figure — ${SAMPLE_NOTE.toLowerCase()}, not an official figure.', 'డెమో సంఖ్య — ${SAMPLE_NOTE_TE}, అధికారిక సంఖ్య కాదు.',
-           case when k.h % 3 = 0 then 'verified'::core.trust_level else 'reported'::core.trust_level end,
-           case when k.h % 3 = 0 then now() end,
-           'demo', k.src
-      from (
-        select x.*, 'demo:${L}:figure:' || x.code || ':' || coalesce(pr.code, '-') || ':' || coalesce(x.sector_code, '-') as src,
-               case
-                 when x.unit = 'percent' then (40 + x.h % 55)::numeric
-                 when x.unit = 'inr_crore' then round((50 + x.h % 2000) / 100.0, 2)
-                 when x.reg is not null then x.reg
-                 else (20 + x.h % 480)::numeric
-               end as v,
-               case when x.unit = 'percent' then (60 + x.h % 40)::numeric
-                    when x.unit = 'inr_crore' then round((200 + x.h % 2000) / 100.0, 2)
-                    else (100 + x.h % 900)::numeric end as t,
-               case when x.unit = 'percent' then round((60 + x.h % 40) * (40 + x.h % 55) / 100.0)
-                    when x.unit = 'inr_crore' then round((200 + x.h % 2000) / 100.0 * (40 + x.h % 55) / 100.0, 2)
-                    else round((100 + x.h % 900) * (40 + x.h % 55) / 100.0) end as a
-          from (
-            select i.code, i.unit, i.shape, kk.programme_id, kk.sector_code,
-                   abs(hashtext('${L}:' || i.code || ':' || coalesce((select p2.code from proj.programmes p2 where p2.id = kk.programme_id), '-') || ':' || coalesce(kk.sector_code, '-'))::bigint) as h,
-                   case
-                     when exists (select 1 from inst.institution_types t where t.count_indicator_code = i.code)
-                       then (select count(*)::numeric from inst.institutions s join inst.institution_types t on t.code = s.type_code
-                              where s.district_id = v_d and s.source_system = 'demo' and s.status = 'active' and t.count_indicator_code = i.code)
-                     when exists (select 1 from inst.institution_types t where t.members_indicator_code = i.code)
-                       then (select coalesce(sum(sd.members_count), 0)::numeric from inst.shg_details sd join inst.institutions s on s.id = sd.institution_id
-                              where s.district_id = v_d and s.source_system = 'demo' and s.status = 'active')
-                   end as reg
-              from (
-                select r.indicator_code, r.programme_id, r.sector_code
-                  from proj.aggregate_reports r
-                 where r.geo_unit_id is null and r.deleted_at is null and r.record_status = 'active' and r.source_system <> 'demo'
-                union
-                select i2.code, null::uuid, null::text from config.indicators i2 where i2.dimension = 'none'
-              ) kk
-              join config.indicators i on i.code = kk.indicator_code and i.deleted_at is null and i.record_status = 'active'
-             where (i.dimension = 'programme') = (kk.programme_id is not null)
-               and (i.dimension = 'sector') = (kk.sector_code is not null)
-          ) x
-          left join proj.programmes pr on pr.id = x.programme_id
-      ) k
-     where not exists (select 1 from proj.aggregate_reports y where y.source_system = 'demo' and y.source_record_id = k.src);
-  end if;`);
-}
-
-// ---------------------------------------------------------------------------------------------
 // The district block
 // ---------------------------------------------------------------------------------------------
-export function districtBlock(lgd: string): LoadResult {
-  const b = new Block(lgd);
+export function districtBlock(lgd: string, full = true): LoadResult {
+  const b = new Block(lgd, full);
   const rand = prng(`serp-demo:${lgd}`);
   const inst = institutions(b, rand);
-  const chcs = centres(b, rand, inst);
-  const ifcs = clusters(b, rand, inst);
+  const chcs = full ? centres(b, rand, inst) : [];
+  const ifcs = full ? clusters(b, rand, inst) : [];
   projects(b, rand, inst, chcs, ifcs);
   market(b, inst);
   exchange(b, inst);
-  schemes(b, rand);
-  figures(b);
+  if (full) schemes(b, rand);
 
   const header = `-- ===========================================================================================
 -- District with LGD code ${lgd}
@@ -713,7 +661,6 @@ declare
   v_type_ent uuid;
   v_owner    uuid;
   v_reviewer uuid;
-  v_has_ref  boolean;
   v_public   boolean := coalesce(current_setting('serp.demo_with_public', true), '') = 'on';
 begin
   select d.id, d.code into v_d, v_dcode from core.districts d where d.lgd_code = ${sqlString(lgd)} and d.deleted_at is null;
@@ -790,7 +737,6 @@ begin
    where a.district_id = v_d and a.deleted_at is null and a.valid_from <= v_today and (a.valid_to is null or a.valid_to > v_today)
      and a.user_id is distinct from v_owner
    order by a.created_at, a.user_id limit 1;
-  v_has_ref := exists (select 1 from proj.aggregate_reports r where r.district_id = v_d and r.trust_level = 'reference' and r.deleted_at is null);
 `;
   const footer = `
   -- The portal shows the demo banner for this district while this setting is true.

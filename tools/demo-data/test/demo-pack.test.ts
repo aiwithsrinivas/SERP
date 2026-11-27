@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { PGlite, Transaction } from '@electric-sql/pglite';
 import { freshDatabase } from '@serp/db-harness';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { demoDir, generateDemo } from '../src/generate.ts';
+import { demoDir, generateDemo, limitedDistricts } from '../src/generate.ts';
 import { DELETE_ORDER } from '../src/remove.ts';
 
 /**
@@ -17,7 +17,7 @@ let db: PGlite;
 const load = readFileSync(join(demoDir, 'load.sql'), 'utf8');
 const remove = readFileSync(join(demoDir, 'remove.sql'), 'utf8');
 
-interface District { id: string; code: string; lgd: string; hasRef: boolean; mandal: string }
+interface District { id: string; code: string; lgd: string; hasRef: boolean; mandal: string; full: boolean }
 let districts: District[] = [];
 const users: Record<string, string> = {};
 
@@ -77,7 +77,7 @@ beforeAll(async () => {
             exists (select 1 from proj.aggregate_reports r where r.district_id = d.id and r.trust_level = 'reference') as "hasRef",
             (select g.id from geo.geo_units g where g.district_id = d.id and g.level = 'mandal' and g.valid_to is null
               order by g.lgd_code, g.code limit 1) as mandal
-       from core.districts d where d.status = 'pilot' order by d.lgd_code`)).rows;
+       from core.districts d where d.status = 'pilot' order by d.lgd_code`)).rows.map((d) => ({ ...d, full: !limitedDistricts().has(d.lgd) }));
   // Staff of both pilots (assignments of demo projects go only to people who already hold a role in the district).
   await createUser('pd1', 'project_director', districts[0]!.id);
   await createUser('dpm1', 'dpm', districts[0]!.id);
@@ -110,41 +110,62 @@ describe('load', () => {
     await run(load);
   }, 300_000);
 
-  it('writes the pack for every configured district, labelled demo', async () => {
+  it('writes the pack for every configured district, labelled demo, in the district scope', async () => {
+    expect(districts.some((d) => !d.full)).toBe(true);
+    expect(districts.some((d) => d.full)).toBe(true);
     for (const d of districts) {
       const n = (sql: string) => count(sql, [d.id]);
-      expect(await n(`select count(*) as n from inst.institutions where district_id = $1 and source_system = 'demo'`)).toBe(71);
+      const full = (a: number, b: number) => (d.full ? a : b);
+      expect(await n(`select count(*) as n from inst.institutions where district_id = $1 and source_system = 'demo'`), d.code).toBe(full(71, 60));
       expect(await n(`select count(*) as n from inst.institutions where district_id = $1 and source_system = 'demo' and name_en not ilike 'demo%'`)).toBe(0);
+      expect(await n(`select count(*) as n from inst.institutions where district_id = $1 and source_system = 'demo' and type_code in ('zs', 'ms', 'fpo', 'fpg')`)).toBe(full(11, 0));
       expect(await n(`select count(*) as n from inst.institutions where district_id = $1 and source_system = 'demo' and trust_level = 'verified'`)).toBeGreaterThan(5);
       expect(await n(`select count(*) as n from inst.shg_details where district_id = $1 and source_system = 'demo' and members_count is not null`)).toBe(40);
-      expect(await n(`select count(*) as n from chc.centres where district_id = $1 and source_system = 'demo'`)).toBe(2);
-      expect(await n(`select count(*) as n from chc.bookings where district_id = $1 and source_system = 'demo'`)).toBe(28);
+      expect(await n(`select count(*) as n from chc.centres where district_id = $1 and source_system = 'demo'`)).toBe(full(2, 0));
+      expect(await n(`select count(*) as n from chc.bookings where district_id = $1 and source_system = 'demo'`)).toBe(full(28, 0));
       expect(await n(`select count(*) as n from chc.bookings where district_id = $1 and requester_name is not null and requester_name <> 'Sample hirer'`)).toBe(0);
-      expect(await n(`select count(*) as n from ifc.clusters where district_id = $1 and source_system = 'demo' and linked_fpo_institution_id is not null`)).toBe(2);
-      expect(await n(`select count(*) as n from ifc.lsc_services where district_id = $1 and source_system = 'demo'`)).toBe(8);
+      expect(await n(`select count(*) as n from ifc.clusters where district_id = $1 and source_system = 'demo' and linked_fpo_institution_id is not null`)).toBe(full(2, 0));
+      expect(await n(`select count(*) as n from ifc.lsc_services where district_id = $1 and source_system = 'demo'`)).toBe(full(8, 0));
       expect(await n(`select count(*) as n from proj.projects where district_id = $1 and source_system = 'demo'`)).toBe(4);
+      expect(await n(`select count(*) as n from proj.projects where district_id = $1 and source_system = 'demo' and programme_id is not null`)).toBe(full(3, 0));
       expect(await n(`select count(*) as n from proj.units where district_id = $1 and source_system = 'demo'`)).toBe(21);
       expect(await n(`select count(*) as n from proj.events where district_id = $1 and source_system = 'demo' and review_state = 'pending'`)).toBe(6);
       expect(await n(`select count(*) as n from proj.milestones where district_id = $1 and source_system = 'demo' and delay_reason_code is not null and actual_on > planned_on`)).toBeGreaterThan(0);
       expect(await n(`select count(*) as n from proj.legs where district_id = $1 and source_system is distinct from 'demo'`)).toBe(0);
       expect(await n(`select count(*) as n from proj.assignments where district_id = $1 and source_system = 'demo'`)).toBeGreaterThan(0);
       expect(await n(`select count(*) as n from proj.links where district_id = $1 and role = 'enterprise_shg' and source_system = 'demo'`)).toBe(16);
-      expect(await n(`select count(*) as n from proj.targets where district_id = $1 and source_system = 'demo'`)).toBe(14);
-      expect(await n(`select count(*) as n from proj.targets where district_id = $1 and source_system = 'demo' and trust_level = 'verified'`)).toBeGreaterThan(0);
-      expect(await n(`select count(*) as n from proj.programme_districts where district_id = $1 and settings ? 'demo_source_record_id'`)).toBe(6);
+      expect(await n(`select count(*) as n from proj.targets where district_id = $1 and source_system = 'demo'`)).toBe(full(14, 0));
+      expect(await n(`select count(*) as n from proj.targets where district_id = $1 and source_system = 'demo' and trust_level = 'verified'`)).toBe(full(7, 0));
+      expect(await n(`select count(*) as n from proj.programme_districts where district_id = $1 and settings ? 'demo_source_record_id'`)).toBe(full(6, 0));
       expect(await n(`select count(*) as n from mkt.lots where district_id = $1 and source_system = 'demo'`)).toBe(4);
       expect(await n(`select count(*) as n from mkt.lots where district_id = $1 and source_system = 'demo' and status = 'published'`)).toBe(0);
       expect(await n(`select count(*) as n from mkt.enquiries where district_id = $1 and source_system = 'demo'`)).toBe(3);
       expect(await n(`select count(*) as n from mkt.lot_matches where district_id = $1 and source_system = 'demo'`)).toBe(3);
       expect(await n(`select count(*) as n from exchange.import_batches where district_id = $1 and source_system = 'demo' and status = 'committed'`)).toBe(1);
       expect(await n(`select count(*) as n from core.settings where district_id = $1 and key = 'demo.data.present' and value = 'true'::jsonb`)).toBe(1);
-      // Reported demo figures only where the district has no SERP reference figure.
-      const figures = await n(`select count(*) as n from proj.aggregate_reports where district_id = $1 and source_system = 'demo'`);
-      if (d.hasRef) expect(figures).toBe(0);
-      else expect(figures).toBeGreaterThan(50);
+      // No demo dashboard figure anywhere: real or SERP reference figures are the only ones.
+      expect(await n(`select count(*) as n from proj.aggregate_reports where district_id = $1 and source_system = 'demo'`)).toBe(0);
     }
     expect(await count(`select count(*) as n from mkt.commodities where source_system = 'demo'`)).toBe(3);
-    expect(districts.some((d) => !d.hasRef)).toBe(true);
+  });
+
+  it('links demo rows only to demo records (never to a real institution, centre or cluster)', async () => {
+    const institutionRefs = [
+      ['inst.institution_links', 'parent_id'], ['inst.institution_links', 'child_id'], ['proj.links', 'institution_id'],
+      ['mkt.lot_producers', 'institution_id'], ['mkt.lot_matches', 'institution_id'], ['chc.centres', 'managed_by_institution_id'],
+      ['ifc.clusters', 'linked_fpo_institution_id'],
+    ];
+    for (const [t, c] of institutionRefs) {
+      expect(await count(`select count(*) as n from ${t} x join inst.institutions i on i.id = x.${c}
+                            where x.source_system = 'demo' and i.source_system is distinct from 'demo'`), `${t}.${c}`).toBe(0);
+    }
+    expect(await count(`select count(*) as n from proj.links x join chc.centres c on c.id = x.chc_centre_id
+                          where x.source_system = 'demo' and c.source_system is distinct from 'demo'`)).toBe(0);
+    expect(await count(`select count(*) as n from proj.links x join ifc.clusters c on c.id = x.ifc_cluster_id
+                          where x.source_system = 'demo' and c.source_system is distinct from 'demo'`)).toBe(0);
+    const limited = districts.filter((d) => !d.full).map((d) => d.id);
+    expect(await count(`select count(*) as n from proj.links where source_system = 'demo' and district_id = any($1::uuid[])
+                          and object_type in ('programme', 'chc_centre', 'ifc_cluster')`, [limited])).toBe(0);
   });
 
   it('assigns projects only to people who hold a role in the district', async () => {
@@ -161,9 +182,9 @@ describe('load', () => {
         const shg = (inst!['types'] as { type_code: string; total: number }[]).find((t) => t.type_code === 'shg');
         expect(Number(shg?.total), `${user} SHGs`).toBeGreaterThan(0);
         const chc = await json(tx, 'select portal.chc_overview($1) as r', [d.code]);
-        expect(Number((chc!['centres'] as { total: number }).total), `${user} centres`).toBeGreaterThan(0);
+        expect(Number((chc!['centres'] as { total: number }).total) > 0, `${user} centres`).toBe(d.full);
         const ifc = await json(tx, `select portal.ifc_overview($1, date_trunc('quarter', now() at time zone 'Asia/Kolkata')::date) as r`, [d.code]);
-        expect(Number((ifc!['clusters'] as { total: number }).total), `${user} clusters`).toBeGreaterThan(0);
+        expect(Number((ifc!['clusters'] as { total: number }).total) > 0, `${user} clusters`).toBe(d.full);
         const pipeline = await json(tx, `select portal.proj_pipeline($1, 'ent.women_entrepreneurs', null) as r`, [d.code]);
         expect(Number((pipeline!['totals'] as { units: number }).units), `${user} enterprises`).toBeGreaterThan(0);
         const projects = await json(tx, 'select portal.proj_overview($1) as r', [d.code]);
@@ -179,13 +200,11 @@ describe('load', () => {
         const queue = (await tx.query('select * from portal.proj_review_queue($1)', [d.code])).rows;
         expect(queue.length, `${user} review queue`).toBe(6);
         const targets = (await tx.query('select * from portal.scheme_targets($1, null, null, null)', [d.code])).rows;
-        expect(targets.length, `${user} targets`).toBe(14);
+        expect(targets.length, `${user} targets`).toBe(d.full ? 14 : 0);
         const batches = (await tx.query<{ status: string }>('select * from portal.exchange_batches($1, null)', [d.code])).rows;
         expect(batches.map((b) => b.status), `${user} batches`).toEqual(['committed']);
         const values = (await tx.query<{ scope: string; source_system: string }>('select * from portal.dashboard_values($1)', [d.code])).rows;
-        const demo = values.filter((v) => v.scope === 'district' && v.source_system === 'demo').length;
-        if (d.hasRef) expect(demo).toBe(0);
-        else expect(demo, `${user} demo figures`).toBeGreaterThan(50);
+        expect(values.filter((v) => v.source_system === 'demo').length, `${user} demo figures`).toBe(0);
       });
     }
   });

@@ -1,0 +1,4 @@
+{
+  "$comment": "Demo data scope per district, keyed by LGD code (configuration of the demo pack; OPEN_DECISIONS #180-#190). A district listed under limited gets ONLY records that cannot sit beside or compete with real data being loaded there: VOs and their SHGs (member counts), projects with units and events, women-entrepreneur units, buyers / lots / enquiries (unpublished), project assignments and the demo import batch. It gets NO Zilla or Mandal Samakhya, FPO, FPG, CHC centre, IFC cluster, scheme enablement or target, and no demo row links to a real record. Every other district of districts.json public_site gets the full pack. No district gets demo dashboard figures (proj.aggregate_reports).",
+  "limited": ["521"]
+}
