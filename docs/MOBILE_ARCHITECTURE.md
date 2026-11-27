@@ -144,3 +144,23 @@ How long a phone may go without syncing before it counts as "not synced" is a se
 | **Where it is edited** | At the top of the Sync monitor (§6.3). Everyone else sees the value, who set it and when, read-only ("Set by the PD or District Admin"). |
 | **What it drives** | The Sync monitor's *Not synced …+* count, filter, row status and menu badge, plus the field app's amber top bar and "Not synced since …" card on *Today*. All labels show the current value (e.g. "Not synced 2 days+"). |
 | **Audit** | Every change records the old value, new value, who and when (`audit.events`). The page shows the last change. |
+
+## 7. Slice 1 as built (30-Nov-2026, local only)
+
+Step A has started: the field app runs **inside the portal** at `/f/{district}` (module `fieldapp`, modules/fieldapp/README.md;
+OPEN_DECISIONS #260–#273). What it implements of §2–§6, and what it does not yet:
+
+| Part | Built in slice 1 | Not yet |
+|---|---|---|
+| Install (§1) | Web app manifest (`/f/manifest.webmanifest`: standalone, scope and start `/f/`, icons from the brand mark), install button where the browser offers it, Android / iPhone hints | Store app (step B) |
+| Offline (§2) | The user's own working set (projects and units they may update, no names of people) inside the pages the service worker keeps; the outbox in IndexedDB | Assignments, form versions, tasks and photos offline; encryption at rest (#263) |
+| Sync (§3) | Items with a `client_uuid` made on the phone, replayed in order through `POST /f/api/sync` into the security-invoker `portal.*` functions (idempotent: a replay returns the existing row); refusals kept as *needs attention* with the server's message, never dropped; temporary failures retried with back-off; `field.sync_log` per item and per sync (DATABASE_DESIGN §8.2) | Pull of returned reports, tasks and form versions; evidence upload |
+| What works offline now | **Project / entrepreneur updates** (`portal.proj_record_event`: progress, problem, next stage) | Visits, reports and task completion are registered as **disabled kinds** (feature-detected by the server's capability check) until their functions are merged |
+| Device security (§4) | Sign-out clears the outbox and every field-app cache, after warning about unsent items; cached pages cleared when a page lands on the sign-in page; automatic syncs never keep an idle session alive | PIN / biometric lock, device binding, remote wipe (#264) |
+| Low bandwidth (§5) | Text-first screens, 48 px+ targets, plain links, small pages; Telugu and English | Photos on Wi-Fi only (no photos yet) |
+| Screens (§6) | Today · Update · Sent · Me, the status line (§6.2: *Synced 08:12* · *n waiting* · *No signal* · amber when older than the threshold · *n need attention*), *Not synced since …* card | *Groups* tab, report forms with steps, returned-report loop (§6.1) |
+| Sync monitor (§6.3) | `/d/{district}/field-sync`: one row per phone in the viewer's geography (APM mandal; PD, DPM, District Admin district; State and Super Admin any), never-synced field users, the phone's counts at its last sync, refusals in 7 days, last five syncs, status filter | Remind, photos and returns columns, update tag (#270) |
+| Threshold (§6.4) | `core.settings field.sync.stale_hours` (seeded 24, database check 12/24/48/72/168, district override wins), shown read-only | The editor and `field.sync.configure` (#266) |
+
+The service worker (`apps/portal/public/sw.js`) is verified only under `next dev`; production behaviour is a release check
+(#271). Background Sync only wakes an open app (#265).

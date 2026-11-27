@@ -115,13 +115,22 @@ Scope shorthand: **S** state-wide · **D** own district · **G** assigned geogra
 
 `*` = subject to the delegation policy set by the Super Admin.
 
-The **Ask** button (top bar on desktop; drawer on phones, DESIGN_DIRECTION §5.1.1) appears only when the user holds `ai.agent.use`. Partner users never receive it. The **field app** (MOBILE_ARCHITECTURE §6) needs `field.app.use`: CRPs and IFC Anchors use it daily, APMs and District Coordinators may, PD / DPM / District Admin / State Admin / Super Admin may open it to preview and support; Partners and Module Admins do not get it. The phone bottom tab bar is also built from permissions: Home, then the first three of My tasks, Projects, Reports, Approvals and Groups the user can open, then Menu.
+The **Ask** button (top bar on desktop; drawer on phones, DESIGN_DIRECTION §5.1.1) appears only when the user holds `ai.agent.use`. Partner users never receive it. The **field app** (MOBILE_ARCHITECTURE §6) needs `fieldapp.use` (named `field.app.use` before slice 1, OPEN_DECISIONS #260): CRPs and IFC Anchors use it daily, APMs and District Coordinators may, PD / DPM / District Admin / State Admin / Super Admin may open it to preview and support; Partners and Module Admins do not get it. The phone bottom tab bar is also built from permissions: Home, then the first three of My tasks, Projects, Reports, Approvals and Groups the user can open, then Menu.
 
 **Field app reports in Approvals** (MOBILE_ARCHITECTURE §6.1): each reviewer sees the field reports in their own scope from the *Field reports* row above. APMs see their mandal (`G`); PD, DPM, District Coordinator and Module Admin see their district. Verify and return need `V` (permission `field.report.verify`). State Admin and District Admin have `R` only, so they can open a report but get no Verify or Return buttons. Returning a report needs a comment for the sender.
 
-**Sync monitor** (MOBILE_ARCHITECTURE §6.3, permission `field.sync.monitor`): APM (own mandal), PD, DPM and District Admin (district), State Admin and Super Admin (any district). Not Module Admin, District Coordinator, Partner, CRP or IFC Anchor.
+**Sync monitor** (MOBILE_ARCHITECTURE §6.3, permission `fieldapp.sync.monitor`): APM (own mandal), PD, DPM and District Admin (district), State Admin and Super Admin (any district). Not Module Admin, District Coordinator, Partner, CRP or IFC Anchor.
 
-**Stale-sync threshold** (MOBILE_ARCHITECTURE §6.4): the district value is set by the PD, District Admin or Super Admin (`field.sync.configure`). The platform default is set by the Super Admin only (`field.sync.platform_default`). State Admin gets the district right only if a delegation policy grants it. Others see it read-only.
+**Stale-sync threshold** (MOBILE_ARCHITECTURE §6.4): the district value is set by the PD, District Admin or Super Admin (`field.sync.configure`). The platform default is set by the Super Admin only (`field.sync.platform_default`). State Admin gets the district right only if a delegation policy grants it. Others see it read-only. *Slice 1:* the codes `field.sync.configure` / `field.sync.platform_default` are not created yet; the value is read-only on the monitor and written by the Super Admin (OPEN_DECISIONS #266).
+
+**Field app slice 1 (as seeded, 30-Nov-2026; module `fieldapp`).** Checked in the database (`authz.can`, RLS on `field.sync_log`), never by role name:
+
+| Code | What it allows | Default holders |
+|---|---|---|
+| `fieldapp.use` | Open the field app (`/f/{district}`), save updates offline and send them through `/f/api/sync` (each kind also needs its own module permission, e.g. `proj.event.create`); write own rows of `field.sync_log`; *Open the field app* in the sidebar | CRP, IFC Anchor (daily); APM, District Coordinator; DPM, PD, District Admin, State Admin (preview and support); Super Admin always. **Not** Module Admin, Partner, website editor, viewer |
+| `fieldapp.sync.monitor` | The Sync monitor and the sync log rows of phones **inside the holder's geography** | APM (own mandal), DPM, PD, District Admin (district), State Admin (any district); Super Admin always. **Not** District Coordinator, Module Admin, Partner, CRP, IFC Anchor |
+
+pgTAP: `supabase/tests/database/270_field_sync_log.test.sql`.
 
 **Buyer hub "For buyers"** (DISTRICT_PROJECTS_AND_SERVICES §2.10, ADR-19). Permission codes, checked in the database (`authz.can`), never by role name:
 

@@ -135,9 +135,17 @@ export async function applyItem(s: DistrictSession, caps: AppCapabilities, item:
     const applied: Applied = def.interpret(result);
     return { clientUuid: item.clientUuid, outcome: applied.duplicate ? 'duplicate' : 'applied', message: null, ref: applied.ref, state: applied.state };
   } catch (e) {
-    if (e instanceof RpcError) {
-      const outcome = classifyError(e.code);
-      return { ...base, outcome, message: outcome === 'retry' ? 'server' : e.message.slice(0, 500) };
+    // Duck-typed: the local stand-in and supabase-js paths may raise RpcError from different module instances.
+    const err = e as { code?: unknown; message?: unknown } | null;
+    if (e instanceof RpcError || (err && typeof err.code === 'string' && typeof err.message === 'string')) {
+      const code = String(err?.code);
+      const text = String(err?.message);
+      const outcome = classifyError(code);
+      // A unique-index refusal carries a technical message (index name): say what it means instead.
+      const message = outcome === 'retry' ? 'server'
+        : code === '23505' && /duplicate key|unique constraint/i.test(text) ? 'fieldapp: already recorded, or another change is waiting for review'
+          : text.slice(0, 500);
+      return { ...base, outcome, message };
     }
     return { ...base, outcome: 'retry', message: 'server' };
   }

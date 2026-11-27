@@ -6,6 +6,7 @@ import {
   BATCH_SIZE, Outbox, SENT_RETENTION_MS, backoffMs, type SendItem, type SendResult, type SyncTransport, type TransportResponse,
 } from '../src/lib/fieldapp/outbox';
 import { OUTBOX_KINDS, OUTBOX_REGISTRY, capabilityFunctionNames, projEventPayload } from '../src/lib/fieldapp/registry';
+import { istToday, phoneStatus, syncTime } from '../src/lib/fieldapp/status';
 
 /**
  * The field app's offline outbox (MOBILE_ARCHITECTURE §3, §6.2) on fake-indexeddb: queue, replay order, back-off,
@@ -279,5 +280,27 @@ describe('registry', () => {
     expect(projEventPayload.safeParse({ ...base, kind: 'status_change', note: null }).success).toBe(false);
     expect(projEventPayload.safeParse({ ...base, kind: 'issue', note: 'x'.repeat(301) }).success).toBe(false);
     expect(projEventPayload.safeParse({ ...base, kind: 'issue', note: 'Pump broken' }).success).toBe(true);
+  });
+});
+
+describe('phone status line (MOBILE_ARCHITECTURE §6.2)', () => {
+  const at = '2026-11-30T02:42:00Z'; // 08:12 IST
+  const base = { online: true, queued: 0, attention: 0, lastSuccessAt: at, staleHours: 24, now: Date.parse(at) + 60_000 };
+  it('green when synced within the threshold', () => {
+    expect(phoneStatus(base)).toMatchObject({ kind: 'synced', tone: 'ok', stale: false });
+    expect(syncTime(at, 'en', base.now)).toBe('08:12');
+  });
+  it('amber: waiting, no signal, never synced, older than the threshold', () => {
+    expect(phoneStatus({ ...base, queued: 2 })).toMatchObject({ kind: 'waiting', n: 2, tone: 'warn' });
+    expect(phoneStatus({ ...base, online: false, queued: 1 })).toMatchObject({ kind: 'offline', n: 1 });
+    expect(phoneStatus({ ...base, lastSuccessAt: null })).toMatchObject({ kind: 'never', stale: true });
+    expect(phoneStatus({ ...base, now: Date.parse(at) + 25 * 3_600_000 })).toMatchObject({ kind: 'stale', stale: true });
+    expect(phoneStatus({ ...base, staleHours: 48, now: Date.parse(at) + 25 * 3_600_000 })).toMatchObject({ kind: 'synced' });
+  });
+  it('red when the server refused something, even offline', () => {
+    expect(phoneStatus({ ...base, online: false, attention: 1, queued: 3 })).toMatchObject({ kind: 'attention', tone: 'bad', n: 1 });
+  });
+  it('today is the IST day', () => {
+    expect(istToday(Date.parse('2026-11-30T19:00:00Z'))).toBe('2026-12-01');
   });
 });
