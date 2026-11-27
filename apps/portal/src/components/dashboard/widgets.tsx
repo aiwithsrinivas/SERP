@@ -1,19 +1,25 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
-  mainNumber, progressPct, settingList, settingNumber, sortTargets, summarise, targetRows,
-  type DashboardValue, type FigureIndex, type Indicator, type Programme, type TargetSort, type TrustLevel, type Widget,
+  SECTOR_CODES, mainNumber, progressPct, settingList, settingNumber, summarise, targetRows,
+  type DashboardValue, type FigureIndex, type Indicator, type Programme, type TargetRow, type TargetSort, type TrustLevel, type Widget,
 } from '@serp/db/dashboard';
+import { Collection, type CollectionItem } from '@/components/collection/collection';
+import { ColCard, ColChip, ColDistribution, ColStats, type Tone } from '@/components/collection/parts';
+import '@/components/collection/collection.css';
 import { EmptyState } from '@/components/empty-state';
 import {
   badgeDate, barWidth, boardHref, formatFigure, formatPct, indicatorName, pairLabels, programmeName, trustTone,
 } from '@/lib/dashboard-view';
+import { updateHref } from '@/lib/figure-forms';
 import './dashboard.css';
 
 /**
  * Server-rendered widgets of the District overview (PD template; DATABASE_DESIGN §14.1.1). Every number shows its trust
  * badge (level · source · date) and links to its source row; bars are decorative (aria-hidden) and every value is also
- * text in a table, so the table is the accessible fallback of each chart (WCAG 1.1.1, 1.4.1).
+ * text, so a table or a card is the accessible form of each chart (WCAG 1.1.1, 1.4.1). Holders of proj.aggregate.create
+ * get an *Update* action on every figure (OPEN_DECISIONS #162): the record form, already pointed at that indicator and
+ * programme or sector, pre-filled with the value shown now. Register counts are not typed (no Update).
  */
 
 export interface Ctx {
@@ -27,6 +33,10 @@ export interface Ctx {
   programmes: readonly Programme[];
   /** The Institution Registry, when the viewer may open it (register-backed values link there; they have no source row). */
   registryHref?: string | null;
+  /** The viewer holds proj.aggregate.create district-wide: every figure gets an Update action. */
+  canUpdate?: boolean;
+  /** The screen Update comes back to (an in-district path). */
+  from?: string;
 }
 
 const crore = (c: Ctx) => c.t('programmes.units.crore');
@@ -46,6 +56,20 @@ export function TrustBadge({ c, v }: { c: Ctx; v: Pick<DashboardValue, 'trust_le
 
 export function Bar({ pct }: { pct: number | null }) {
   return <span className="bar" aria-hidden="true"><i style={{ width: `${barWidth(pct)}%` }} /></span>;
+}
+
+/** *Update* of one figure (indicator × programme × sector), for holders of proj.aggregate.create; never for a register count. */
+export function UpdateLink({ c, indicator, programme = null, sector = null, value, name }: {
+  c: Ctx; indicator: string; programme?: string | null; sector?: string | null; value: DashboardValue | null; name: string;
+}) {
+  if (!c.canUpdate || value?.source_system === 'register') return null;
+  return (
+    <Link href={updateHref(c.district, { indicator, programme, sector }, c.from ?? null)} className="col-act col-act-primary"
+      data-testid="update-figure" data-indicator={indicator} data-programme={programme ?? undefined} data-sector={sector ?? undefined}
+      aria-label={c.t('dashboard.update.of', { name })}>
+      {c.t('dashboard.update.label')}
+    </Link>
+  );
 }
 
 function QualityFlag({ c, v }: { c: Ctx; v: DashboardValue }) {
@@ -136,6 +160,7 @@ export function KpiTile({ c, w }: { c: Ctx; w: Widget }) {
       <div className="kpi-foot">
         {fig ? <TrustBadge c={c} v={fig} /> : state ? <TrustBadge c={c} v={state} /> : null}
         <SourceLink c={c} v={fig ?? state} name={title} />
+        <UpdateLink c={c} indicator={ind.code} programme={ind.dimension === 'programme' ? w.programme_code : null} value={fig} name={title} />
       </div>
     </article>
   );
@@ -166,119 +191,143 @@ function NoFigures({ c, board = false }: { c: Ctx; board?: boolean }) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Strategic-targets board (farm + non-farm tabs, sortable; full list on /targets)
+// Strategic-targets board: farm / non-farm groups of programme cards (collection pattern), full list on /targets
 // ---------------------------------------------------------------------------------------------
-/** District targets shown next to the SERP figures on the full board (scheme catalogue slice 1, DATABASE_DESIGN §14.1.3). */
+/** District targets shown next to the SERP figures (scheme catalogue slice 1, DATABASE_DESIGN §14.1.3). */
 export interface BoardTargets {
-  /** Column heading, e.g. "District target 2026-27". */
+  /** Label, e.g. "District target 2026-27". */
   heading: string;
   byProgramme: ReadonlyMap<string, { text: string; trust: TrustLevel; href: string }>;
+  /** Where to set a target for a programme that has none (null = the viewer may not set targets). */
+  setHref?: ((code: string) => string) | null;
 }
 
-export function TargetsBoard({ c, w, tab, sort, base, full, targets }: {
-  c: Ctx; w: Widget; tab: string | null; sort: TargetSort; base: string; full: boolean; targets?: BoardTargets;
+const STATE_TONE: Record<string, Tone> = { met: 'ok', in_progress: 'info', not_started: 'warn', not_active: 'muted', none: 'muted' };
+const BOARD_STATES = ['met', 'in_progress', 'not_started', 'not_active', 'none'] as const;
+
+function stateOf(r: TargetRow): (typeof BOARD_STATES)[number] {
+  return r.figure ? r.state : 'none';
+}
+
+export function TargetsBoard({ c, w, tab, sort, full, targets }: {
+  c: Ctx; w: Widget; tab: string | null; sort: TargetSort; base?: string; full: boolean; targets?: BoardTargets;
 }) {
   const ind = w.indicator_code ? c.indicators.get(w.indicator_code) : undefined;
   if (!ind) return null;
   const categories = settingList(w.settings, 'programme_categories');
   const active = tab && categories.includes(tab) ? tab : (categories[0] ?? null);
   const labels = pairLabels(c.locale, ind);
-  const rowsOf = (cat: string) => targetRows(c.programmes, [cat], c.index, ind.code);
-  const rows = active ? rowsOf(active) : [];
-  const named = rows.map((r) => ({ ...r, name: programmeName(c.locale, r.programme) }));
-  const sorted = sortTargets(named, sort, c.locale);
-  const limit = full ? sorted.length : settingNumber(w.settings, 'limit', 8);
-  const shown = sorted.slice(0, limit);
-  const summary = summarise(rows);
-  const anchor = full ? '' : '#w-targets';
+  const catLabel = (cat: string) => (c.has(`programmes.categories.${cat}`) ? c.t(`programmes.categories.${cat}`) : cat);
+  const stateLabel = (s: string) => (s === 'none' ? c.t('dashboard.table.none') : c.t(`dashboard.board.states.${s}`));
+  const byCat = categories.map((cat) => ({ cat, rows: targetRows(c.programmes, [cat], c.index, ind.code) }));
+  const all = byCat.flatMap((x) => x.rows);
+  const summary = summarise(all);
+  const limit = settingNumber(w.settings, 'limit', 8);
   const id = full ? 'targets-full' : 'targets';
-  const actions = (
-    <div className="grid gap-2">
-      <nav aria-label={c.t('dashboard.board.tabs')} className="seg">
-        {categories.map((cat) => (
-          <Link key={cat} href={boardHref(base, cat, sort, anchor)} aria-current={cat === active ? 'true' : undefined} scroll={false}>
-            {c.t('dashboard.board.tab', { label: c.has(`programmes.categories.${cat}`) ? c.t(`programmes.categories.${cat}`) : cat, n: rowsOf(cat).length })}
-          </Link>
-        ))}
-      </nav>
-      <nav aria-label={c.t('dashboard.board.sortLabel')} className="seg">
-        {(['lowest', 'largest', 'name'] as const).map((s) => (
-          <Link key={s} href={boardHref(base, active, s, anchor)} aria-current={s === sort ? 'true' : undefined} scroll={false}>
-            {c.t(`dashboard.board.sort.${s}`)}
-          </Link>
-        ))}
-      </nav>
-    </div>
-  );
+  const anyTarget = Boolean(targets && targets.byProgramme.size > 0);
+  const showBoard = summary.withFigure > 0 || anyTarget || Boolean(c.canUpdate) || Boolean(targets?.setHref);
+
+  const items: CollectionItem[] = byCat.flatMap(({ cat, rows }) => rows.map((r) => {
+    const name = programmeName(c.locale, r.programme);
+    const st = stateOf(r);
+    const target = targets?.byProgramme.get(r.programme.code);
+    const setHref = !target && targets?.setHref ? targets.setHref(r.programme.code) : null;
+    const pctText = formatPct(r.pct, c.locale);
+    const targetBit = target ? (
+      <Link href={target.href} className="link text-xs" data-testid="target-link">
+        {targets!.heading}: <span className="tabular">{target.text}</span><span className="sr-only"> ({name})</span>
+      </Link>
+    ) : null;
+    const update = <UpdateLink c={c} indicator={ind.code} programme={r.programme.code} value={r.figure} name={name} />;
+    const setTarget = setHref ? (
+      <Link href={setHref} className="col-act" data-testid="set-target" aria-label={c.t('dashboard.board.setTargetOf', { name })}>{c.t('dashboard.board.setTarget')}</Link>
+    ) : target ? (
+      <Link href={target.href} className="col-act" data-testid="change-target" aria-label={c.t('dashboard.board.changeTargetOf', { name })}>{c.t('dashboard.board.changeTarget')}</Link>
+    ) : null;
+    return {
+      id: r.programme.code,
+      group: cat,
+      search: [name, r.programme.full_name_en ?? '', r.programme.name_en, r.programme.code].join(' '),
+      facets: { state: st, trust: r.figure?.trust_level ?? 'none' },
+      sort: { pct: r.pct, target: r.target, name },
+      card: (
+        <ColCard testId="target-card" data={{ programme: r.programme.code, state: st }} title={name}
+          href={r.figure?.report_id ? figureHref(c, r.figure.report_id) : null} tone={STATE_TONE[st]}
+          chips={<ColChip tone={STATE_TONE[st]}>{stateLabel(st)}</ColChip>}
+          value={r.figure ? fmt(c, r.achieved, ind.unit) : '—'}
+          valueNote={r.figure ? `${labels.achieved} · ${c.t('dashboard.overview.ofTarget', { target: fmt(c, r.target, ind.unit) })} ${labels.target}` : c.t('dashboard.table.none')}
+          progress={r.figure ? { pct: r.pct, label: pctText, tone: r.state === 'met' ? 'ok' : 'info' } : null}
+          footer={<>{r.figure ? <TrustBadge c={c} v={r.figure} /> : null}{targetBit}</>}
+          actions={update || setTarget ? <>{update}{setTarget}</> : null} />
+      ),
+      // The table form (full board only) as plain cells: no second rendered copy of every card in the page payload.
+      ...(full ? {
+        cells: [
+          { text: name, sub: stateLabel(st), ...(r.figure?.report_id ? { href: figureHref(c, r.figure.report_id) } : {}) },
+          { text: r.figure ? fmt(c, r.target, ind.unit) : '—', num: true },
+          { text: r.figure ? fmt(c, r.achieved, ind.unit) : '—', num: true },
+          { text: pctText, num: true },
+          r.figure ? { text: c.t('dashboard.badge', { trust: c.t(`dashboard.trust.${r.figure.trust_level}`), source: sourceLabel(c, r.figure.source_system), date: badgeDate(c.locale, r.figure) }), tone: STATE_TONE[st] === 'ok' ? 'ok' : 'info' as const } : c.t('dashboard.table.none'),
+          ...(targets ? [target ? { text: target.text, href: target.href, num: true } : setHref ? { text: c.t('dashboard.board.setTarget'), href: setHref } : '—'] : []),
+          ...(c.canUpdate ? [c.canUpdate && r.figure?.source_system !== 'register' ? { text: c.t('dashboard.update.label'), href: updateHref(c.district, { indicator: ind.code, programme: r.programme.code }, c.from ?? null) } : ''] : []),
+        ],
+      } : {}),
+    };
+  }));
+
+  const groups = byCat.map(({ cat, rows }) => {
+    const s = summarise(rows);
+    const count = (st: string) => rows.filter((r) => stateOf(r) === st).length;
+    return {
+      id: cat,
+      title: catLabel(cat),
+      subtitle: c.t('dashboard.board.summary', { n: s.programmes, withFigure: s.withFigure }),
+      summary: (
+        <ColDistribution label={c.t('dashboard.board.distribution', { group: catLabel(cat) })}
+          parts={BOARD_STATES.map((st) => ({ label: stateLabel(st), n: count(st), tone: STATE_TONE[st]! }))} />
+      ),
+    };
+  });
+
+  const columns = [
+    { label: c.t('dashboard.table.programme') }, { label: labels.target, className: 'num' }, { label: labels.achieved, className: 'num' },
+    { label: c.t('dashboard.table.progress') }, { label: c.t('dashboard.table.source') },
+    ...(targets ? [{ label: targets.heading, className: 'num' }] : []),
+    ...(c.canUpdate ? [{ label: c.t('dashboard.table.actions') }] : []),
+  ];
+
   return (
-    <WidgetCard id={id} testId="targets-board" title={c.t('dashboard.widgets.targets_board.title')} intro={c.t('dashboard.widgets.targets_board.intro')} actions={actions}>
-      {summary.withFigure === 0 && !(targets && targets.byProgramme.size > 0) ? <NoFigures c={c} board /> : (
-        <>
-          <p className="px-4 pt-3 text-sm text-muted" data-testid="board-summary">
+    <WidgetCard id={id} testId="targets-board" title={c.t('dashboard.widgets.targets_board.title')} intro={c.t('dashboard.widgets.targets_board.intro')}
+      actions={!full ? <Link className="btn btn-ghost btn-sm" href={boardHref(`/d/${c.district}/targets`, active, sort)} data-testid="board-full">{c.t('dashboard.board.viewAll', { n: all.length })}</Link> : null}>
+      {!showBoard ? <NoFigures c={c} board /> : (
+        <div className="grid gap-3 p-3 sm:p-4">
+          <p className="text-sm text-muted" data-testid="board-summary">
             {c.t('dashboard.board.summary', { n: summary.programmes, withFigure: summary.withFigure })}
             {summary.notStarted > 0 ? ` · ${c.t('dashboard.board.notStarted', { n: summary.notStarted })}` : ''}
             {summary.notActive > 0 ? ` · ${c.t('dashboard.board.notActive', { n: summary.notActive })}` : ''}
           </p>
-          <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={id}>
-            <table className="data-table" data-testid="targets-table">
-              <caption className="sr-only">{c.t('dashboard.widgets.targets_board.title')}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{c.t('dashboard.table.programme')}</th>
-                  <th scope="col" className="num">{labels.target}</th>
-                  <th scope="col" className="num">{labels.achieved}</th>
-                  <th scope="col">{c.t('dashboard.table.progress')}</th>
-                  <th scope="col">{c.t('dashboard.table.source')}</th>
-                  {targets ? <th scope="col" className="num">{targets.heading}</th> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((r) => (
-                  <tr key={r.programme.code} data-programme={r.programme.code}>
-                    <th scope="row" className="font-medium">
-                      {r.name}
-                      <span className="block text-xs font-normal text-muted">{c.t(`dashboard.board.states.${r.state}`)}</span>
-                    </th>
-                    <td className="num">{r.figure ? fmt(c, r.target, ind.unit) : '—'}</td>
-                    <td className="num">{r.figure ? fmt(c, r.achieved, ind.unit) : '—'}</td>
-                    <td className="min-w-[120px]">
-                      <span className="tabular text-sm">{formatPct(r.pct, c.locale)}</span>
-                      <Bar pct={r.pct} />
-                    </td>
-                    <td>
-                      {r.figure ? (
-                        <span className="grid gap-1">
-                          <TrustBadge c={c} v={r.figure} />
-                          <SourceLink c={c} v={r.figure} name={r.name} />
-                        </span>
-                      ) : <span className="text-xs text-muted">{c.t('dashboard.table.none')}</span>}
-                    </td>
-                    {targets ? <BoardTargetCell c={c} cell={targets.byProgramme.get(r.programme.code)} /> : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {!full && sorted.length > shown.length ? (
-            <p className="px-4 py-3">
-              <Link className="link text-sm" href={boardHref(`/d/${c.district}/targets`, active, sort)}>{c.t('dashboard.board.viewAll', { n: sorted.length })}</Link>
-            </p>
-          ) : null}
-        </>
+          <Collection id={full ? 'targets-full' : 'targets-widget'} testId="targets" label={c.t('dashboard.widgets.targets_board.title')}
+            groups={groups} items={items} {...(full ? { columns } : {})} pageSize={full ? 12 : limit} open={full ? 'all' : (active ? [active] : 'first')}
+            initialSort={sort}
+            sorts={(['lowest', 'largest', 'name'] as const).map((s) => ({
+              id: s, label: c.t(`dashboard.board.sort.${s}`), key: s === 'lowest' ? 'pct' : s === 'largest' ? 'target' : 'name', dir: s === 'largest' ? 'desc' as const : 'asc' as const,
+            }))}
+            facets={[
+              { id: 'state', label: c.t('dashboard.board.stateFacet'), options: BOARD_STATES.map((st) => ({ value: st, label: stateLabel(st) })) },
+              { id: 'trust', label: c.t('dashboard.trustTitle'), options: [
+                ...(['reference', 'reported', 'verified', 'approved', 'published'] as const).map((l) => ({ value: l, label: c.t(`dashboard.trust.${l}`) })),
+                { value: 'none', label: c.t('dashboard.table.none') },
+              ] },
+            ]}
+            stats={<ColStats items={[
+              { label: c.t('dashboard.board.stats.programmes'), value: summary.programmes },
+              { label: c.t('dashboard.board.stats.withFigure'), value: summary.withFigure },
+              { label: c.t('dashboard.board.states.met'), value: summary.met },
+              { label: c.t('dashboard.board.states.not_started'), value: summary.notStarted },
+            ]} />} />
+        </div>
       )}
     </WidgetCard>
-  );
-}
-
-function BoardTargetCell({ c, cell }: { c: Ctx; cell: BoardTargets['byProgramme'] extends ReadonlyMap<string, infer V> ? V | undefined : never }) {
-  if (!cell) return <td className="num"><span className="text-xs text-muted">—</span></td>;
-  return (
-    <td className="num">
-      <span className="grid justify-items-end gap-1">
-        <Link href={cell.href} className="link tabular">{cell.text}</Link>
-        <span className="trust" data-tone={trustTone(cell.trust)} data-trust={cell.trust}>{c.t(`dashboard.trust.${cell.trust}`)}</span>
-      </span>
-    </td>
   );
 }
 
@@ -289,7 +338,12 @@ export function SectorTable({ c, w }: { c: Ctx; w: Widget }) {
   const ind = w.indicator_code ? c.indicators.get(w.indicator_code) : undefined;
   if (!ind) return null;
   const labels = pairLabels(c.locale, ind);
-  const rows = [...c.index.list('district', ind.code)].sort((a, b) => (b.target_value ?? 0) - (a.target_value ?? 0));
+  const listed = [...c.index.list('district', ind.code)].sort((a, b) => (b.target_value ?? 0) - (a.target_value ?? 0));
+  // A recorder also sees the sectors without a figure yet, each with Update (SCHEME_CATALOGUE §3 vocabulary, #85).
+  const rows: { sector: string; v: DashboardValue | null }[] = [
+    ...listed.map((v) => ({ sector: v.sector_code ?? '', v })),
+    ...(c.canUpdate ? SECTOR_CODES.filter((s) => !listed.some((v) => v.sector_code === s)).map((s) => ({ sector: s, v: null })) : []),
+  ];
   const note = c.locale === 'te' ? null : ind.definition_note_en;
   return (
     <WidgetCard id="sectors" testId="sector-table" title={c.t('dashboard.widgets.livelihood_sectors.title')} intro={c.t('dashboard.widgets.livelihood_sectors.intro')}>
@@ -305,19 +359,21 @@ export function SectorTable({ c, w }: { c: Ctx; w: Widget }) {
                   <th scope="col" className="num">{labels.achieved}</th>
                   <th scope="col">{c.t('dashboard.table.progress')}</th>
                   <th scope="col">{c.t('dashboard.table.source')}</th>
+                  {c.canUpdate ? <th scope="col">{c.t('dashboard.table.actions')}</th> : null}
                 </tr>
               </thead>
               <tbody>
-                {rows.map((v) => {
-                  const pct = progressPct(v.achieved_value, v.target_value);
-                  const name = sectorLabel(c, v.sector_code);
+                {rows.map(({ sector, v }) => {
+                  const pct = v ? progressPct(v.achieved_value, v.target_value) : null;
+                  const name = sectorLabel(c, sector);
                   return (
-                    <tr key={v.sector_code}>
+                    <tr key={sector} data-sector={sector}>
                       <th scope="row" className="font-medium">{name}</th>
-                      <td className="num">{fmt(c, v.target_value, ind.unit)}</td>
-                      <td className="num">{fmt(c, v.achieved_value, ind.unit)}</td>
+                      <td className="num">{fmt(c, v?.target_value ?? null, ind.unit)}</td>
+                      <td className="num">{fmt(c, v?.achieved_value ?? null, ind.unit)}</td>
                       <td className="min-w-[120px]"><span className="tabular text-sm">{formatPct(pct, c.locale)}</span><Bar pct={pct} /></td>
-                      <td><span className="grid gap-1"><TrustBadge c={c} v={v} /><SourceLink c={c} v={v} name={name} /></span></td>
+                      <td>{v ? <span className="grid gap-1"><TrustBadge c={c} v={v} /><SourceLink c={c} v={v} name={name} /></span> : <span className="text-xs text-muted">{c.t('dashboard.table.none')}</span>}</td>
+                      {c.canUpdate ? <td><UpdateLink c={c} indicator={ind.code} sector={sector} value={v} name={name} /></td> : null}
                     </tr>
                   );
                 })}
@@ -343,7 +399,7 @@ function IndicatorList({ c, codes, id, testId, title, intro, firstColumn, sector
   const sectorRows = sector ? [...c.index.list('district', sector.code)].sort((a, b) => (b.value ?? 0) - (a.value ?? 0)) : [];
   return (
     <WidgetCard id={id} testId={testId} title={title} intro={intro}>
-      {!anyDistrict ? <NoFigures c={c} /> : (
+      {!anyDistrict && !c.canUpdate ? <NoFigures c={c} /> : (
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={id}>
           <table className="data-table">
             <caption className="sr-only">{title}</caption>
@@ -353,6 +409,7 @@ function IndicatorList({ c, codes, id, testId, title, intro, firstColumn, sector
                 <th scope="col" className="num">{c.districtName}</th>
                 <th scope="col" className="num">{c.t('dashboard.table.state')}</th>
                 <th scope="col">{c.t('dashboard.table.source')}</th>
+                {c.canUpdate ? <th scope="col">{c.t('dashboard.table.actions')}</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -366,6 +423,7 @@ function IndicatorList({ c, codes, id, testId, title, intro, firstColumn, sector
                     <td className="num">{fmt(c, mainNumber(v), i.unit)}</td>
                     <td className="num text-muted">{fmt(c, mainNumber(st), i.unit)}</td>
                     <td>{v ? <span className="grid gap-1"><TrustBadge c={c} v={v} /><SourceLink c={c} v={v} name={name} /></span> : <span className="text-xs text-muted">{c.t('dashboard.table.none')}</span>}</td>
+                    {c.canUpdate ? <td>{i.dimension === 'none' ? <UpdateLink c={c} indicator={i.code} value={v} name={name} /> : null}</td> : null}
                   </tr>
                 );
               })}
@@ -384,6 +442,7 @@ function IndicatorList({ c, codes, id, testId, title, intro, firstColumn, sector
                   <th scope="col">{c.t('dashboard.table.sector')}</th>
                   <th scope="col" className="num">{c.districtName}</th>
                   <th scope="col">{c.t('dashboard.table.source')}</th>
+                  {c.canUpdate ? <th scope="col">{c.t('dashboard.table.actions')}</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -392,6 +451,7 @@ function IndicatorList({ c, codes, id, testId, title, intro, firstColumn, sector
                     <th scope="row" className="font-medium">{sectorLabel(c, v.sector_code)}</th>
                     <td className="num">{fmt(c, v.value, sector.unit)}</td>
                     <td><span className="grid gap-1"><TrustBadge c={c} v={v} /><SourceLink c={c} v={v} name={sectorLabel(c, v.sector_code)} /></span></td>
+                    {c.canUpdate ? <td><UpdateLink c={c} indicator={sector.code} sector={v.sector_code} value={v} name={sectorLabel(c, v.sector_code)} /></td> : null}
                   </tr>
                 ))}
               </tbody>
@@ -433,7 +493,7 @@ export function CreditTable({ c, w }: { c: Ctx; w: Widget }) {
   const rows = c.programmes
     .filter((p) => categories.includes(p.category_code))
     .map((p) => ({ p, v: c.index.get('district', ind.code, p.code), r: sub ? c.index.get('district', sub.code, p.code) : null }))
-    .filter((x) => x.v !== null || x.r !== null);
+    .filter((x) => c.canUpdate || x.v !== null || x.r !== null);
   return (
     <WidgetCard id="credit" testId="credit-table" title={c.t('dashboard.widgets.credit_linkages.title')} intro={c.t('dashboard.widgets.credit_linkages.intro')}>
       {rows.length === 0 ? <NoFigures c={c} /> : (
@@ -448,6 +508,7 @@ export function CreditTable({ c, w }: { c: Ctx; w: Widget }) {
                 <th scope="col">{c.t('dashboard.table.progress')}</th>
                 {sub ? <th scope="col" className="num">{indicatorName(c.locale, sub)}</th> : null}
                 <th scope="col">{c.t('dashboard.table.source')}</th>
+                {c.canUpdate ? <th scope="col">{c.t('dashboard.table.actions')}</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -460,8 +521,22 @@ export function CreditTable({ c, w }: { c: Ctx; w: Widget }) {
                     <td className="num">{fmt(c, v?.target_value ?? null, ind.unit)}</td>
                     <td className="num">{fmt(c, v?.achieved_value ?? null, ind.unit)}</td>
                     <td className="min-w-[120px]"><span className="tabular text-sm">{formatPct(pct, c.locale)}</span><Bar pct={pct} /></td>
-                    {sub ? <td className="num">{fmt(c, r?.value ?? null, sub.unit)}</td> : null}
+                    {sub ? (
+                      <td className="num">
+                        <span className="grid justify-items-end gap-1">
+                          <span>{fmt(c, r?.value ?? null, sub.unit)}</span>
+                          {sub.dimension === 'programme' ? <UpdateLink c={c} indicator={sub.code} programme={p.code} value={r} name={`${name} · ${indicatorName(c.locale, sub)}`} /> : null}
+                        </span>
+                      </td>
+                    ) : null}
                     <td>{v ? <span className="grid gap-1"><TrustBadge c={c} v={v} /><SourceLink c={c} v={v} name={name} /></span> : null}</td>
+                    {c.canUpdate ? (
+                      <td>
+                        <span className="flex flex-wrap gap-1.5">
+                          <UpdateLink c={c} indicator={ind.code} programme={p.code} value={v} name={name} />
+                        </span>
+                      </td>
+                    ) : null}
                   </tr>
                 );
               })}
@@ -472,3 +547,4 @@ export function CreditTable({ c, w }: { c: Ctx; w: Widget }) {
     </WidgetCard>
   );
 }
+

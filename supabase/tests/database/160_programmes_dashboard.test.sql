@@ -93,7 +93,7 @@ select ok(not (select attnotnull from pg_attribute where attrelid = 'proj.aggreg
 select is(
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'portal' and (p.proname like 'dashboard\_%' or p.proname like 'aggregate\_%')),
-  8::bigint, 'eight portal.dashboard_* / aggregate_* functions');
+  11::bigint, 'eleven portal.dashboard_* / aggregate_* functions (three added by 20261129100000: history, correct, withdraw)');
 select is(
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'portal' and (p.proname like 'dashboard\_%' or p.proname like 'aggregate\_%') and p.prosecdef),
@@ -215,7 +215,7 @@ select tests.authenticate_as('dpm_a');
 select is(portal.dashboard_home(tests.fig_dcode(tests.id('A'))) -> 'dashboard', 'null'::jsonb, 'DPM A: no PD template (empty state)');
 select is(portal.dashboard_home(tests.fig_dcode(tests.id('A'))) #>> '{can,figures_create}', 'true', 'DPM A may record figures');
 select tests.authenticate_as('da_a');
-select is(portal.dashboard_home(tests.fig_dcode(tests.id('A'))) -> 'dashboard', 'null'::jsonb, 'District Admin A: no PD template');
+select is(portal.dashboard_home(tests.fig_dcode(tests.id('A'))) #>> '{dashboard,key}', 'district_overview', 'District Admin A: the District overview (dashboard.district.view since 29-Nov-2026, OPEN_DECISIONS #161), to update its figures');
 select tests.authenticate_as('crp_a');
 select is(portal.dashboard_home(tests.fig_dcode(tests.id('A'))) -> 'dashboard', 'null'::jsonb, 'CRP: no PD template');
 select is(portal.dashboard_home(tests.fig_dcode(tests.id('A'))) #>> '{can,figures_read}', 'false', 'CRP may not read figures');

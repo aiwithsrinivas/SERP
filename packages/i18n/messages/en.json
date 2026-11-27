@@ -247,7 +247,8 @@
       "state": "State",
       "recovery": "Recovery",
       "kind": "Kind",
-      "none": "No figure yet"
+      "none": "No figure yet",
+      "actions": "Actions"
     },
     "board": {
       "tabs": "Target group",
@@ -268,7 +269,18 @@
       "summary": "{n} programmes · {withFigure} with a figure",
       "notStarted": "{n} identified, nothing achieved",
       "notActive": "{n} with none identified",
-      "noFigures": "No figures for these programmes yet."
+      "noFigures": "No figures for these programmes yet.",
+      "targetOf": "{label} of {name}",
+      "setTarget": "Set target",
+      "setTargetOf": "Set target: {name}",
+      "changeTarget": "Change target",
+      "changeTargetOf": "Change target: {name}",
+      "distribution": "{group}: programmes by progress",
+      "stateFacet": "Progress",
+      "stats": {
+        "programmes": "Programmes",
+        "withFigure": "With a figure"
+      }
     },
     "entrepreneurs": {
       "farm": "Farm",
@@ -277,6 +289,10 @@
       "existing": "Existing entrepreneurs",
       "bySector": "By sector",
       "enterprises": "Enterprises"
+    },
+    "update": {
+      "label": "Update",
+      "of": "Update: {name}"
     }
   },
   "geography": {
@@ -459,7 +475,11 @@
       "openLabel": "Open {title}",
       "preview": "Preview",
       "previewLabel": "Preview {title}",
-      "untitled": "(no title)"
+      "untitled": "(no title)",
+      "edit": "Edit",
+      "editLabel": "Edit {title}",
+      "items": "Items",
+      "byStatus": "Items by status"
     },
     "offices": {
       "title": "Offices",
@@ -819,7 +839,14 @@
       "next": "Next",
       "empty": "No {type} recorded yet",
       "emptyFiltered": "No records match these filters",
-      "emptyFilteredBody": "Clear the filters or try another search."
+      "emptyFilteredBody": "Clear the filters or try another search.",
+      "districtLevel": "District level",
+      "groupSub": "{n} on this page · {active} active",
+      "byStatus": "{group}: records by status",
+      "sortName": "A–Z",
+      "sortCompleteness": "Lowest profile completeness first",
+      "sortMembers": "Most members first",
+      "actions": "Actions"
     },
     "completeness": {
       "low": "Below {threshold}%",
@@ -1528,14 +1555,23 @@
         "districtScope": "{district}, district level",
         "system": "Loaded from the source (no person)",
         "others": "Other figures for the same indicator",
-        "referenceReadOnly": "Reference figures are read-only. They are shown as SERP published them on the capture date, until the district's own verified figure takes their place on the dashboard.",
+        "referenceReadOnly": "Reference figures are read-only. They are shown as SERP published them on the capture date, and stay in the history when the district records a newer figure.",
         "ownFigure": "You recorded this figure, so another person with the verify right must check it.",
         "verifyTitle": "Verify this figure",
         "verifyBody": "Check the value against its source first. Verifying records your name and the time, and cannot be undone here.",
         "verify": "Verify",
         "isVerified": "This figure is verified.",
         "noVerify": "A person with the verify right checks this figure.",
-        "notFound": "This figure does not exist or is not in your scope."
+        "notFound": "This figure does not exist or is not in your scope.",
+        "ownCorrection": "You corrected this figure, so another person with the verify right must check it.",
+        "correctTitle": "Correct this figure",
+        "correctIntro": "Fix a mistake in place while the figure is still Reported. The person who corrects it cannot verify it.",
+        "correctSave": "Save correction",
+        "withdrawTitle": "Withdraw this figure",
+        "withdrawIntro": "Take a wrong figure off the dashboard. It stays in the history with your reason.",
+        "withdraw": "Withdraw",
+        "withdrawReason": "Reason",
+        "withdrawHint": "Why is this figure withdrawn? 3 to 500 characters."
       },
       "new": {
         "title": "Record a figure",
@@ -1557,12 +1593,44 @@
         "source": "Source",
         "sourceHint": "Where the figure comes from: system or document and its date (required).",
         "save": "Save as reported",
-        "note": "Saved figures cannot be edited. A wrong figure is corrected by recording a new one.",
-        "noRight": "You cannot record figures in this district."
+        "note": "A reported figure can be corrected or withdrawn on its page until it is verified. A newer figure is recorded as a new row, and every earlier row stays in the history.",
+        "noRight": "You cannot record figures in this district.",
+        "updateTitle": "Update a figure",
+        "updateIntro": "The form is already set to this figure and starts with the value shown now. Correct what changed, say where the new value comes from, and save: it is added as a Reported row and the dashboard shows it at once.",
+        "back": "Back to where you were",
+        "nowShown": "Shown on the dashboard now",
+        "openCurrent": "Open its source row",
+        "prefilled": "The value fields below start with this value. The source is not copied: type where the new value comes from.",
+        "noneYet": "No figure yet for this district. Enter the first one below.",
+        "fromRegister": "This figure is counted live from the register. Update the register instead; a typed figure would not be shown."
       },
       "done": {
         "created": "Figure recorded as Reported.",
-        "verified": "Figure verified."
+        "verified": "Figure verified.",
+        "corrected": "Figure corrected. It stays Reported until someone else verifies it.",
+        "withdrawn": "Figure withdrawn. The dashboard now shows the next figure of this indicator, if there is one."
+      },
+      "update": "Update this figure",
+      "openOf": "Open {name}",
+      "otherGroup": "Other indicators",
+      "shownFacet": "Dashboard",
+      "stats": {
+        "figures": "Figures"
+      },
+      "history": {
+        "title": "History of this figure",
+        "intro": "Every row recorded for this indicator and breakdown, newest first ({n}).",
+        "empty": "No history yet.",
+        "you": "you",
+        "shown": "On the dashboard",
+        "withdrawn": "Withdrawn",
+        "withdrawnShort": "This figure was withdrawn. It is kept as history only.",
+        "withdrawnNote": "Withdrawn by {who} on {date}: {reason}",
+        "asOf": "As of {date}",
+        "recorded": "Recorded by {who} on {date}",
+        "corrected": "corrected by {who} on {date}",
+        "verified": "verified by {who} on {date}",
+        "correctedBy": "Corrected"
       }
     },
     "validation": {
@@ -1573,7 +1641,8 @@
       "date": "Enter a valid date",
       "future": "The date cannot be in the future",
       "tooLong": "Too long",
-      "invalid": "Not valid"
+      "invalid": "Not valid",
+      "reason": "Give a reason (3 to 500 characters)"
     },
     "errors": {
       "forbidden": "You do not have permission to do this.",
@@ -1581,7 +1650,9 @@
       "stale": "This figure changed in the meantime. The page now shows the latest version.",
       "invalid": "The figure does not match its indicator (value, programme or sector). Check it and try again.",
       "wrongState": "Only a reported figure can be verified.",
-      "unavailable": "The figures service is not available. Please try again."
+      "unavailable": "The figures service is not available. Please try again.",
+      "ownCorrection": "You corrected this figure, so someone else must verify it.",
+      "reason": "Give a reason (3 to 500 characters)."
     }
   },
   "chc": {
@@ -1630,7 +1701,18 @@
       "equipmentCol": "Equipment (working / total)",
       "workingOf": "{working} of {total}",
       "hiresMonth": "Hires this month",
-      "revenueYear": "Revenue this financial year"
+      "revenueYear": "Revenue this financial year",
+      "equipmentWorking": "equipment working",
+      "districtLevel": "No mandal",
+      "groupSub": "{n, plural, one {# centre} other {# centres}} · {working} of {total} equipment working",
+      "byStatus": "{group}: centres by status",
+      "allWorking": "All working",
+      "sort": {
+        "name": "A–Z",
+        "working": "Least equipment working first",
+        "revenue": "Highest revenue first",
+        "hires": "Most hires this month first"
+      }
     },
     "filters": {
       "label": "Filter the list",
@@ -1970,6 +2052,16 @@
       "invalid": "Some values are not valid. Check the form.",
       "unavailable": "This could not be saved just now. Please try again.",
       "link": "This institution cannot be linked here. It must be a live record of this district, of a type allowed for this link, that you can see."
+    },
+    "entries": {
+      "sort": {
+        "name": "A–Z",
+        "newest": "Newest first",
+        "largest": "Largest first",
+        "mostHires": "Most hires first",
+        "longestDowntime": "Longest downtime first",
+        "mostHouseholds": "Most households first"
+      }
     }
   },
   "ifc": {
@@ -2000,7 +2092,10 @@
       "noPlan": "No plan for this quarter",
       "progressNote": "Achievements count towards the plan when entered; the Verified column counts only verified entries.",
       "byMandal": "Clusters by mandal",
-      "byPhases": "Phase I: {one} · Phase II: {two} · Phase III: {three}"
+      "byPhases": "Phase I: {one} · Phase II: {two} · Phase III: {three}",
+      "sort": {
+        "progress": "Lowest progress first"
+      }
     },
     "clusters": {
       "title": "Clusters",
@@ -2010,7 +2105,14 @@
       "emptyHint": "Register the first cluster with its code, phase and mandal. Nothing is pre-filled.",
       "caption": "{n} clusters",
       "householdsCol": "Households (covered / target)",
-      "quarterCol": "This quarter"
+      "quarterCol": "This quarter",
+      "groupSub": "{n, plural, one {# cluster} other {# clusters}} · {operational} LSC operational",
+      "byLsc": "{group}: clusters by LSC status",
+      "sort": {
+        "name": "A–Z",
+        "progress": "Lowest quarter progress first",
+        "households": "Lowest household coverage first"
+      }
     },
     "record": {
       "tabsLabel": "Cluster record sections",
@@ -2567,6 +2669,26 @@
       "assignee": "That person has no current role in this district.",
       "invalid": "Some values are not valid.",
       "unavailable": "The service is not available. Try again."
+    },
+    "cards": {
+      "shown": "Projects shown",
+      "late": "With late milestones",
+      "noProgramme": "No programme",
+      "pending": "{n} pending updates",
+      "open": "Open",
+      "openOf": "Open {name}",
+      "edit": "Edit",
+      "editOf": "Edit {name}",
+      "actions": "Actions",
+      "sortName": "A–Z",
+      "sortProgress": "Lowest unit progress first",
+      "sortNext": "Next milestone first",
+      "sortLate": "Most late milestones first",
+      "sortCredit": "Largest credit first",
+      "sortOldest": "Oldest first",
+      "sortNewestFirst": "Newest first",
+      "waiting": "Waiting for review",
+      "waitingN": "{n} waiting"
     }
   },
   "entrepreneurs": {
@@ -2612,7 +2734,14 @@
     "addIntro": "The enterprise is known by a generated code. Record her SHG, place, sector, activity and amounts only; never a name, phone, Aadhaar or bank number.",
     "record": "Entrepreneur",
     "edit": "Edit the entrepreneur",
-    "backToRecord": "Back to {code}"
+    "backToRecord": "Back to {code}",
+    "cards": {
+      "sortCode": "By code",
+      "open": "Open",
+      "openOf": "Open {code}",
+      "edit": "Edit",
+      "editOf": "Edit {code}"
+    }
   },
   "schemes": {
     "nav": {
@@ -2714,7 +2843,16 @@
         "note": "This is the state master: every district sees the change. Enter only what SERP has supplied; leave the rest empty.",
         "save": "Save changes",
         "add": "Add scheme"
-      }
+      },
+      "groupSummary": "{n} schemes · {enabled} run in this district",
+      "sortRegistry": "Registry order",
+      "sortTargets": "Most targets first",
+      "stats": {
+        "schemes": "Schemes",
+        "enabled": "Run here"
+      },
+      "open": "Open",
+      "openOf": "Open {name}"
     },
     "record": {
       "title": "Scheme",
@@ -3336,6 +3474,26 @@
       "match_removed": "Match removed.",
       "introduced": "Buyer and producers introduced.",
       "stage": "Step saved."
+    },
+    "cards": {
+      "open": "Open",
+      "openOf": "Open {title}",
+      "sortCode": "By code",
+      "sortUpdated": "Recently changed first",
+      "sortProducers": "Most producers first",
+      "sortReceived": "Newest first",
+      "sortOrganisation": "Organisation A–Z",
+      "sortQuantity": "Largest quantity first",
+      "sortName": "A–Z",
+      "sortEnquiries": "Most enquiries first",
+      "sortLots": "Most lots first",
+      "lots": "Lots",
+      "producers": "{n} producers",
+      "enquiries": "Enquiries",
+      "enquiriesN": "{n} enquiries",
+      "buyers": "Buyers",
+      "entries": "{n} entries",
+      "lotsN": "{n} lots"
     }
   },
   "demo": {
@@ -3442,5 +3600,29 @@
         "unavailable": "Your password could not be changed. Please try again."
       }
     }
+  },
+  "collection": {
+    "toolbar": "{name}: search and filters",
+    "search": "Search",
+    "searchPlaceholder": "Search by name or code",
+    "filters": "Filters",
+    "filtersN": "Filters ({n})",
+    "view": "View",
+    "cards": "Cards",
+    "table": "Table",
+    "chipCount": "{n} items",
+    "sort": "Sort",
+    "sortName": "A–Z",
+    "sortNewest": "Newest first",
+    "sortLargest": "Largest first",
+    "showing": "Showing {n} of {total}",
+    "clear": "Clear filters",
+    "openAll": "Open all",
+    "closeAll": "Close all",
+    "noMatches": "Nothing matches",
+    "noMatchesBody": "Change the search or clear the filters.",
+    "showAll": "Show all {n}",
+    "showFewer": "Show fewer",
+    "inGroup": "{n} of {total}"
   }
 }

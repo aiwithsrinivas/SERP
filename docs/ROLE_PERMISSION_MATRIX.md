@@ -188,9 +188,9 @@ the figure's district and geography, plus the guard `proj.tg_aggregate_guard`), 
 
 | Code | What it allows | Default holders (scope) |
 |---|---|---|
-| `dashboard.district.view` | Get the **District overview** (PD template, §5) as the district home. The home is chosen by this permission (`config.dashboards.view_permission`), never by role | PD (D), State Admin (S) |
+| `dashboard.district.view` | Get the **District overview** (PD template, §5) as the district home. The home is chosen by this permission (`config.dashboards.view_permission`), never by role | PD, District Admin (D; since 29-Nov-2026 so the DA can update the figures, OPEN_DECISIONS #161), State Admin (S) |
 | `proj.aggregate.read` | See the aggregate figures of the district (reference, reported, verified) with their source and trust level, the strategic-targets board, and the **state** reference figures as context | State Admin (S), District Admin, PD, DPM, Module Admin (D); APM, District Coordinator (G: district-level figures need a district-wide scope, so they see the state context only) |
-| `proj.aggregate.create` | Record a **reported** figure for the district, with its source (never pre-filled). State-wide figures only with a state-level assignment | State Admin (S), District Admin, DPM, Module Admin (D) |
+| `proj.aggregate.create` | Record a **reported** figure for the district, with its source (*Update* pre-fills the value shown now, OPEN_DECISIONS #162); **correct** a reported figure in place and **withdraw** it with a reason (#163). State-wide figures only with a state-level assignment | State Admin (S), District Admin, DPM, Module Admin (D) |
 | `proj.aggregate.verify` | Move a reported figure to **verified** after checking it against its source. Never your own figure (separation of duties, §4; enforced in the database) | State Admin (S), PD, DPM, Module Admin (D) |
 
 SERP **reference** figures are read-only for everyone, the Super Admin included (they change only with a new capture). The

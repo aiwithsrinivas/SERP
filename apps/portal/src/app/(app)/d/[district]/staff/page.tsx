@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { forbidden } from 'next/navigation';
 import { Suspense } from 'react';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { Collection, type CollectionItem } from '@/components/collection/collection';
+import { ColCard } from '@/components/collection/parts';
 import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
 import { LoadingBlock } from '@/components/loading-block';
@@ -37,6 +39,50 @@ async function StaffContent({ s, district }: { s: DistrictSession; district: str
     districtInvitations(s.be, district), districtUserControls(s.be, district),
   ]);
   const tone = (state: string) => (state === 'active' || state === 'accepted' ? 'ok' : state === 'pending' || state === 'future' ? 'warn' : 'bad');
+  const tcol = await getTranslations('collection');
+  const roleOf = (a: (typeof staff)[number]) => (a.role_name_en ? localName(locale, a.role_name_en, a.role_name_te) : '—');
+  // Grouped by role (from the assignments themselves, never a role-name literal), as compact cards.
+  const roleGroups = [...new Set(staff.map(roleOf))].map((r) => ({ id: r, title: r }));
+  const items: CollectionItem[] = staff.map((a) => {
+    const scope = a.scope_name_en ? localName(locale, a.scope_name_en, a.scope_name_te) : t('wholeDistrict');
+    const validity = a.valid_to ? t('fromTo', { from: formatDay(locale, a.valid_from), to: formatDay(locale, a.valid_to) }) : t('from', { from: formatDay(locale, a.valid_from) });
+    const name = a.full_name ?? tc('notVisible');
+    return {
+      id: a.assignment_id,
+      group: roleOf(a),
+      search: [name, a.email ?? '', roleOf(a), scope].join(' '),
+      facets: { state: a.state, scope },
+      sort: { name, from: a.valid_from },
+      card: (
+        <ColCard testId="staff-card" title={name} titleNote={a.email ?? null} tone={tone(a.state)}
+          href={a.full_name && controls.get(a.user_id)?.can_manage ? `/d/${district}/staff/users/${a.user_id}` : null}
+          chips={<>
+            <span className="pill" data-tone={tone(a.state)}>{t(`state.${a.state}`)}</span>
+            {a.profile_status === 'suspended' ? <span className="pill" data-tone="bad">{tu('list.deactivated')}</span> : null}
+            {controls.get(a.user_id)?.must_change_password ? <span className="pill" data-tone="warn">{tu('list.tempPassword')}</span> : null}
+          </>}
+          meta={<><span>{scope}</span><span className="tabular">{validity}</span></>} />
+      ),
+      row: (
+        <tr>
+          <td>
+            <span className="block font-medium">
+              {a.full_name && controls.get(a.user_id)?.can_manage ? (
+                <Link href={`/d/${district}/staff/users/${a.user_id}`} className="link" title={tu('list.manage', { name: a.full_name })}>{a.full_name}</Link>
+              ) : (a.full_name ?? <span className="text-muted">{tc('notVisible')}</span>)}
+            </span>
+            {a.email ? <span className="block break-all text-xs text-muted">{a.email}</span> : null}
+            {a.profile_status === 'suspended' ? <span className="pill mt-1" data-tone="bad">{tu('list.deactivated')}</span> : null}
+            {controls.get(a.user_id)?.must_change_password ? <span className="pill mt-1" data-tone="warn">{tu('list.tempPassword')}</span> : null}
+          </td>
+          <td>{roleOf(a)}</td>
+          <td>{scope}</td>
+          <td className="tabular whitespace-nowrap text-muted">{validity}</td>
+          <td><span className="pill" data-tone={tone(a.state)}>{t(`state.${a.state}`)}</span></td>
+        </tr>
+      ),
+    };
+  });
 
   return (
     <div className="grid gap-5" data-help-key="portal.staff">
@@ -53,34 +99,15 @@ async function StaffContent({ s, district }: { s: DistrictSession; district: str
       <section className="card" aria-labelledby="assignments-title">
         <h2 id="assignments-title" className="border-b border-border-subtle px-4 py-3 font-semibold">{t('assignments')}</h2>
         {staff.length === 0 ? <div className="p-4"><EmptyState title={t('emptyAssignments')} /></div> : (
-          <div className="table-wrap">
-            <table className="data-table" data-testid="staff-table">
-              <thead>
-                <tr><th scope="col">{t('name')}</th><th scope="col">{t('role')}</th><th scope="col">{t('scope')}</th><th scope="col">{t('validity')}</th><th scope="col">{t('status')}</th></tr>
-              </thead>
-              <tbody>
-                {staff.map((a) => (
-                  <tr key={a.assignment_id}>
-                    <td>
-                      <span className="block font-medium">
-                        {a.full_name && controls.get(a.user_id)?.can_manage ? (
-                          <Link href={`/d/${district}/staff/users/${a.user_id}`} className="link" title={tu('list.manage', { name: a.full_name })}>{a.full_name}</Link>
-                        ) : (a.full_name ?? <span className="text-muted">{tc('notVisible')}</span>)}
-                      </span>
-                      {a.email ? <span className="block break-all text-xs text-muted">{a.email}</span> : null}
-                      {a.profile_status === 'suspended' ? <span className="pill mt-1" data-tone="bad">{tu('list.deactivated')}</span> : null}
-                      {controls.get(a.user_id)?.must_change_password ? <span className="pill mt-1" data-tone="warn">{tu('list.tempPassword')}</span> : null}
-                    </td>
-                    <td>{a.role_name_en ? localName(locale, a.role_name_en, a.role_name_te) : '—'}</td>
-                    <td>{a.scope_name_en ? localName(locale, a.scope_name_en, a.scope_name_te) : t('wholeDistrict')}</td>
-                    <td className="tabular whitespace-nowrap text-muted">
-                      {a.valid_to ? t('fromTo', { from: formatDay(locale, a.valid_from), to: formatDay(locale, a.valid_to) }) : t('from', { from: formatDay(locale, a.valid_from) })}
-                    </td>
-                    <td><span className="pill" data-tone={tone(a.state)}>{t(`state.${a.state}`)}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="p-3 sm:p-4" data-testid="staff-table">
+            <Collection id="staff" testId="staff-items" label={t('assignments')} groups={roleGroups} items={items} pageSize={12}
+              open="all"
+              columns={[{ label: t('name') }, { label: t('role') }, { label: t('scope') }, { label: t('validity') }, { label: t('status') }]}
+              sorts={[{ id: 'name', label: tcol('sortName'), key: 'name', dir: 'asc' }, { id: 'from', label: tcol('sortNewest'), key: 'from', dir: 'desc' }]}
+              facets={[
+                { id: 'state', label: t('status'), options: [...new Set(staff.map((a) => a.state))].map((x) => ({ value: x, label: t(`state.${x}`) })) },
+                { id: 'scope', label: t('scope'), options: [...new Set(items.map((i) => String(i.facets?.scope)))].map((x) => ({ value: x, label: x })) },
+              ]} />
           </div>
         )}
       </section>

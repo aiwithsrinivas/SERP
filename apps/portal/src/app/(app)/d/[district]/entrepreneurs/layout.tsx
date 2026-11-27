@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { SectionNav } from '@/components/agri/section-nav';
 import { PROJ_PERMISSIONS } from '@/lib/projects-view';
 import { requireEntrepreneurs } from '@/server/projects';
+import { SectionMessages } from '@/components/client-messages';
 
 /**
  * Women entrepreneurs (PORTAL_SCREEN_INVENTORY #12, project spine slice 1): the pipeline of individual-enterprise units of
@@ -17,9 +18,11 @@ export default async function EntrepreneursLayout({ children, params }: { childr
   const items = [{ href: root, label: t('tabs.pipeline'), exact: true }];
   if (s.permissions.has(PROJ_PERMISSIONS.unitCreate)) items.push({ href: `${root}/new`, label: t('tabs.add'), exact: true });
   return (
-    <div className="grid gap-5" data-help-key="entrepreneurs.pipeline">
-      <SectionNav label={t('tabsLabel')} items={items} />
-      {children}
-    </div>
+    <SectionMessages section="entrepreneurs">
+      <div className="grid gap-5" data-help-key="entrepreneurs.pipeline">
+        <SectionNav label={t('tabsLabel')} items={items} />
+        {children}
+      </div>
+    </SectionMessages>
   );
 }

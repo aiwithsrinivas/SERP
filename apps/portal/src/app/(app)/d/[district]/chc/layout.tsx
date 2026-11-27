@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { SectionNav } from '@/components/agri/section-nav';
 import { requireChc } from '@/server/chc';
+import { SectionMessages } from '@/components/client-messages';
 
 /**
  * Custom Hiring Centres (PORTAL_SCREEN_INVENTORY #9c, slice 1). Needs chc.centre.read in this district (else 403);
@@ -14,12 +15,14 @@ export default async function ChcLayout({ children, params }: { children: ReactN
   const t = await getTranslations('chc');
   const root = `/d/${district}/chc`;
   return (
-    <div className="grid gap-5" data-help-key="chc.centres">
-      <SectionNav label={t('tabsLabel')} items={[
-        { href: root, label: t('tabs.overview'), exact: true },
-        { href: `${root}/centres`, label: t('tabs.centres') },
-      ]} />
-      {children}
-    </div>
+    <SectionMessages section="chc">
+      <div className="grid gap-5" data-help-key="chc.centres">
+        <SectionNav label={t('tabsLabel')} items={[
+          { href: root, label: t('tabs.overview'), exact: true },
+          { href: `${root}/centres`, label: t('tabs.centres') },
+        ]} />
+        {children}
+      </div>
+    </SectionMessages>
   );
 }

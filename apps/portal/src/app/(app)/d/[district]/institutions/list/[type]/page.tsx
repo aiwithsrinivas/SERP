@@ -3,7 +3,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { COMPLETENESS_FILTERS, INSTITUTION_STATUSES, REGISTRY_TRUST_LEVELS, typeLabel, typePlural, typeShort, type InstType } from '@serp/db/institutions';
+import {
+  COMPLETENESS_FILTERS, INSTITUTION_STATUSES, REGISTRY_TRUST_LEVELS, typeLabel, typePlural, typeShort, type InstListRow, type InstType,
+} from '@serp/db/institutions';
+import { Collection, type CollectionItem } from '@/components/collection/collection';
+import { ColAction, ColCard, ColDistribution, type Tone } from '@/components/collection/parts';
 import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
 import { LoadingBlock } from '@/components/loading-block';
@@ -18,7 +22,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('institutions'))('title') };
 }
 
-/** One list per configured type, with filters (mandal, status, completeness, verification, search) and paging. RLS: own area only. */
+/**
+ * One list per configured type, with filters (mandal, status, completeness, verification, search) and paging on the server.
+ * Each page of records is shown as cards grouped by mandal (collection pattern) with a cards / table toggle, and *Edit* for
+ * holders of inst.institution.update (the database decides the record's scope again). RLS: own area only.
+ */
 // helpKey: institutions.registry
 export default async function InstitutionListPage({ params, searchParams }: {
   params: Promise<{ district: string; type: string }>; searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -32,9 +40,10 @@ export default async function InstitutionListPage({ params, searchParams }: {
 }
 
 async function List({ s, district, ty, filters }: { s: InstitutionsSession; district: string; ty: InstType; filters: ListFilters }) {
-  const [t, locale] = await Promise.all([getTranslations('institutions'), getLocale()]);
   const offset = (filters.page - 1) * PAGE_SIZE;
-  const [rows, geo] = await Promise.all([
+  // One round: translations, the page of records and the mandal list are independent.
+  const [t, locale, rows, geo] = await Promise.all([
+    getTranslations('institutions'), getLocale(),
     listInstitutions(s.be, district, ty.code, filters, PAGE_SIZE, offset),
     districtGeo(s.be, district, null),
   ]);
@@ -56,6 +65,104 @@ async function List({ s, district, ty, filters }: { s: InstitutionsSession; dist
     const qs = q.toString();
     return `${root}/list/${ty.code}${qs ? `?${qs}` : ''}`;
   };
+
+  // Cards and table rows of this page, grouped by mandal (district-level records first). Counts only, never sums of values.
+  const canEdit = s.permissions.has(INST_PERMISSIONS.update);
+  const DISTRICT = '__district';
+  const groupOf = (r: InstListRow) => (r.mandal_en ? `m:${r.mandal_en}` : DISTRICT);
+  const parentText = (r: InstListRow) => (r.parent_id ? localName(locale, r.parent_name_en, r.parent_name_te) : null);
+  const trustText = (r: InstListRow) => t(`trust.${r.trust_level === 'verified' ? 'verified' : 'reported'}`);
+  const items: CollectionItem[] = rows.map((r) => {
+    const name = localName(locale, r.name_en, r.name_te);
+    const tone = completenessTone(r.profile_completeness, s.overview.threshold);
+    const place = localName(locale, r.place_en, r.place_te);
+    const parent = parentText(r);
+    const members = r.members_count !== null ? fmt.format(r.members_count)
+      : r.child_count > 0 ? t('list.childCount', { count: r.child_count }) : null;
+    return {
+      id: r.id,
+      group: groupOf(r),
+      sort: { name, completeness: r.profile_completeness, members: r.members_count ?? r.child_count },
+      card: (
+        <ColCard testId="inst-card" data={{ status: r.status, trust: r.trust_level }} title={name} href={`${root}/${r.id}`}
+          titleNote={locale === 'te' && r.name_te ? r.name_en : null} lang="en"
+          tone={r.status === 'active' ? 'ok' : r.status === 'dormant' ? 'warn' : 'bad'}
+          chips={<><StatusPill status={r.status} label={t(`status.${r.status}`)} /><TrustPill level={r.trust_level} label={trustText(r)} /></>}
+          meta={<>
+            <span>{[r.official_code, place].filter(Boolean).join(' · ') || '—'}</span>
+            {hasParents ? (
+              <span>
+                {promoted ? t('federation.kind.promoted_by') : t('federation.kind.member_of')}: {parent ?? '—'}
+                {r.geo_mismatch ? ` · ${t('list.geoMismatch')}` : ''}
+              </span>
+            ) : null}
+          </>}
+          value={members}
+          valueNote={r.members_count !== null
+            ? [t('list.members'), r.members_as_of ? t('list.asOf', { date: formatDay(locale, r.members_as_of) }) : null].filter(Boolean).join(' · ')
+            : null}
+          progress={{ pct: r.profile_completeness, label: t('profileComplete', { pct: r.profile_completeness }), tone }}
+          actions={canEdit ? <ColAction href={`${root}/${r.id}/edit`} testId="inst-edit">{t('record.edit')}</ColAction> : null} />
+      ),
+      row: (
+        <tr>
+          <td className="tabular whitespace-nowrap text-muted">{r.official_code ?? '—'}</td>
+          <td>
+            <Link href={`${root}/${r.id}`} className="link font-medium">{name}</Link>
+            {locale === 'te' && r.name_te ? <span className="block text-xs text-muted" lang="en">{r.name_en}</span> : null}
+          </td>
+          <td>
+            {place}
+            {r.mandal_en && r.geo_level !== 'mandal' ? <span className="block text-xs text-muted">{localName(locale, r.mandal_en, r.mandal_te)}</span> : null}
+          </td>
+          {hasParents ? (
+            <td>
+              {parent ?? <span className="text-muted">—</span>}
+              {r.geo_mismatch ? <span className="pill ml-1" data-tone="warn">{t('list.geoMismatch')}</span> : null}
+            </td>
+          ) : null}
+          <td className="tabular text-right">
+            {r.members_count !== null ? (
+              <>
+                {fmt.format(r.members_count)}
+                {r.members_as_of ? <span className="block text-xs text-muted">{t('list.asOf', { date: formatDay(locale, r.members_as_of) })}</span> : null}
+              </>
+            ) : r.child_count > 0 ? t('list.childCount', { count: r.child_count }) : <span className="text-muted">—</span>}
+          </td>
+          <td className="min-w-32">
+            <CompletenessBar pct={r.profile_completeness} tone={tone} label={t('profileComplete', { pct: r.profile_completeness })} />
+          </td>
+          <td><TrustPill level={r.trust_level} label={trustText(r)} /></td>
+          <td><StatusPill status={r.status} label={t(`status.${r.status}`)} /></td>
+          {canEdit ? <td><Link href={`${root}/${r.id}/edit`} className="btn btn-ghost btn-sm">{t('record.edit')}</Link></td> : null}
+        </tr>
+      ),
+    };
+  });
+  const groupIds = [DISTRICT, ...new Set(rows.filter((r) => r.mandal_en).map(groupOf))].filter((id) => rows.some((r) => groupOf(r) === id));
+  const groups = groupIds.map((id) => {
+    const inGroup = rows.filter((r) => groupOf(r) === id);
+    const first = inGroup[0];
+    const title = id === DISTRICT ? t('list.districtLevel') : localName(locale, first?.mandal_en ?? null, first?.mandal_te ?? null);
+    return {
+      id,
+      title,
+      subtitle: t('list.groupSub', { n: inGroup.length, active: inGroup.filter((r) => r.status === 'active').length }),
+      summary: (
+        <ColDistribution label={t('list.byStatus', { group: title })}
+          parts={INSTITUTION_STATUSES.map((st) => ({
+            label: t(`status.${st}`), n: inGroup.filter((r) => r.status === st).length,
+            tone: (st === 'active' ? 'ok' : st === 'dormant' ? 'warn' : st === 'dissolved' ? 'bad' : 'muted') as Tone,
+          }))} />
+      ),
+    };
+  });
+  const columns = [
+    { label: t('list.code') }, { label: t('list.name') }, { label: t('list.place') },
+    ...(hasParents ? [{ label: promoted ? t('federation.kind.promoted_by') : t('federation.kind.member_of') }] : []),
+    { label: t('list.members'), className: 'text-right' }, { label: t('list.profile') }, { label: t('list.trustCol') }, { label: t('list.statusCol') },
+    ...(canEdit ? [{ label: t('list.actions') }] : []),
+  ];
 
   return (
     <div className="grid gap-5">
@@ -121,58 +228,15 @@ async function List({ s, district, ty, filters }: { s: InstitutionsSession; dist
         )
       ) : (
         <>
-          <div className="card table-wrap" tabIndex={0} role="region" aria-label={plural}>
-            <table className="data-table" data-testid="inst-table">
-              <caption className="sr-only">{plural}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t('list.code')}</th>
-                  <th scope="col">{t('list.name')}</th>
-                  <th scope="col">{t('list.place')}</th>
-                  {hasParents ? <th scope="col">{promoted ? t('federation.kind.promoted_by') : t('federation.kind.member_of')}</th> : null}
-                  <th scope="col" className="text-right">{t('list.members')}</th>
-                  <th scope="col">{t('list.profile')}</th>
-                  <th scope="col">{t('list.trustCol')}</th>
-                  <th scope="col">{t('list.statusCol')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td className="tabular whitespace-nowrap text-muted">{r.official_code ?? '—'}</td>
-                    <td>
-                      <Link href={`${root}/${r.id}`} className="link font-medium">{localName(locale, r.name_en, r.name_te)}</Link>
-                      {locale === 'te' && r.name_te ? <span className="block text-xs text-muted" lang="en">{r.name_en}</span> : null}
-                    </td>
-                    <td>
-                      {localName(locale, r.place_en, r.place_te)}
-                      {r.mandal_en && r.geo_level !== 'mandal' ? <span className="block text-xs text-muted">{localName(locale, r.mandal_en, r.mandal_te)}</span> : null}
-                    </td>
-                    {hasParents ? (
-                      <td>
-                        {r.parent_id ? localName(locale, r.parent_name_en, r.parent_name_te) : <span className="text-muted">—</span>}
-                        {r.geo_mismatch ? <span className="pill ml-1" data-tone="warn">{t('list.geoMismatch')}</span> : null}
-                      </td>
-                    ) : null}
-                    <td className="tabular text-right">
-                      {r.members_count !== null ? (
-                        <>
-                          {fmt.format(r.members_count)}
-                          {r.members_as_of ? <span className="block text-xs text-muted">{t('list.asOf', { date: formatDay(locale, r.members_as_of) })}</span> : null}
-                        </>
-                      ) : r.child_count > 0 ? t('list.childCount', { count: r.child_count }) : <span className="text-muted">—</span>}
-                    </td>
-                    <td className="min-w-32">
-                      <CompletenessBar pct={r.profile_completeness} tone={completenessTone(r.profile_completeness, s.overview.threshold)}
-                        label={t('profileComplete', { pct: r.profile_completeness })} />
-                    </td>
-                    <td><TrustPill level={r.trust_level} label={t(`trust.${r.trust_level === 'verified' ? 'verified' : 'reported'}`)} /></td>
-                    <td><StatusPill status={r.status} label={t(`status.${r.status}`)} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {/* This page's records as cards grouped by mandal (collection pattern). The search and filters above stay on the
+              server (the register can be large and is paged), so the collection only groups, sorts and switches the view. */}
+          <Collection id={`inst-${ty.code}`} testId="inst-table" label={plural} level={2} search={false}
+            groups={groups} items={items} columns={columns} pageSize={12} open="all"
+            sorts={[
+              { id: 'name', label: t('list.sortName'), key: 'name', dir: 'asc' },
+              { id: 'completeness', label: t('list.sortCompleteness'), key: 'completeness', dir: 'asc' },
+              { id: 'members', label: t('list.sortMembers'), key: 'members', dir: 'desc' },
+            ]} />
           <nav aria-label={t('list.pagination')} className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <p className="text-muted" data-testid="list-count">
               {t('list.showing', { from: fmt.format(offset + 1), to: fmt.format(offset + rows.length), total: fmt.format(total) })}

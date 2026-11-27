@@ -2,11 +2,11 @@ import 'server-only';
 import { forbidden } from 'next/navigation';
 import { cache } from 'react';
 import {
-  aggregateRowSchema, dashboardHomeSchema, dashboardPageSchema, dashboardValueSchema, indicatorSchema, programmeSchema,
-  type AggregateRow, type DashboardHome, type DashboardPage, type DashboardValue, type Indicator, type Programme,
+  aggregateRowSchema, dashboardHomeSchema, dashboardPageSchema, dashboardValueSchema, historyRowSchema, indicatorSchema, programmeSchema,
+  type AggregateRow, type DashboardHome, type DashboardPage, type DashboardValue, type HistoryRow, type Indicator, type Programme,
 } from '@serp/db/dashboard';
 import { permissionOf } from '@/lib/nav';
-import type { FigureForm } from '@/lib/figure-forms';
+import type { CorrectForm, FigureForm } from '@/lib/figure-forms';
 import type { Backend } from './backend';
 import { requireDistrict, type DistrictSession } from './session';
 
@@ -46,6 +46,25 @@ export async function createFigure(be: Backend, f: FigureForm): Promise<string> 
     p_value: s(f.value), p_target_value: s(f.targetValue), p_achieved_value: s(f.achievedValue), p_as_of: f.asOf,
     p_period_label: f.periodLabel, p_source_note_en: f.sourceNoteEn, p_source_note_te: f.sourceNoteTe,
   }));
+}
+
+/** Every row of the figure's key (withdrawn ones included), newest first: who recorded, corrected, verified, withdrew. */
+export async function figureHistory(be: Backend, district: string, id: string): Promise<HistoryRow[]> {
+  return historyRowSchema.array().parse(await be.rpc('aggregate_history', { p_district_code: district, p_id: id }));
+}
+
+/** Correct a REPORTED figure in place (proj.aggregate.create; the guard checks the values again). */
+export async function correctFigure(be: Backend, f: CorrectForm): Promise<string> {
+  return String(await be.rpc('aggregate_correct', {
+    p_district_code: f.district, p_id: f.id, p_row_version: s(f.rowVersion), p_value: s(f.value), p_target_value: s(f.targetValue),
+    p_achieved_value: s(f.achievedValue), p_as_of: f.asOf, p_period_label: f.periodLabel, p_source_note_en: f.sourceNoteEn,
+    p_source_note_te: f.sourceNoteTe,
+  }));
+}
+
+/** Withdraw an active figure with a reason (reported: create or verify; verified: verify). */
+export async function withdrawFigure(be: Backend, district: string, id: string, rowVersion: number, reason: string): Promise<string> {
+  return String(await be.rpc('aggregate_withdraw', { p_district_code: district, p_id: id, p_row_version: s(rowVersion), p_reason: reason }));
 }
 
 export async function verifyFigure(be: Backend, district: string, id: string, rowVersion: number): Promise<string> {

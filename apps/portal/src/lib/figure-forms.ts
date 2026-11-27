@@ -102,6 +102,89 @@ export function parseFigureForm(fields: FormFields, indicator: Indicator | null,
   };
 }
 
+/** An in-place correction of a REPORTED figure: the values, as-of date, period and source (indicator and breakdown stay). */
+export interface CorrectForm extends Omit<FigureForm, 'indicatorCode' | 'programmeCode' | 'sectorCode'> {
+  id: string;
+  rowVersion: number;
+}
+
+const rowRefSchema = z.object({ id: uuidSchema, rowVersion: z.coerce.number().int().positive() });
+
+/**
+ * Validates a correction against the row's indicator, with the row's own programme / sector (never from the browser).
+ * Same value rules as recording (parseFigureForm); the database checks again (proj.tg_aggregate_guard).
+ */
+export function parseCorrectForm(fields: FormFields, indicator: Indicator | null, row: { programme_code: string | null; sector_code: string | null }, opts: {
+  today: string;
+}): { ok: true; data: CorrectForm } | { ok: false; fields: Record<string, string> } {
+  const ref = rowRefSchema.safeParse(fields);
+  const programmes = new Set(row.programme_code ? [row.programme_code] : []);
+  const sectors = new Set(row.sector_code ? [row.sector_code] : []);
+  const base = parseFigureForm({ ...fields, indicatorCode: indicator?.code ?? '', programmeCode: row.programme_code ?? '', sectorCode: row.sector_code ?? '' },
+    indicator, { today: opts.today, programmes, sectors });
+  if (!base.ok) return base;
+  if (!ref.success) return { ok: false, fields: { id: V('invalid') } };
+  const d = base.data;
+  return {
+    ok: true,
+    data: {
+      district: d.district, value: d.value, targetValue: d.targetValue, achievedValue: d.achievedValue, asOf: d.asOf,
+      periodLabel: d.periodLabel, sourceNoteEn: d.sourceNoteEn, sourceNoteTe: d.sourceNoteTe, id: ref.data.id, rowVersion: ref.data.rowVersion,
+    },
+  };
+}
+
+export const withdrawFormSchema = z.object({
+  district: districtCodeSchema,
+  id: uuidSchema,
+  rowVersion: z.coerce.number().int().positive(),
+  reason: z.string().trim().min(3, V('reason')).max(500, V('tooLong')),
+});
+
+/** Where a figure form was opened from (to go back after saving): an in-district path only, never another site. */
+export function safeFrom(district: string, from: string | undefined | null): string | null {
+  const v = (from ?? '').trim();
+  const root = `/d/${district}`;
+  if (!v.startsWith(root) || v.startsWith('//') || /[\\\s]/.test(v) || v.length > 300) return null;
+  const rest = v.slice(root.length);
+  return rest === '' || /^[/?#]/.test(rest) ? v : null;
+}
+
+/**
+ * The *Update* link of a figure: the record form already pointed at the indicator (and programme or sector). The form
+ * shows the current value and pre-fills it (OPEN_DECISIONS #162); saving records a NEW reported row.
+ */
+export function updateHref(district: string, key: { indicator: string; programme?: string | null; sector?: string | null }, from?: string | null): string {
+  const q = new URLSearchParams({ indicator: key.indicator });
+  if (key.programme) q.set('programme', key.programme);
+  if (key.sector) q.set('sector', key.sector);
+  const back = safeFrom(district, from ?? null);
+  if (back) q.set('from', back);
+  return `/d/${district}/figures/new?${q.toString()}`;
+}
+
+/** A stored number as the form types it: plain digits, no grouping ("829254", "87.71"); empty for none. */
+export function toFormValue(n: number | null | undefined): string {
+  return n === null || n === undefined || !Number.isFinite(n) ? '' : String(n);
+}
+
+/** The value fields of a form, from a figure (the value shown now, or the row being corrected). */
+export function valueFields(v: { value: number | null; target_value: number | null; achieved_value: number | null } | null) {
+  if (!v) return {};
+  return { value: toFormValue(v.value), targetValue: toFormValue(v.target_value), achievedValue: toFormValue(v.achieved_value) };
+}
+
+/** URL parameters of the record form: the chosen indicator and, for a breakdown, the programme or sector (codes only). */
+export function newFigureParams(params: { indicator?: string; programme?: string; sector?: string; from?: string }, district: string) {
+  const code = (v: string | undefined, re: RegExp) => (v && re.test(v) && v.length <= 80 ? v : null);
+  return {
+    indicator: code(params.indicator, CODE),
+    programme: code(params.programme, CODE),
+    sector: code(params.sector, WORD),
+    from: safeFrom(district, params.from),
+  };
+}
+
 export const verifyFormSchema = z.object({
   district: districtCodeSchema,
   id: uuidSchema,
@@ -111,10 +194,14 @@ export const verifyFormSchema = z.object({
 /** A database refusal reduced to a message key (never the raw SQL message). */
 export function figureErrorKey(code: string | undefined, message = ''): string {
   switch (code) {
-    case '42501': return /verify a figure you recorded/i.test(message) ? 'programmes.errors.ownFigure' : 'programmes.errors.forbidden';
+    case '42501':
+      if (/verify a figure you recorded/i.test(message)) return 'programmes.errors.ownFigure';
+      if (/verify a figure you corrected/i.test(message)) return 'programmes.errors.ownCorrection';
+      return 'programmes.errors.forbidden';
     case '40001': return 'programmes.errors.stale';
     case '22023':
-      if (/only a reported figure/i.test(message)) return 'programmes.errors.wrongState';
+      if (/only a reported figure|only an active district figure/i.test(message)) return 'programmes.errors.wrongState';
+      if (/needs a reason/i.test(message)) return 'programmes.errors.reason';
       return 'programmes.errors.invalid';
     case '23503': case '23514': case '23502': case '22P02': case '22007': case '22008': case '22003':
       return 'programmes.errors.invalid';
@@ -123,7 +210,7 @@ export function figureErrorKey(code: string | undefined, message = ''): string {
 }
 
 /** Message keys a page may show from `?error=` (anything else is ignored). */
-export const FIGURE_ERROR_PARAMS = ['forbidden', 'ownFigure', 'stale', 'invalid', 'wrongState', 'unavailable'] as const;
+export const FIGURE_ERROR_PARAMS = ['forbidden', 'ownFigure', 'ownCorrection', 'stale', 'invalid', 'wrongState', 'reason', 'unavailable'] as const;
 export function errorParam(value: string | undefined): (typeof FIGURE_ERROR_PARAMS)[number] | null {
   return (FIGURE_ERROR_PARAMS as readonly string[]).includes(value ?? '') ? (value as (typeof FIGURE_ERROR_PARAMS)[number]) : null;
 }

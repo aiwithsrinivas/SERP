@@ -57,7 +57,7 @@ test.describe('district and geography scope (RLS end to end)', () => {
     const apmPage = await (await browser.newContext()).newPage();
     const apm = await signIn(apmPage, 'apm1');
     await apmPage.goto(`/d/${apm.districtCode}/staff`);
-    await expect(apmPage.getByTestId('staff-table').locator('tbody tr')).toHaveCount(1);
+    await expect(apmPage.getByTestId('staff-table').getByTestId('staff-card')).toHaveCount(1);
   });
 
   test('Super Admin chooses among all districts', async ({ page }) => {

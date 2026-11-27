@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { IFC_TABS, quarterEnd, quarterMonths, quarterStart, shiftQuarter, type IfcTab, type TrustLevel } from '@serp/db/ifc';
+import { Collection } from '@/components/collection/collection';
+import { ColCard } from '@/components/collection/parts';
 import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
 import { LoadingBlock } from '@/components/loading-block';
@@ -53,19 +55,21 @@ export default async function ClusterTabPage({ params, searchParams }: {
 
 interface TabProps { s: IfcSession; district: string; id: string }
 
-async function RowActions({ s, district, type, removeType, id, title, editHref, back, row, extra }: {
+async function RowActions({ s, district, type, removeType, id, title, editHref, back, row, extra, inCard = false }: {
   s: IfcSession; district: string; type: 'plan_line' | 'achievement' | 'lsc_service'; removeType?: 'plan_line' | 'achievement' | 'lsc_service';
   id: string; title: string; editHref: string; back: string; row: { trust_level: TrustLevel; last_changed_by_me: boolean }; extra?: ReactNode;
+  inCard?: boolean;
 }) {
   const tc = await getTranslations('chc');
   const canUpdate = s.permissions.has(IFC_PERMISSIONS.update);
   const parts: ReactNode[] = [];
-  if (canUpdate) parts.push(<Link key="e" href={editHref} className="btn btn-ghost btn-sm" aria-label={tc('shared.editLabel', { title })}>{tc('shared.edit')}</Link>);
+  if (canUpdate) parts.push(<Link key="e" href={editHref} className={inCard ? 'col-act col-act-primary' : 'btn btn-ghost btn-sm'} aria-label={tc('shared.editLabel', { title })}>{tc('shared.edit')}</Link>);
   if (extra) parts.push(<span key="x">{extra}</span>);
   if (canVerifyRow(s.permissions, IFC_PERMISSIONS.verify, row)) {
     parts.push(<VerifyButton key="v" module="ifc" district={district} itemType={type} id={id} back={back} title={title} />);
   }
   if (canUpdate && removeType) parts.push(<RemoveButton key="r" module="ifc" district={district} itemType={removeType} id={id} back={back} title={title} />);
+  if (inCard) return parts.length ? <>{parts}</> : null;
   return parts.length ? <div className="row-actions">{parts}</div> : <span className="text-xs text-muted">—</span>;
 }
 
@@ -199,41 +203,55 @@ async function Achievements({ s, district, id }: TabProps) {
         </div>
         {canUpdate ? <Link href={`${base}/new`} className="btn btn-primary"><Icon name="plus" />{t('achievements.add')}</Link> : null}
       </div>
-      {rows.length === 0 ? <EmptyState title={t('achievements.empty')}><p>{t('achievements.emptyHint')}</p></EmptyState> : (
-        <ScrollRegion label={t('record.tabs.achievements')}>
-          <table className="data-table" data-testid="achievement-table">
-            <thead>
+      <Collection id="ifc-achievements" testId="achievement" label={t('record.tabs.achievements')} flat defaultView="table" pageSize={20}
+        groups={[{ id: 'all', title: t('record.tabs.achievements') }]}
+        items={rows.map((r) => {
+          const activity = placeName(locale, r.activity_en, r.activity_te);
+          const title = `${activity} · ${formatDay(locale, r.achieved_on)}`;
+          const value = `${num(locale, r.value)} ${r.target_unit ? t(`vocab.unit.${r.target_unit}`) : ''}`.trim();
+          const actions = { s, district, type: 'achievement' as const, removeType: 'achievement' as const, id: r.id, title, editHref: `${base}/${r.id}`, back: base, row: r };
+          return {
+            id: r.id,
+            group: 'all',
+            search: [activity, r.source_note ?? '', r.notes ?? ''].join(' '),
+            facets: { activity, trust: r.trust_level },
+            sort: { date: r.achieved_on, activity, value: r.value },
+            card: (
+              <ColCard testId="achievement-card" title={activity} titleNote={formatDay(locale, r.achieved_on)}
+                chips={<TrustChip level={r.trust_level} label={tc(`shared.trust.${r.trust_level}`)} />}
+                value={value} valueNote={r.period_month ? monthLabel(locale, r.period_month) : null}
+                meta={<><span>{r.source_note}</span>{r.notes ? <span>{r.notes}</span> : null}</>}
+                actions={<RowActions {...actions} inCard />} />
+            ),
+            row: (
               <tr>
-                <th scope="col">{t('achievements.fields.date')}</th>
-                <th scope="col">{t('achievements.fields.line')}</th>
-                <th scope="col">{t('achievements.fields.value')}</th>
-                <th scope="col">{t('achievements.fields.source')}</th>
-                <th scope="col">{tc('shared.trustLabel')}</th>
-                <th scope="col">{tc('shared.actions')}</th>
+                <td className="tabular whitespace-nowrap">{formatDay(locale, r.achieved_on)}</td>
+                <td>{activity}{r.period_month ? <span className="block text-xs text-muted">{monthLabel(locale, r.period_month)}</span> : null}</td>
+                <td className="tabular">{value}</td>
+                <td>{r.source_note}{r.notes ? <span className="block text-xs text-muted">{r.notes}</span> : null}</td>
+                <td>
+                  <TrustChip level={r.trust_level} label={tc(`shared.trust.${r.trust_level}`)} />
+                  {r.verified_by_name && r.trust_level === 'verified' ? <span className="block text-xs text-muted">{r.verified_by_name}</span> : null}
+                </td>
+                <td><RowActions {...actions} /></td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => {
-                const activity = placeName(locale, r.activity_en, r.activity_te);
-                const title = `${activity} · ${formatDay(locale, r.achieved_on)}`;
-                return (
-                  <tr key={r.id}>
-                    <td className="tabular whitespace-nowrap">{formatDay(locale, r.achieved_on)}</td>
-                    <td>{activity}{r.period_month ? <span className="block text-xs text-muted">{monthLabel(locale, r.period_month)}</span> : null}</td>
-                    <td className="tabular">{num(locale, r.value)} {r.target_unit ? t(`vocab.unit.${r.target_unit}`) : ''}</td>
-                    <td>{r.source_note}{r.notes ? <span className="block text-xs text-muted">{r.notes}</span> : null}</td>
-                    <td>
-                      <TrustChip level={r.trust_level} label={tc(`shared.trust.${r.trust_level}`)} />
-                      {r.verified_by_name && r.trust_level === 'verified' ? <span className="block text-xs text-muted">{r.verified_by_name}</span> : null}
-                    </td>
-                    <td><RowActions s={s} district={district} type="achievement" removeType="achievement" id={r.id} title={title} editHref={`${base}/${r.id}`} back={base} row={r} /></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </ScrollRegion>
-      )}
+            ),
+          };
+        })}
+        columns={[
+          { label: t('achievements.fields.date') }, { label: t('achievements.fields.line') }, { label: t('achievements.fields.value') },
+          { label: t('achievements.fields.source') }, { label: tc('shared.trustLabel') }, { label: tc('shared.actions') },
+        ]}
+        sorts={[
+          { id: 'date', label: tc('entries.sort.newest'), key: 'date', dir: 'desc' },
+          { id: 'activity', label: tc('entries.sort.name'), key: 'activity', dir: 'asc' },
+          { id: 'value', label: tc('entries.sort.largest'), key: 'value', dir: 'desc' },
+        ]}
+        facets={[
+          { id: 'activity', label: t('achievements.fields.line'), options: [...new Set(rows.map((r) => placeName(locale, r.activity_en, r.activity_te)))].map((v) => ({ value: v, label: v })) },
+          { id: 'trust', label: tc('shared.trustLabel'), options: (['reported', 'verified'] as const).map((v) => ({ value: v, label: tc(`shared.trust.${v}`) })) },
+        ]}
+        empty={<EmptyState title={t('achievements.empty')}><p>{t('achievements.emptyHint')}</p></EmptyState>} />
     </section>
   );
 }
@@ -285,39 +303,51 @@ async function Lsc({ s, district, id }: TabProps) {
           </div>
           {canUpdate ? <Link href={`${base}/new`} className="btn btn-primary"><Icon name="plus" />{t('lsc.log.add')}</Link> : null}
         </div>
-        {log.length === 0 ? <EmptyState title={t('lsc.log.empty')} /> : (
-          <ScrollRegion label={t('lsc.log.title')}>
-            <table className="data-table" data-testid="lsc-log">
-              <thead>
+        <Collection id="ifc-lsc-log" testId="lsc-log" label={t('lsc.log.title')} flat defaultView="table" pageSize={20}
+          groups={[{ id: 'all', title: t('lsc.log.title') }]}
+          items={log.map((r) => {
+            const service = t.has(`vocab.service.${r.service}`) ? t(`vocab.service.${r.service}`) : r.service;
+            const title = `${service} · ${formatDay(locale, r.served_on)}`;
+            const actions = { s, district, type: 'lsc_service' as const, removeType: 'lsc_service' as const, id: r.id, title, editHref: `${base}/${r.id}`, back: base, row: r };
+            return {
+              id: r.id,
+              group: 'all',
+              search: [service, r.description ?? ''].join(' '),
+              facets: { service: r.service, trust: r.trust_level },
+              sort: { date: r.served_on, households: r.households_served, value: r.value_inr },
+              card: (
+                <ColCard testId="lsc-card" title={service} titleNote={formatDay(locale, r.served_on)}
+                  chips={<TrustChip level={r.trust_level} label={tc(`shared.trust.${r.trust_level}`)} />}
+                  value={num(locale, r.households_served)} valueNote={t('lsc.log.households')}
+                  meta={<><span>{t('lsc.log.value')}: {rupees(locale, r.value_inr)}</span>{r.description ? <span>{r.description}</span> : null}</>}
+                  actions={<RowActions {...actions} inCard />} />
+              ),
+              row: (
                 <tr>
-                  <th scope="col">{t('lsc.log.date')}</th>
-                  <th scope="col">{t('lsc.log.service')}</th>
-                  <th scope="col">{t('lsc.log.households')}</th>
-                  <th scope="col">{t('lsc.log.value')}</th>
-                  <th scope="col">{t('lsc.log.description')}</th>
-                  <th scope="col">{tc('shared.trustLabel')}</th>
-                  <th scope="col">{tc('shared.actions')}</th>
+                  <td className="tabular whitespace-nowrap">{formatDay(locale, r.served_on)}</td>
+                  <td>{service}</td>
+                  <td className="tabular">{num(locale, r.households_served)}</td>
+                  <td className="tabular">{rupees(locale, r.value_inr)}</td>
+                  <td>{r.description ?? '—'}</td>
+                  <td><TrustChip level={r.trust_level} label={tc(`shared.trust.${r.trust_level}`)} /></td>
+                  <td><RowActions {...actions} /></td>
                 </tr>
-              </thead>
-              <tbody>
-                {log.map((r) => {
-                  const title = `${t(`vocab.service.${r.service}`)} · ${formatDay(locale, r.served_on)}`;
-                  return (
-                    <tr key={r.id}>
-                      <td className="tabular whitespace-nowrap">{formatDay(locale, r.served_on)}</td>
-                      <td>{t.has(`vocab.service.${r.service}`) ? t(`vocab.service.${r.service}`) : r.service}</td>
-                      <td className="tabular">{num(locale, r.households_served)}</td>
-                      <td className="tabular">{rupees(locale, r.value_inr)}</td>
-                      <td>{r.description ?? '—'}</td>
-                      <td><TrustChip level={r.trust_level} label={tc(`shared.trust.${r.trust_level}`)} /></td>
-                      <td><RowActions s={s} district={district} type="lsc_service" removeType="lsc_service" id={r.id} title={title} editHref={`${base}/${r.id}`} back={base} row={r} /></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </ScrollRegion>
-        )}
+              ),
+            };
+          })}
+          columns={[
+            { label: t('lsc.log.date') }, { label: t('lsc.log.service') }, { label: t('lsc.log.households') }, { label: t('lsc.log.value') },
+            { label: t('lsc.log.description') }, { label: tc('shared.trustLabel') }, { label: tc('shared.actions') },
+          ]}
+          sorts={[
+            { id: 'date', label: tc('entries.sort.newest'), key: 'date', dir: 'desc' },
+            { id: 'households', label: tc('entries.sort.mostHouseholds'), key: 'households', dir: 'desc' },
+          ]}
+          facets={[
+            { id: 'service', label: t('lsc.log.service'), options: [...new Set(log.map((r) => r.service))].map((v) => ({ value: v, label: t.has(`vocab.service.${v}`) ? t(`vocab.service.${v}`) : v })) },
+            { id: 'trust', label: tc('shared.trustLabel'), options: (['reported', 'verified'] as const).map((v) => ({ value: v, label: tc(`shared.trust.${v}`) })) },
+          ]}
+          empty={<EmptyState title={t('lsc.log.empty')} />} />
       </section>
     </section>
   );

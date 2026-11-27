@@ -77,10 +77,10 @@ test('catalogue: every scheme as data, filters, "Not supplied by SERP yet"; Dist
   await go(da.page, `${da.d}/schemes?sector=livestock`);
   await expect(da.page.getByRole('status').filter({ hasText: S.catalogue.empty })).toBeVisible();
   await go(da.page, `${da.d}/schemes?q=${encodeURIComponent(NAME)}`);
-  const row = da.page.getByTestId('scheme-table').locator(`tr[data-scheme="${CODE}"]`);
+  const row = da.page.locator(`[data-testid="scheme-card"][data-scheme="${CODE}"]`);
   await expect(row).toContainText(S.run.none);
   await expect(row).toContainText(S.notSupplied);
-  await row.getByRole('link', { name: NAME }).click();
+  await row.getByRole('link', { exact: true, name: NAME }).click();
   await expect(da.page.getByRole('heading', { level: 1, name: NAME })).toBeVisible();
   await expect(da.page.getByTestId('scheme-stages').locator('li')).toHaveCount(2);
   await expect(da.page.getByTestId('scheme-facts')).toContainText(S.notSupplied);
@@ -162,9 +162,10 @@ test('DPM sets a district and a mandal target in two steps; achievement comes fr
   await expect(dpm.page.getByTestId('place-table')).toContainText(mandal);
   // The strategic-targets board shows the district target next to the SERP / district figures.
   await go(dpm.page, `${dpm.d}/targets`);
-  const boardRow = dpm.page.getByTestId('targets-table').locator(`tr[data-programme="${CODE}"]`);
-  await expect(dpm.page.getByTestId('targets-table')).toContainText(S.board.target.replace('{fy}', FY));
-  await expect(boardRow).toContainText(num(120));
+  // Each programme is a card; its district target links to the target record (Change).
+  const card = dpm.page.locator(`[data-testid="target-card"][data-programme="${CODE}"]`);
+  await expect(card.getByTestId('target-link')).toContainText(S.board.target.replace('{fy}', FY));
+  await expect(card.getByTestId('target-link')).toContainText(num(120));
   await dpm.page.context().close();
 });
 

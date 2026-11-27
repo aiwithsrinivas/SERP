@@ -211,7 +211,7 @@ describe('configuration, not code (CLAUDE.md principle 4)', () => {
       return codes.filter((c) => new RegExp(`['"\`]${c.replace('.', '\\.')}['"\`]`).test(text)).map((c) => `${file}: ${c}`);
     });
     expect(hits).toEqual([]);
-  });
+  }, 30_000); // scans every app source file; slow on a busy machine (turbo runs packages in parallel)
   it('every widget names indicators and programmes of the registries', () => {
     const known = new Set(codes);
     for (const d of dashboards.dashboards) {

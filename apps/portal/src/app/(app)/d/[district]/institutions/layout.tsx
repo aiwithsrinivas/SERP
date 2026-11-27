@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { typePlural } from '@serp/db/institutions';
 import { InstNav } from '@/components/institutions/inst-nav';
 import { requireInstitutions } from '@/server/institutions';
+import { SectionMessages } from '@/components/client-messages';
 
 /**
  * Institution Registry (PORTAL_SCREEN_INVENTORY #4-9, slice 1). Needs inst.institution.read in this district (else 403);
@@ -19,9 +20,11 @@ export default async function InstitutionsLayout({ children, params }: { childre
     ...s.types.map((ty) => ({ key: ty.code, label: typePlural(ty, locale), href: `${root}/list/${ty.code}` })),
   ];
   return (
-    <div className="grid gap-5" data-help-key="institutions.registry">
-      <InstNav district={district} tabs={tabs} />
-      {children}
-    </div>
+    <SectionMessages section="institutions">
+      <div className="grid gap-5" data-help-key="institutions.registry">
+        <InstNav district={district} tabs={tabs} />
+        {children}
+      </div>
+    </SectionMessages>
   );
 }

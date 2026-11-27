@@ -35,6 +35,8 @@ test('axe: two-step verification challenge', async ({ page }) => {
 });
 
 test('axe: portal screens (desktop and phone)', async ({ page }) => {
+  // The District Admin's home is now the District overview (OPEN_DECISIONS #161): a heavier first compile in next dev.
+  test.setTimeout(240_000);
   const u = await signIn(page, 'da1');
   const d = `/d/${u.districtCode}`;
   for (const path of [d, `${d}/geography`, `${d}/staff`, `${d}/staff/new`, `${d}/staff/invite`, '/me']) {
