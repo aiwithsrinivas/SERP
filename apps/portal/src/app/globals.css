@@ -1102,3 +1102,62 @@ a.qa:hover {
   max-width: 44rem;
   border-style: dashed;
 }
+
+/* Settings, designations and delegation (prefix set-; DATABASE_DESIGN §7.1-§7.3) */
+.set-card {
+  max-width: 52rem;
+}
+.set-values {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+.set-values dt {
+  font-size: 0.75rem;
+  color: var(--serp-muted);
+}
+.set-values dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.set-editor {
+  border-top: 1px solid var(--serp-border-subtle);
+  padding-top: 0.75rem;
+}
+.set-input {
+  max-width: 24rem;
+}
+.set-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+.set-choice input {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.set-desig-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 16rem;
+}
+.set-desig-form .input {
+  max-width: 16rem;
+}
+.set-form-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+.set-row-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.set-row-form .input {
+  max-width: 18rem;
+}
