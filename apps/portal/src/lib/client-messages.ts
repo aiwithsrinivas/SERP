@@ -31,6 +31,8 @@ export const SECTION_NAMESPACES = {
   // The installable field app (/f/[district], route group (field-app)): outbox, sync status, update, visit and report
   // forms, My tasks, sign-out guard; the shared form renderer (forms) and the field vocabulary (field: purposes, subjects).
   fieldApp: ['fieldApp', 'forms', 'field'],
+  // Forms (the form builder, DATABASE_DESIGN §7.4.1): the builder, its dialogs and the live preview with the real FormRenderer (forms).
+  forms: ['formBuilder', 'forms'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type Section = keyof typeof SECTION_NAMESPACES;
