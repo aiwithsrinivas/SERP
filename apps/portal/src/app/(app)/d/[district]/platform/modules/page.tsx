@@ -72,7 +72,8 @@ async function DistrictModules({ s, ctx, target, targetName }: { s: DistrictSess
     return <Notice tone="error">{t('errors.unavailable')}</Notice>;
   }
   const n = (v: number) => formatNumber(v, locale === 'te' ? 'te' : 'en');
-  const nameOf = new Map(rows.map((r) => [r.module_key, localName(locale, r.name_en, r.name_te)]));
+  const mn = await getTranslations('platform.moduleNames');
+  const nameOf = new Map(rows.map((r) => [r.module_key, locale === 'te' && !r.name_te && mn.has(r.module_key) ? mn(r.module_key) : localName(locale, r.name_en, r.name_te)]));
   const names = (keys: string[]) => keys.map((k) => nameOf.get(k) ?? k).join(', ');
   const canManage = rows.some((r) => r.can_manage);
   const items: CollectionItem[] = rows.map((r) => {

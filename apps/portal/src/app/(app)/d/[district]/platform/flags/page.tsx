@@ -52,7 +52,7 @@ export default async function FlagsPage({ params, searchParams }: {
 }
 
 async function Flags({ s, ctx, target, targetName }: { s: DistrictSession; ctx: string; target: string; targetName: string }) {
-  const [t, locale] = await Promise.all([getTranslations('platform'), getLocale()]);
+  const [t, locale, mn] = await Promise.all([getTranslations('platform'), getLocale(), getTranslations('platform.moduleNames')]);
   let rows: FlagRow[];
   try {
     rows = await platformFlags(s.be, target);
@@ -104,6 +104,7 @@ async function Flags({ s, ctx, target, targetName }: { s: DistrictSession; ctx: 
   });
   const groups = [...new Set(rows.map((r) => r.module_key ?? 'other'))].map((g) => {
     const first = rows.find((r) => (r.module_key ?? 'other') === g);
+    if (locale === 'te' && !first?.module_name_te && mn.has(g)) return { id: g, title: mn(g) };
     return { id: g, title: first?.module_name_en ? localName(locale, first.module_name_en, first.module_name_te) : g };
   });
   return (

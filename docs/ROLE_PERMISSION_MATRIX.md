@@ -100,6 +100,30 @@ Platform defaults: Super Admin only. A district `deny` row takes a delegated set
 `291`). Designations: Super Admin; State Admin once `designation.confirm` is delegated (pgTAP `292`). Delegation rows:
 Super Admin only (pgTAP `293`).
 
+### 1.5 Platform Control: districts, modules, feature flags, maintenance (Wave 4)
+
+DATABASE_DESIGN §3.5; ADR-26; OPEN_DECISIONS #365–#379. Screens under `/d/{district}/platform`. New codes are bundled to
+the Platform Super Admin template only (`platform.*` is never bundled into other roles).
+
+| Code | Lets the holder | Held by |
+|---|---|---|
+| `platform.district.manage` (new) | Open Platform control; list, edit and onboard districts; change a district's status (with a reason; suspension typed); add and change domain rows (configuration only) | Super Admin |
+| `platform.feature_flag.manage` (new) | Switch feature flags globally or per district, with a reason | Super Admin |
+| `platform.maintenance.manage` (new) | Set maintenance mode (banner or read-only) for the platform or a district | Super Admin |
+| `platform.module.manage` (existing) | See the module registry (read-only metadata from the manifests) | Super Admin |
+| `core.module.enable` (existing) | Open the district's module list; change a module's lifecycle **only with** the delegated `module.enable` | State Admin (S, delegated allow), District Admin (D, delegated request: read-only) |
+
+| Action | Super Admin | State Admin | District Admin | PD, DPM, others |
+|---|---|---|---|---|
+| Onboard a district, change its status, domains | ✅ | — | — | — |
+| Branding and contact of a district (table) | ✅ | ✅ (`core.district.update`, unchanged) | ✅ own district (unchanged) | — |
+| Enable / disable / archive a module in a district | ✅ | ✅ delegated | read-only (request; ✅ with a district exception) | — |
+| Feature flags, maintenance mode | ✅ | — | — | — |
+| Writes while read-only maintenance is on | ✅ | refused | refused | refused |
+| Writes to a disabled or archived module (pattern tables) | refused (re-enable first) | refused | refused | refused |
+
+pgTAP `330`–`334` hold the matrix (role × district × action).
+
 ## 2. Permission actions
 
 `R` read · `C` create · `U` update · `V` verify · `A` approve · `P` publish · `I` import · `X` export · `M` manage (configure) · `—` none
