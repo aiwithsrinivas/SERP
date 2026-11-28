@@ -14,7 +14,7 @@ import marketManifest from '@serp/module-market';
 import fieldappManifest from '@serp/module-fieldapp';
 import fieldManifest from '@serp/module-field';
 import workManifest from '@serp/module-work';
-import type { ModuleManifest, NavItem } from '@serp/module-sdk';
+import { activeItemId, type ModuleManifest, type NavItem } from '@serp/module-sdk';
 
 /** Installed module manifests (ARCHITECTURE §5.2). New modules add their manifest here; nothing else changes. */
 export const manifests: readonly ModuleManifest[] = [
@@ -32,4 +32,20 @@ export function permissionOf(itemId: string): string {
 
 export function districtHref(district: string, item: Pick<NavItem, 'href'>): string {
   return `/d/${district}${item.href}`;
+}
+
+/**
+ * Module lifecycle per district (ADR-26): the manifests without the modules the district has DISABLED (from
+ * portal.module_states). Archived modules stay (read-only, enforced in the database). Hiding is not security: the route
+ * guard refuses a disabled module's pages and RLS refuses its writes.
+ */
+export function enabledManifests(disabled: ReadonlySet<string>): readonly ModuleManifest[] {
+  return disabled.size === 0 ? manifests : manifests.filter((m) => !disabled.has(m.key));
+}
+
+/** The module owning a path below `/d/{district}` (longest matching nav href of any installed manifest), or null. */
+export function moduleOfPath(subPath: string): string | null {
+  const items = manifests.flatMap((m) => m.nav.map((i) => ({ id: i.id, href: i.href, module: m.key })));
+  const id = activeItemId([{ items }], subPath);
+  return items.find((i) => i.id === id)?.module ?? null;
 }

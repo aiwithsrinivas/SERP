@@ -1322,3 +1322,24 @@ a.qa:hover {
   padding: 10px 0;
   border-bottom: 1px dashed var(--serp-border-subtle);
 }
+
+/* Platform Control (ADR-26): prefix pc-. Phone first: one column, two from 40rem. */
+.pc-grid { display: grid; gap: 0.75rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+@media (min-width: 40rem) { .pc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pc-legend { font-size: 0.875rem; font-weight: 600; margin-bottom: 0.25rem; grid-column: 1 / -1; }
+.pc-row-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
+.pc-row-form .input { width: auto; max-width: 100%; }
+.pc-row-result { flex-basis: 100%; }
+.pc-check { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; min-height: 2.75rem; }
+.pc-check input { width: 1.125rem; height: 1.125rem; }
+.pc-checks { display: grid; gap: 0.25rem; }
+@media (min-width: 40rem) { .pc-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pc-host { overflow-wrap: anywhere; font-size: 0.875rem; }
+.pc-cards { display: grid; gap: 1rem; }
+@media (min-width: 40rem) { .pc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pc-facts { display: grid; gap: 0.5rem; font-size: 0.875rem; }
+@media (min-width: 40rem) { .pc-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pc-facts dt { color: var(--serp-muted); font-size: 0.75rem; }
+.pc-json { margin-top: 0.75rem; max-height: 20rem; overflow: auto; font-size: 0.75rem; padding: 0.75rem; border-radius: var(--radius-control);
+  background: var(--serp-canvas); border: 1px solid var(--serp-border-subtle); white-space: pre-wrap; overflow-wrap: anywhere; }
+.pc-json:focus-visible { outline: 2px solid var(--serp-primary); outline-offset: 2px; }

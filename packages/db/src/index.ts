@@ -135,3 +135,6 @@ export type {
   AddedEvidence, EvidenceMime, EvidenceRow, FieldForm, FieldOverview, LinkCandidate, LocationPrecision, ReportDetail, ReportKind, ReportRow,
   ReportStatus, SavedReport, SubjectOption, SubjectType, VisitPurpose, VisitRow,
 } from './field';
+// Platform Control: the full catalogue is at @serp/db/platform (names like DISTRICT_STATUSES clash with other modules here).
+export { disabledModules, maintenanceStatusSchema, moduleStateSchema, platformRpc } from './platform';
+export type { MaintenanceStatus, ModuleState } from './platform';

@@ -4,7 +4,7 @@ import en from '../../../packages/i18n/messages/en.json';
 import te from '../../../packages/i18n/messages/te.json';
 import permissions from '../../../supabase/seed/data/permissions.json';
 import roles from '../../../supabase/seed/data/roles.json';
-import { manifests, permissionOf } from '@/lib/nav';
+import { enabledManifests, manifests, moduleOfPath, permissionOf } from '@/lib/nav';
 import { initials, localName } from '@/lib/names';
 
 /**
@@ -149,5 +149,34 @@ describe('display helpers', () => {
   it('derives initials from data', () => {
     expect(initials('Demo PD One')).toBe('DP');
     expect(initials('')).toBe('?');
+  });
+});
+
+describe('module lifecycle per district (Platform Control, ADR-26)', () => {
+  const all = new Set(declaredPermissions(manifests));
+  it('a disabled module leaves the navigation; the others stay', () => {
+    const before = buildNav(manifests, all).flatMap((g) => g.items.map((i) => i.id));
+    const after = buildNav(enabledManifests(new Set(['market'])), all).flatMap((g) => g.items.map((i) => i.id));
+    expect(before).toContain('market.hub');
+    expect(after).not.toContain('market.hub');
+    expect(after).toEqual(before.filter((id) => id !== 'market.hub'));
+  });
+  it('nothing disabled = every installed manifest', () => {
+    expect(enabledManifests(new Set())).toBe(manifests);
+    expect(enabledManifests(new Set(['no-such-module']))).toEqual(manifests);
+  });
+  it('the route of a page belongs to the module of its nav item (longest href wins)', () => {
+    expect(moduleOfPath('/market')).toBe('market');
+    expect(moduleOfPath('/market/lots/abc')).toBe('market');
+    expect(moduleOfPath('/chc/centres')).toBe('chc');
+    expect(moduleOfPath('/settings/delegation')).toBe('core');
+    expect(moduleOfPath('/platform/modules')).toBe('core');
+    expect(moduleOfPath('')).toBe('core');
+    expect(moduleOfPath('/marketing')).toBeNull();
+    expect(moduleOfPath('/institution-options')).toBeNull();
+  });
+  it('the Platform control entry needs platform.district.manage: only the Super Admin template holds it', () => {
+    expect(permissionOf('core.platform')).toBe('platform.district.manage');
+    for (const r of roles.roles) expect(ids(bundle(r.key)).includes('core.platform'), r.key).toBe(r.key === 'platform_super_admin');
   });
 });

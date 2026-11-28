@@ -1,12 +1,14 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { ACTIVITY_COOKIE, hasSessionCookie, idleDecision, signActivity, verifyActivity } from '@serp/auth';
+import { PATH_HEADER } from '@/lib/platform-view';
 
 /**
  * Runs before every portal request (Node.js runtime):
  *  1. REAL path: refreshes the Supabase Auth session cookies (@supabase/ssr pattern). Not verified here.
  *  2. Idle timeout (SECURITY_DESIGN §3): a signed-in request must carry a valid, fresh activity cookie;
  *     otherwise the session is ended (/session/end). A valid one is refreshed with the current time.
+ *  3. Forwards the requested path to the page guard (PATH_HEADER) so a disabled module's pages can be refused (ADR-26).
  * Authorisation is NOT decided here: pages check the district and permissions on the server, and RLS decides
  * every row.
  */
@@ -31,6 +33,8 @@ async function refreshSupabaseSession(request: NextRequest, response: NextRespon
 }
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  // The page guard reads the requested path (module route notice, ADR-26). Always overwritten here, never taken from the client.
+  request.headers.set(PATH_HEADER, request.nextUrl.pathname);
   let response = NextResponse.next({ request });
   if (process.env.SERP_AUTH_MODE !== 'local') response = await refreshSupabaseSession(request, response);
 

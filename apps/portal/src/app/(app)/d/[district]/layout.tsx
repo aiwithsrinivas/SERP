@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { DemoDataBanner } from '@/components/demo-banner';
+import { MaintenanceBanner } from '@/components/maintenance-banner';
 import { AppShell } from '@/components/shell/app-shell';
 import { requireDistrict } from '@/server/session';
 
@@ -13,6 +14,7 @@ export default async function DistrictLayout({ children, params }: { children: R
   const s = await requireDistrict(district);
   return (
     <AppShell s={s}>
+      <MaintenanceBanner be={s.be} district={s.district.code} />
       <DemoDataBanner be={s.be} district={s.district.code} />
       {children}
     </AppShell>

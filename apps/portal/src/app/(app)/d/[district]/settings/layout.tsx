@@ -3,6 +3,7 @@ import { forbidden } from 'next/navigation';
 import { SectionMessages } from '@/components/client-messages';
 import { SettingsNav, type SettingsTab } from '@/components/settings/settings-nav';
 import { permissionOf } from '@/lib/nav';
+import { PLATFORM_PERMISSIONS } from '@/lib/platform-view';
 import { requireDistrict } from '@/server/session';
 import { canSeeDelegation, settingsList } from '@/server/settings';
 
@@ -31,6 +32,7 @@ export default async function SettingsLayout({ children, params }: { children: R
   if (platform) tabs.push('platform');
   if (settings) tabs.push('designations');
   if (delegation) tabs.push('delegation');
+  if (s.permissions.has(PLATFORM_PERMISSIONS.modulesDistrict)) tabs.push('modules');
   return (
     <SectionMessages section="settings">
       <div className="grid gap-5" data-help-key="core.settings">

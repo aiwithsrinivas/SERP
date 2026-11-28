@@ -10,6 +10,7 @@ import type { MyContext } from '@serp/db';
 import { getBackend, type Backend } from './backend';
 import { secureCookies, sessionSecret } from './config';
 import { loadContext } from './data';
+import { platformBlock } from './platform';
 
 export interface PortalSession {
   be: Backend;
@@ -50,11 +51,16 @@ export interface DistrictSession extends PortalSession {
   permissions: ReadonlySet<string>;
 }
 
-/** `/d/[district]/…`: the district must be one of the user's districts for this session, else access denied. */
+/**
+ * `/d/[district]/…`: the district must be one of the user's districts for this session, else access denied. Platform
+ * Control (ADR-26) adds two refusals: a page of a module the district has disabled, and any server action while read-only
+ * maintenance applies to the user (forbidden.tsx explains which).
+ */
 export async function requireDistrict(code: string): Promise<DistrictSession> {
   const s = await requirePortalSession();
   const district = districtByCode(s.ctx, code);
   if (!district) forbidden();
+  if (await platformBlock(s.be, district.code)) forbidden();
   return { ...s, district, permissions: new Set(district.permissions) };
 }
 
