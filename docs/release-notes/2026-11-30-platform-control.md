@@ -66,4 +66,14 @@ exception.
 
 ## Tests (results of this branch)
 
-See the slice report; filled in after `pnpm verify`.
+- pgTAP `330_platform_districts` (75), `331_platform_modules` (53), `332_module_archived` (16), `333_feature_flags` (42),
+  `334_maintenance` (32): all pass. Updated for the new rules: `010` (core tables), `030` (fixture uses a non-core module),
+  `150` / `200` (count permissive policies). Full `pnpm db:test`: 61 files, 4125 tests, 0 failed, `Result: PASS`.
+- Vitest: `apps/portal/test/platform-forms.test.ts` and the nav filtering in `manifests-nav.test.ts`; portal suite 19 files, all pass.
+- e2e `apps/portal/e2e/platform.spec.ts` (port 3241): 6 / 6 passed (Super Admin onboarding, module off / notice / on, flag
+  toggle; District Admin without delegation; axe + screenshots desktop / phone × en / te). `settings.spec.ts`, `shell.spec.ts`,
+  `access.spec.ts`: 9 / 10 on the first run (shell Telugu toggle timed out while the machine was loaded: the server took 32 s
+  on the locale action); `shell.spec.ts` rerun alone: 4 / 4.
+- Public site (port 3242): `planned-districts.spec.ts` and `public-site.spec.ts`: 10 / 11 on the first run (the 404 test timed
+  out on a cold `/en` compile); that test rerun alone: passed.
+- `pnpm rls-lint`: 0 violations. `pnpm verify`: exit 0.
