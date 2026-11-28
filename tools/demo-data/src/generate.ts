@@ -51,9 +51,14 @@ export function generateDemo(lgdCodes: readonly string[] = demoDistricts(), limi
 -- Run as the database owner in ONE transaction (node tools/demo-data/apply.mjs --load does). Idempotent: a second run
 -- writes nothing. Triggers stay on: with no session user the guards treat these writes as system writes.
 -- No buyer lot is published unless serp.demo_with_public = 'on' (apply.mjs --load --with-public): then one sample lot
--- per district, titled "Sample lot (demo)", appears on the public "For buyers" page.
--- Scope per district: tools/demo-data/scope.json. Limited = only VOs/SHGs, projects, women entrepreneurs, market and the demo
--- batch (real data is loaded there); full = every module. No district gets demo dashboard figures.
+-- per district, titled "Sample lot (demo)", appears on the public "For buyers" page, and (full scope only) two
+-- "Demo product — … (sample)" products appear on the public products page.
+-- Scope per district: tools/demo-data/scope.json. Limited = only VOs/SHGs, projects, women entrepreneurs, market, the demo
+-- batches and the Wave 3 working records (tasks, field visits and reports, sync log; real data is loaded there); full =
+-- every module, products included. No district gets demo dashboard figures.
+-- People (owners, watchers, reporters, phones) are users who already hold a role in the district, found by permission;
+-- nobody is created, and the loader never acts as a person (reviews are system steps). Without them tasks go to the
+-- permission group and field reports and sync rows are skipped (a notice says so).
 -- Rows written per district (upper bound; parts that need configuration are skipped when it is missing):
 ${summary}
 set standard_conforming_strings = on;

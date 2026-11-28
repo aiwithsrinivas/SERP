@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 import { sqlString } from '@serp/seed-gen';
 import { demoId, insertIfMissing, intBetween, jsonb, pad, prng, raw, textArray, type Val } from './sql.ts';
+import { ago, at, Block, D, id, M, MANDALS, ROOT, SAMPLE_NOTE, SAMPLE_NOTE_TE, SHGS_PER_VO, V, VILLAGES, VOS_PER_MANDAL, type LoadResult } from './block.ts';
+
+import { exchangeWave3, field, products, syncLog, tagTaskHistory, tasks, WAVE3_DECLARE, wave3Lookups } from './wave3.ts';
+
+export type { DistrictCounts, LoadResult } from './block.ts';
 
 /**
  * Builds supabase/demo/load.sql: one PL/pgSQL block per district (looked up by LGD code at run time) that writes the
@@ -11,71 +16,11 @@ import { demoId, insertIfMissing, intBetween, jsonb, pad, prng, raw, textArray, 
  * account numbers.
  */
 
-export interface DistrictCounts {
-  [module: string]: number;
-}
-
-export interface LoadResult {
-  sql: string;
-  counts: DistrictCounts;
-}
-
-const SAMPLE_NOTE = 'Sample data for demonstration';
-const SAMPLE_NOTE_TE = 'ప్రదర్శన కోసం నమూనా డేటా';
-const MANDALS = 4;
-const VILLAGES = 6;
-const VOS_PER_MANDAL = 3;
-const SHGS_PER_VO = 4;
-
-/** Per-district statement builder. */
-class Block {
-  readonly lines: string[] = [];
-  readonly counts: DistrictCounts = {};
-  readonly lgd: string;
-  /** full = every module; limited = no federation above VO, FPO/FPG, CHC, IFC or scheme targets (real data is loaded there). */
-  readonly full: boolean;
-  constructor(lgd: string, full: boolean) {
-    this.lgd = lgd;
-    this.full = full;
-  }
-
-  key(k: string): string {
-    return `${this.lgd}:${k}`;
-  }
-  id(k: string): string {
-    return demoId(this.key(k));
-  }
-  src(k: string): string {
-    return `demo:${this.key(k)}`;
-  }
-  comment(text: string): void {
-    this.lines.push('', `  -- ${text}`);
-  }
-  sql(text: string): void {
-    this.lines.push(text);
-  }
-  /** Insert one demo row of `table` keyed `k` unless it exists; counts it under `module`. */
-  row(module: string, table: string, k: string, cols: Record<string, Val>, extraGuard?: string): string {
-    const id = this.id(k);
-    this.lines.push(insertIfMissing(table, id, { ...cols, source_system: 'demo', source_record_id: this.src(k) }, extraGuard));
-    this.counts[module] = (this.counts[module] ?? 0) + 1;
-    return id;
-  }
-}
-
-const M = (i: number) => raw(`v_m[${i}]`);
-const V = (mandal: number, j: number) => raw(`v_v[${(mandal - 1) * VILLAGES + j}]`);
-const D = raw('v_d');
-const ROOT = raw('v_root');
-const ago = (days: number) => raw(`(v_today - ${days})`);
-/** A moment on a past IST day, as timestamptz. */
-const at = (days: number, hour = 11) => raw(`(((v_today - ${days})::timestamp + interval '${hour} hours') at time zone 'Asia/Kolkata')`);
-const id = (uuid: string) => raw(`'${uuid}'::uuid`);
 
 // ---------------------------------------------------------------------------------------------
 // Institutions: ZS -> MS per mandal -> VOs -> SHGs (member counts only), FPOs (promoted by an MS) -> FPGs
 // ---------------------------------------------------------------------------------------------
-interface Inst {
+export interface Inst {
   key: string;
   type: string;
   id: string;
@@ -638,6 +583,13 @@ export function districtBlock(lgd: string, full = true): LoadResult {
   market(b, inst);
   exchange(b, inst);
   if (full) schemes(b, rand);
+  // Wave 3 modules (OPEN_DECISIONS #410-#419): tasks, field visits and reports, the sync log, a second import batch, products.
+  const taskIds = tasks(b);
+  field(b, inst, ifcs, taskIds);
+  tagTaskHistory(b, taskIds);
+  syncLog(b);
+  exchangeWave3(b);
+  if (full) products(b, inst.shg);
 
   const header = `-- ===========================================================================================
 -- District with LGD code ${lgd}
@@ -662,7 +614,7 @@ declare
   v_owner    uuid;
   v_reviewer uuid;
   v_public   boolean := coalesce(current_setting('serp.demo_with_public', true), '') = 'on';
-begin
+${WAVE3_DECLARE}begin
   select d.id, d.code into v_d, v_dcode from core.districts d where d.lgd_code = ${sqlString(lgd)} and d.deleted_at is null;
   if v_d is null then
     raise notice 'demo: no district with LGD code % in core.districts; skipped', ${sqlString(lgd)};
@@ -737,6 +689,7 @@ begin
    where a.district_id = v_d and a.deleted_at is null and a.valid_from <= v_today and (a.valid_to is null or a.valid_to > v_today)
      and a.user_id is distinct from v_owner
    order by a.created_at, a.user_id limit 1;
+${wave3Lookups()}
 `;
   const footer = `
   -- The portal shows the demo banner for this district while this setting is true.

@@ -79,6 +79,25 @@ select c.table_schema || '.' || c.table_name as tbl
  where c.column_name = 'source_system' and c.table_schema not in ('audit', 'pg_catalog', 'information_schema')
  order by 1`;
 
+// Rows the platform wrote for demo records (not tagged demo; remove.sql deletes them with their record): the daily task job
+// (work.run_due) and the history triggers. Listed so the operator sees them before removing.
+const DERIVED_SQL = `
+select 'work.tasks of demo milestones / templates' as what, count(*)::int as n from work.tasks t
+ where t.source_system = 'platform' and (exists (select 1 from proj.milestones m where m.id = t.source_id and t.source_type = 'milestone' and m.source_system = 'demo')
+                                       or exists (select 1 from work.task_templates x where x.id = t.source_id and t.source_type = 'template' and x.source_system = 'demo'))
+union all
+select 'work.task_reminders of demo tasks', count(*)::int from work.task_reminders r join work.tasks t on t.id = r.task_id
+ where r.source_system <> 'demo' and r.kind <> 'manual' and t.source_system = 'demo'
+union all
+select 'work.task_escalations of demo tasks', count(*)::int from work.task_escalations e join work.tasks t on t.id = e.task_id
+ where e.source_system <> 'demo' and e.escalated_by is null and t.source_system = 'demo'
+union all
+select 'work.task_events of demo tasks', count(*)::int from work.task_events e join work.tasks t on t.id = e.task_id
+ where e.source_system <> 'demo' and t.source_system = 'demo'
+union all
+select 'field.report_events of demo reports', count(*)::int from field.report_events e join field.reports r on r.id = e.report_id
+ where e.source_system <> 'demo' and r.source_system = 'demo'`;
+
 async function status() {
   const tables = (await client.query(STATUS_SQL)).rows.map((r) => r.tbl);
   let total = 0;
@@ -87,6 +106,11 @@ async function status() {
     const n = Number((await client.query(`select count(*)::int as n from ${pg.escapeIdentifier(schema)}.${pg.escapeIdentifier(name)} where source_system = 'demo'`)).rows[0].n);
     if (n > 0) console.log(`  ${t}: ${n}`);
     total += n;
+  }
+  if ((await client.query(`select to_regclass('work.tasks') is not null and to_regclass('field.reports') is not null as ok`)).rows[0].ok) {
+    for (const row of (await client.query(DERIVED_SQL)).rows) {
+      if (row.n > 0) console.log(`  ${row.what}: ${row.n} (written by the platform; removed with their demo record)`);
+    }
   }
   const flags = (await client.query(
     `select d.code from core.settings s join core.districts d on d.id = s.district_id where s.key = 'demo.data.present' and s.value = 'true'::jsonb order by 1`)).rows;

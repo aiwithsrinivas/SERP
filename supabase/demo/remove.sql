@@ -4,8 +4,9 @@
 -- asserts that no demo row is left. Audit rows (audit.*) are kept as history.
 -- Safety: nothing that is not demo data is deleted. A non-demo row that refers to a demo row stops the removal with an
 -- error that lists it, and nothing is deleted. Rows staff added to a demo record while showing it (an event on a demo
--- project, a hire entry on a demo centre) also stop it, unless serp.demo_absorb_edits = 'on' (apply.mjs --remove
--- --include-showcase-edits), which deletes them with their demo record.
+-- project, a hire entry on a demo centre, a watcher on a demo task) also stop it, unless serp.demo_absorb_edits = 'on'
+-- (apply.mjs --remove --include-showcase-edits), which deletes them with their demo record. Rows the platform itself wrote
+-- for demo records (task and report history, the daily job's reminders, escalations and milestone tasks) always go with them.
 -- Run as the database owner in ONE transaction (node tools/demo-data/apply.mjs --remove does). Idempotent.
 set standard_conforming_strings = on;
 
@@ -23,6 +24,32 @@ begin
 
   -- 1. Every row the pack wrote.
   insert into pg_temp.demo_del (tbl, id, part)
+  select 'field.report_links'::regclass, t.id, false from field.report_links t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'field.report_events'::regclass, t.id, false from field.report_events t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'field.evidence'::regclass, t.id, false from field.evidence t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'field.reports'::regclass, t.id, false from field.reports t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'data.form_submissions'::regclass, t.id, false from data.form_submissions t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'field.visits'::regclass, t.id, false from field.visits t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'field.sync_log'::regclass, t.id, false from field.sync_log t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.task_escalations'::regclass, t.id, false from work.task_escalations t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.task_reminders'::regclass, t.id, false from work.task_reminders t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.task_watchers'::regclass, t.id, false from work.task_watchers t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.task_events'::regclass, t.id, false from work.task_events t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.tasks'::regclass, t.id, false from work.tasks t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.task_templates'::regclass, t.id, false from work.task_templates t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
+  insert into pg_temp.demo_del (tbl, id, part)
   select 'mkt.lot_matches'::regclass, t.id, false from mkt.lot_matches t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
   insert into pg_temp.demo_del (tbl, id, part)
   select 'mkt.enquiries'::regclass, t.id, false from mkt.enquiries t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
@@ -32,6 +59,8 @@ begin
   select 'mkt.lots'::regclass, t.id, false from mkt.lots t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
   insert into pg_temp.demo_del (tbl, id, part)
   select 'mkt.buyers'::regclass, t.id, false from mkt.buyers t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'content.products'::regclass, t.id, false from content.products t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
   insert into pg_temp.demo_del (tbl, id, part)
   select 'proj.links'::regclass, t.id, false from proj.links t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
   insert into pg_temp.demo_del (tbl, id, part)
@@ -89,90 +118,188 @@ begin
   insert into pg_temp.demo_del (tbl, id, part)
   select 'mkt.commodities'::regclass, t.id, false from mkt.commodities t where t.source_system = 'demo' and t.source_record_id like 'demo:%';
 
-  -- 2. Parts of demo records added after loading (not tagged demo): candidates to go with their record.
+  -- 2. Rows attached to demo records that are not tagged demo: derived rows the platform wrote for them (the task and
+  --    report history, the daily job's reminders, escalations and milestone tasks) always go with them; parts staff added
+  --    while showing them are candidates to go with them (they stop the removal unless serp.demo_absorb_edits = on).
+  -- derived (written by the platform): work.tasks.source_id -> proj.milestones
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.tasks'::regclass, c.id, false from work.tasks c
+   where c.source_id in (select d.id from pg_temp.demo_del d where d.tbl = 'proj.milestones'::regclass) and c.source_system = 'platform' and c.source_type = 'milestone'
+  on conflict do nothing;
+  -- derived (written by the platform): work.tasks.source_id -> work.task_templates
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.tasks'::regclass, c.id, false from work.tasks c
+   where c.source_id in (select d.id from pg_temp.demo_del d where d.tbl = 'work.task_templates'::regclass) and c.source_system = 'platform' and c.source_type = 'template'
+  on conflict do nothing;
+  -- part (staff edit): inst.registrations.institution_id -> inst.institutions
   insert into pg_temp.demo_del (tbl, id, part)
   select 'inst.registrations'::regclass, c.id, true from inst.registrations c
    where c.institution_id in (select d.id from pg_temp.demo_del d where d.tbl = 'inst.institutions'::regclass)
   on conflict do nothing;
+  -- part (staff edit): inst.shg_details.institution_id -> inst.institutions
   insert into pg_temp.demo_del (tbl, id, part)
   select 'inst.shg_details'::regclass, c.id, true from inst.shg_details c
    where c.institution_id in (select d.id from pg_temp.demo_del d where d.tbl = 'inst.institutions'::regclass)
   on conflict do nothing;
+  -- part (staff edit): inst.fpo_details.institution_id -> inst.institutions
   insert into pg_temp.demo_del (tbl, id, part)
   select 'inst.fpo_details'::regclass, c.id, true from inst.fpo_details c
    where c.institution_id in (select d.id from pg_temp.demo_del d where d.tbl = 'inst.institutions'::regclass)
   on conflict do nothing;
+  -- part (staff edit): chc.equipment.centre_id -> chc.centres
   insert into pg_temp.demo_del (tbl, id, part)
   select 'chc.equipment'::regclass, c.id, true from chc.equipment c
    where c.centre_id in (select d.id from pg_temp.demo_del d where d.tbl = 'chc.centres'::regclass)
   on conflict do nothing;
+  -- part (staff edit): chc.rate_cards.centre_id -> chc.centres
   insert into pg_temp.demo_del (tbl, id, part)
   select 'chc.rate_cards'::regclass, c.id, true from chc.rate_cards c
    where c.centre_id in (select d.id from pg_temp.demo_del d where d.tbl = 'chc.centres'::regclass)
   on conflict do nothing;
+  -- part (staff edit): chc.bookings.centre_id -> chc.centres
   insert into pg_temp.demo_del (tbl, id, part)
   select 'chc.bookings'::regclass, c.id, true from chc.bookings c
    where c.centre_id in (select d.id from pg_temp.demo_del d where d.tbl = 'chc.centres'::regclass)
   on conflict do nothing;
+  -- part (staff edit): chc.maintenance.centre_id -> chc.centres
   insert into pg_temp.demo_del (tbl, id, part)
   select 'chc.maintenance'::regclass, c.id, true from chc.maintenance c
    where c.centre_id in (select d.id from pg_temp.demo_del d where d.tbl = 'chc.centres'::regclass)
   on conflict do nothing;
+  -- part (staff edit): ifc.cluster_areas.cluster_id -> ifc.clusters
   insert into pg_temp.demo_del (tbl, id, part)
   select 'ifc.cluster_areas'::regclass, c.id, true from ifc.cluster_areas c
    where c.cluster_id in (select d.id from pg_temp.demo_del d where d.tbl = 'ifc.clusters'::regclass)
   on conflict do nothing;
+  -- part (staff edit): ifc.plan_lines.cluster_id -> ifc.clusters
   insert into pg_temp.demo_del (tbl, id, part)
   select 'ifc.plan_lines'::regclass, c.id, true from ifc.plan_lines c
    where c.cluster_id in (select d.id from pg_temp.demo_del d where d.tbl = 'ifc.clusters'::regclass)
   on conflict do nothing;
+  -- part (staff edit): ifc.achievements.cluster_id -> ifc.clusters
   insert into pg_temp.demo_del (tbl, id, part)
   select 'ifc.achievements'::regclass, c.id, true from ifc.achievements c
    where c.cluster_id in (select d.id from pg_temp.demo_del d where d.tbl = 'ifc.clusters'::regclass)
   on conflict do nothing;
+  -- part (staff edit): ifc.lscs.cluster_id -> ifc.clusters
   insert into pg_temp.demo_del (tbl, id, part)
   select 'ifc.lscs'::regclass, c.id, true from ifc.lscs c
    where c.cluster_id in (select d.id from pg_temp.demo_del d where d.tbl = 'ifc.clusters'::regclass)
   on conflict do nothing;
+  -- part (staff edit): ifc.lsc_services.cluster_id -> ifc.clusters
   insert into pg_temp.demo_del (tbl, id, part)
   select 'ifc.lsc_services'::regclass, c.id, true from ifc.lsc_services c
    where c.cluster_id in (select d.id from pg_temp.demo_del d where d.tbl = 'ifc.clusters'::regclass)
   on conflict do nothing;
+  -- part (staff edit): proj.legs.project_id -> proj.projects
   insert into pg_temp.demo_del (tbl, id, part)
   select 'proj.legs'::regclass, c.id, true from proj.legs c
    where c.project_id in (select d.id from pg_temp.demo_del d where d.tbl = 'proj.projects'::regclass)
   on conflict do nothing;
+  -- part (staff edit): proj.units.project_id -> proj.projects
   insert into pg_temp.demo_del (tbl, id, part)
   select 'proj.units'::regclass, c.id, true from proj.units c
    where c.project_id in (select d.id from pg_temp.demo_del d where d.tbl = 'proj.projects'::regclass)
   on conflict do nothing;
+  -- part (staff edit): proj.events.project_id -> proj.projects
   insert into pg_temp.demo_del (tbl, id, part)
   select 'proj.events'::regclass, c.id, true from proj.events c
    where c.project_id in (select d.id from pg_temp.demo_del d where d.tbl = 'proj.projects'::regclass)
   on conflict do nothing;
+  -- part (staff edit): proj.milestones.project_id -> proj.projects
   insert into pg_temp.demo_del (tbl, id, part)
   select 'proj.milestones'::regclass, c.id, true from proj.milestones c
    where c.project_id in (select d.id from pg_temp.demo_del d where d.tbl = 'proj.projects'::regclass)
   on conflict do nothing;
+  -- part (staff edit): proj.assignments.project_id -> proj.projects
   insert into pg_temp.demo_del (tbl, id, part)
   select 'proj.assignments'::regclass, c.id, true from proj.assignments c
    where c.project_id in (select d.id from pg_temp.demo_del d where d.tbl = 'proj.projects'::regclass)
   on conflict do nothing;
+  -- part (staff edit): proj.links.project_id -> proj.projects
   insert into pg_temp.demo_del (tbl, id, part)
   select 'proj.links'::regclass, c.id, true from proj.links c
    where c.project_id in (select d.id from pg_temp.demo_del d where d.tbl = 'proj.projects'::regclass)
   on conflict do nothing;
+  -- part (staff edit): work.tasks.project_id -> proj.projects
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.tasks'::regclass, c.id, true from work.tasks c
+   where c.project_id in (select d.id from pg_temp.demo_del d where d.tbl = 'proj.projects'::regclass)
+  on conflict do nothing;
+  -- part (staff edit): mkt.lot_producers.lot_id -> mkt.lots
   insert into pg_temp.demo_del (tbl, id, part)
   select 'mkt.lot_producers'::regclass, c.id, true from mkt.lot_producers c
    where c.lot_id in (select d.id from pg_temp.demo_del d where d.tbl = 'mkt.lots'::regclass)
   on conflict do nothing;
+  -- part (staff edit): mkt.lot_matches.enquiry_id -> mkt.enquiries
   insert into pg_temp.demo_del (tbl, id, part)
   select 'mkt.lot_matches'::regclass, c.id, true from mkt.lot_matches c
    where c.enquiry_id in (select d.id from pg_temp.demo_del d where d.tbl = 'mkt.enquiries'::regclass)
   on conflict do nothing;
+  -- part (staff edit): exchange.import_rows.batch_id -> exchange.import_batches
   insert into pg_temp.demo_del (tbl, id, part)
   select 'exchange.import_rows'::regclass, c.id, true from exchange.import_rows c
    where c.batch_id in (select d.id from pg_temp.demo_del d where d.tbl = 'exchange.import_batches'::regclass)
+  on conflict do nothing;
+  -- derived (written by the platform): work.task_events.task_id -> work.tasks
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.task_events'::regclass, c.id, false from work.task_events c
+   where c.task_id in (select d.id from pg_temp.demo_del d where d.tbl = 'work.tasks'::regclass)
+  on conflict do nothing;
+  -- derived (written by the platform): work.task_reminders.task_id -> work.tasks
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.task_reminders'::regclass, c.id, false from work.task_reminders c
+   where c.task_id in (select d.id from pg_temp.demo_del d where d.tbl = 'work.tasks'::regclass) and c.kind <> 'manual'
+  on conflict do nothing;
+  -- derived (written by the platform): work.task_escalations.task_id -> work.tasks
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.task_escalations'::regclass, c.id, false from work.task_escalations c
+   where c.task_id in (select d.id from pg_temp.demo_del d where d.tbl = 'work.tasks'::regclass) and c.escalated_by is null
+  on conflict do nothing;
+  -- part (staff edit): work.task_watchers.task_id -> work.tasks
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.task_watchers'::regclass, c.id, true from work.task_watchers c
+   where c.task_id in (select d.id from pg_temp.demo_del d where d.tbl = 'work.tasks'::regclass)
+  on conflict do nothing;
+  -- part (staff edit): work.task_reminders.task_id -> work.tasks
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.task_reminders'::regclass, c.id, true from work.task_reminders c
+   where c.task_id in (select d.id from pg_temp.demo_del d where d.tbl = 'work.tasks'::regclass)
+  on conflict do nothing;
+  -- part (staff edit): work.task_escalations.task_id -> work.tasks
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'work.task_escalations'::regclass, c.id, true from work.task_escalations c
+   where c.task_id in (select d.id from pg_temp.demo_del d where d.tbl = 'work.tasks'::regclass)
+  on conflict do nothing;
+  -- part (staff edit): field.report_links.report_id -> field.reports
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'field.report_links'::regclass, c.id, true from field.report_links c
+   where c.report_id in (select d.id from pg_temp.demo_del d where d.tbl = 'field.reports'::regclass)
+  on conflict do nothing;
+  -- part (staff edit): field.evidence.visit_id -> field.visits
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'field.evidence'::regclass, c.id, true from field.evidence c
+   where c.visit_id in (select d.id from pg_temp.demo_del d where d.tbl = 'field.visits'::regclass)
+  on conflict do nothing;
+  -- part (staff edit): field.evidence.report_id -> field.reports
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'field.evidence'::regclass, c.id, true from field.evidence c
+   where c.report_id in (select d.id from pg_temp.demo_del d where d.tbl = 'field.reports'::regclass)
+  on conflict do nothing;
+  -- derived (written by the platform): field.report_events.report_id -> field.reports
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'field.report_events'::regclass, c.id, false from field.report_events c
+   where c.report_id in (select d.id from pg_temp.demo_del d where d.tbl = 'field.reports'::regclass)
+  on conflict do nothing;
+  -- The answers of a demo report that staff corrected (a new version) and the versions before them are parts of the report.
+  with recursive c as (
+    select fr.form_submission_id as id from field.reports fr
+     where fr.id in (select d.id from pg_temp.demo_del d where d.tbl = 'field.reports'::regclass)
+    union
+    select s.previous_id from data.form_submissions s join c on s.id = c.id where s.previous_id is not null
+  )
+  insert into pg_temp.demo_del (tbl, id, part)
+  select 'data.form_submissions'::regclass, c.id, true from c
   on conflict do nothing;
   -- A link between institutions belongs to the demo pack only when both institutions are demo records.
   insert into pg_temp.demo_del (tbl, id, part)
@@ -181,7 +308,8 @@ begin
      and l.child_id in (select d.id from pg_temp.demo_del d where d.tbl = 'inst.institutions'::regclass)
   on conflict do nothing;
   -- Parts of parts (e.g. a hire entry on new equipment of a demo centre) are covered: every part table above names
-  -- its top record directly (centre_id, cluster_id, project_id, lot_id, enquiry_id, batch_id, institution_id).
+  -- its top record directly (centre_id, cluster_id, project_id, lot_id, enquiry_id, batch_id, institution_id, task_id,
+  -- report_id, visit_id), and the steps run in order, so the children of collected tasks and reports are found.
 
   for r in select d.tbl, count(*) as n from pg_temp.demo_del d where d.part group by d.tbl order by d.tbl::text loop
     v_parts := v_parts || format(E'\n  %s row(s) of %s', r.n, r.tbl);
@@ -227,7 +355,52 @@ begin
       hint = 'Detach or re-point those rows in the portal (or ask the Super Admin), then run the removal again.';
   end if;
 
+  -- Evidence files staff uploaded to demo records: the row goes, the stored file stays (SQL does not touch storage objects).
+  for r in select e.id, e.storage_bucket, e.storage_path from field.evidence e
+            join pg_temp.demo_del d on d.tbl = 'field.evidence'::regclass and d.id = e.id order by e.storage_path loop
+    raise notice 'demo: evidence % removed; delete its file % in bucket % from storage by hand', r.id, r.storage_path, r.storage_bucket;
+  end loop;
+
   -- 4. Delete, children before parents (triggers fire; the audit trail records every deleted row).
+  delete from field.report_links t using pg_temp.demo_del d where d.tbl = 'field.report_links'::regclass and d.id = t.id;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'field.report_links', v_n); end if;
+  delete from field.report_events t using pg_temp.demo_del d where d.tbl = 'field.report_events'::regclass and d.id = t.id;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'field.report_events', v_n); end if;
+  delete from field.evidence t using pg_temp.demo_del d where d.tbl = 'field.evidence'::regclass and d.id = t.id;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'field.evidence', v_n); end if;
+  delete from field.reports t using pg_temp.demo_del d where d.tbl = 'field.reports'::regclass and d.id = t.id;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'field.reports', v_n); end if;
+  delete from data.form_submissions t using pg_temp.demo_del d where d.tbl = 'data.form_submissions'::regclass and d.id = t.id;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'data.form_submissions', v_n); end if;
+  delete from field.visits t using pg_temp.demo_del d where d.tbl = 'field.visits'::regclass and d.id = t.id;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'field.visits', v_n); end if;
+  delete from field.sync_log t using pg_temp.demo_del d where d.tbl = 'field.sync_log'::regclass and d.id = t.id;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'field.sync_log', v_n); end if;
+  delete from work.task_escalations t using pg_temp.demo_del d where d.tbl = 'work.task_escalations'::regclass and d.id = t.id;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'work.task_escalations', v_n); end if;
+  delete from work.task_reminders t using pg_temp.demo_del d where d.tbl = 'work.task_reminders'::regclass and d.id = t.id;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'work.task_reminders', v_n); end if;
+  delete from work.task_watchers t using pg_temp.demo_del d where d.tbl = 'work.task_watchers'::regclass and d.id = t.id;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'work.task_watchers', v_n); end if;
+  delete from work.task_events t using pg_temp.demo_del d where d.tbl = 'work.task_events'::regclass and d.id = t.id;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'work.task_events', v_n); end if;
+  delete from work.tasks t using pg_temp.demo_del d where d.tbl = 'work.tasks'::regclass and d.id = t.id;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'work.tasks', v_n); end if;
+  delete from work.task_templates t using pg_temp.demo_del d where d.tbl = 'work.task_templates'::regclass and d.id = t.id;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'work.task_templates', v_n); end if;
   delete from mkt.lot_matches t using pg_temp.demo_del d where d.tbl = 'mkt.lot_matches'::regclass and d.id = t.id;
   get diagnostics v_n = row_count;
   if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'mkt.lot_matches', v_n); end if;
@@ -243,6 +416,9 @@ begin
   delete from mkt.buyers t using pg_temp.demo_del d where d.tbl = 'mkt.buyers'::regclass and d.id = t.id;
   get diagnostics v_n = row_count;
   if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'mkt.buyers', v_n); end if;
+  delete from content.products t using pg_temp.demo_del d where d.tbl = 'content.products'::regclass and d.id = t.id;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'content.products', v_n); end if;
   delete from proj.links t using pg_temp.demo_del d where d.tbl = 'proj.links'::regclass and d.id = t.id;
   get diagnostics v_n = row_count;
   if v_n > 0 then v_report := v_report || format(E'\n  %s: %s', 'proj.links', v_n); end if;

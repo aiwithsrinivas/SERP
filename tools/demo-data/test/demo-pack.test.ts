@@ -82,6 +82,9 @@ beforeAll(async () => {
   await createUser('pd1', 'project_director', districts[0]!.id);
   await createUser('dpm1', 'dpm', districts[0]!.id);
   await createUser('apm1', 'apm', districts[0]!.id, districts[0]!.mandal);
+  // Field staff of the first pilot, as in the local stand-in (Wave 3: tasks, visits, reports, sync log).
+  await createUser('crp1', 'crp', districts[0]!.id, districts[0]!.mandal);
+  await createUser('ifc1', 'ifc_anchor', districts[0]!.id, districts[0]!.mandal);
   await createUser('pd2', 'project_director', districts[1]!.id);
   // A pre-existing REAL record that must survive everything.
   await db.query(`insert into inst.institutions (district_id, geo_unit_id, type_code, name_en, source_system)
@@ -146,7 +149,7 @@ describe('load', () => {
       expect(await n(`select count(*) as n from mkt.lots where district_id = $1 and source_system = 'demo' and status = 'published'`)).toBe(0);
       expect(await n(`select count(*) as n from mkt.enquiries where district_id = $1 and source_system = 'demo'`)).toBe(3);
       expect(await n(`select count(*) as n from mkt.lot_matches where district_id = $1 and source_system = 'demo'`)).toBe(3);
-      expect(await n(`select count(*) as n from exchange.import_batches where district_id = $1 and source_system = 'demo' and status = 'committed'`)).toBe(1);
+      expect(await n(`select count(*) as n from exchange.import_batches where district_id = $1 and source_system = 'demo' and status = 'committed'`)).toBe(2);
       expect(await n(`select count(*) as n from core.settings where district_id = $1 and key = 'demo.data.present' and value = 'true'::jsonb`)).toBe(1);
       // No demo dashboard figure anywhere: real or SERP reference figures are the only ones.
       expect(await n(`select count(*) as n from proj.aggregate_reports where district_id = $1 and source_system = 'demo'`)).toBe(0);
@@ -178,6 +181,132 @@ describe('load', () => {
                           and not exists (select 1 from iam.user_assignments u where u.user_id = a.assignee_user_id and u.district_id = a.district_id)`)).toBe(0);
   });
 
+  it('writes the Wave 3 modules: tasks, field visits and reports, the sync log, products (full scope only)', async () => {
+    const [d0, d1] = [districts[0]!, districts[1]!];
+    const n = (sql: string, d: District) => count(sql, [d.id]);
+    // Tasks in every district. In the first pilot every owner is a person (its staff exist); in the second only the PD
+    // exists, so the permission group stands in for the others and the milestone task (it needs a project owner) is skipped.
+    expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo'`, d0)).toBe(17);
+    expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo'`, d1)).toBe(16);
+    expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and owner_user_id is null`, d0)).toBe(0);
+    expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and owner_permission is not null`, d1)).toBe(15);
+    const today = `(now() at time zone 'Asia/Kolkata')::date`;
+    for (const d of [d0, d1]) {
+      const statuses = (await db.query<{ status: string }>(`select distinct status from work.tasks where district_id = $1 and source_system = 'demo' order by 1`, [d.id])).rows.map((r) => r.status);
+      expect(statuses, d.code).toEqual(['blocked', 'cancelled', 'done', 'in_progress', 'open']);
+      expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and status in ('open', 'in_progress') and due_on < ${today}`, d)).toBeGreaterThanOrEqual(2);
+      expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and status in ('open', 'in_progress') and due_on = ${today}`, d)).toBeGreaterThanOrEqual(2);
+      expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and status in ('open', 'in_progress') and due_on between ${today} + 1 and ${today} + 7`, d)).toBeGreaterThanOrEqual(3);
+      expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and project_id is not null`, d)).toBeGreaterThanOrEqual(2);
+      expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and form_key is not null`, d)).toBe(3);
+      expect(await n(`select count(*) as n from work.task_templates where district_id = $1 and source_system = 'demo' and not enabled and title_en like 'Demo template (sample)%'`, d)).toBe(2);
+      expect(await n(`select count(*) as n from work.task_reminders where district_id = $1 and source_system = 'demo'`, d)).toBe(9);
+      expect(await n(`select count(*) as n from work.task_escalations where district_id = $1 and source_system = 'demo'`, d)).toBe(4);
+      expect(await n(`select count(*) as n from work.task_escalations where district_id = $1 and source_system = 'demo' and acknowledged_at is not null`, d)).toBe(1);
+      expect(await n(`select count(*) as n from work.task_events e join work.tasks t on t.id = e.task_id where t.district_id = $1 and t.source_system = 'demo' and e.source_system is distinct from 'demo'`, d)).toBe(0);
+      expect(await n(`select count(*) as n from exchange.import_rows r join exchange.import_batches b on b.id = r.batch_id where b.district_id = $1 and b.template_code = 'proj.women_entrepreneur' and r.target_row_version = -1`, d)).toBe(5);
+      expect(await n(`select count(*) as n from field.evidence where district_id = $1`, d)).toBe(0);
+    }
+    // The two configuration examples stay platform rows, disabled.
+    expect(await count(`select count(*) as n from work.task_templates where district_id is null and is_example and not enabled`)).toBe(2);
+    expect(await n(`select count(*) as n from work.task_watchers where district_id = $1 and source_system = 'demo'`, d0)).toBe(4);
+    expect(await n(`select count(*) as n from work.task_watchers where district_id = $1 and source_system = 'demo'`, d1)).toBe(1);
+    // Owners, watchers and escalation targets are people with a role in the district.
+    expect(await count(`select count(*) as n from work.tasks t where t.source_system = 'demo' and t.owner_user_id is not null
+                          and not exists (select 1 from iam.user_assignments a where a.user_id = t.owner_user_id and a.district_id = t.district_id)`)).toBe(0);
+    expect(await count(`select count(*) as n from work.task_watchers w where w.source_system = 'demo'
+                          and not exists (select 1 from iam.user_assignments a where a.user_id = w.user_id and a.district_id = w.district_id)`)).toBe(0);
+    expect(await count(`select count(*) as n from work.task_escalations e, unnest(e.target_user_ids) u where e.source_system = 'demo'
+                          and not exists (select 1 from iam.user_assignments a where a.user_id = u and a.district_id = e.district_id)`)).toBe(0);
+    // A form task closed by its sample report.
+    expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and status = 'done' and completed_by_ref like 'field.reports:%'`, d0)).toBe(1);
+
+    // Field visits and reports: only where a report sender exists (the first pilot); every workflow state.
+    expect(await n(`select count(*) as n from field.visits where district_id = $1 and source_system = 'demo'`, d0)).toBe(8);
+    expect(await n(`select count(*) as n from field.visits where district_id = $1 and latitude is not null`, d0)).toBe(0);
+    const states = (await db.query<{ status: string; version: number; n: string }>(
+      `select status, version, count(*)::text as n from field.reports where district_id = $1 and source_system = 'demo' group by 1, 2 order by 1, 2`, [d0.id])).rows;
+    expect(states.map((r) => `${r.status}:v${r.version}:${r.n}`)).toEqual(['accepted:v1:3', 'draft:v1:2', 'returned:v1:1', 'submitted:v1:1', 'submitted:v2:1']);
+    expect(await n(`select count(*) as n from field.reports where district_id = $1 and source_system = 'demo' and status = 'returned' and review_note is not null`, d0)).toBe(1);
+    expect(await n(`select count(*) as n from field.reports where district_id = $1 and reviewed_by is not null`, d0)).toBe(0);
+    expect(await n(`select count(*) as n from field.report_links where district_id = $1 and source_system = 'demo'`, d0)).toBe(3);
+    expect(await n(`select count(*) as n from data.form_submissions where district_id = $1 and source_system = 'demo'`, d0)).toBe(9);
+    // The history is the pack's own (tagged) and no review step names a person as its actor.
+    expect(await n(`select count(*) as n from field.report_events e join field.reports r on r.id = e.report_id where r.district_id = $1 and e.source_system is distinct from 'demo'`, d0)).toBe(0);
+    expect(await n(`select count(*) as n from field.report_events where district_id = $1 and source_system = 'demo'`, d0)).toBe(14);
+    expect(await n(`select count(*) as n from field.report_events where district_id = $1 and kind in ('accepted', 'returned') and actor_id is not null`, d0)).toBe(0);
+    expect(await n(`select count(*) as n from field.reports where district_id = $1`, d1)).toBe(0);
+    // The sync log: three phones, one beyond the stale threshold; none where no field user exists.
+    expect(await n(`select count(*) as n from field.sync_log where district_id = $1 and source_system = 'demo'`, d0)).toBe(11);
+    expect(await n(`select count(distinct device_id) as n from field.sync_log where district_id = $1 and source_system = 'demo'`, d0)).toBe(3);
+    expect(await n(`select count(*) as n from field.sync_log where district_id = $1`, d1)).toBe(0);
+    // Products: only in the full-scope district; drafts labelled sample, price on some, never linked to a real institution.
+    const full = districts.find((d) => d.full)!;
+    const limited = districts.find((d) => !d.full)!;
+    expect(await n(`select count(*) as n from content.products where district_id = $1 and source_system = 'demo'`, full)).toBe(8);
+    expect(await n(`select count(*) as n from content.products where district_id = $1 and source_system = 'demo' and status = 'draft' and name_en like 'Demo product — %(sample)'`, full)).toBe(8);
+    expect(await n(`select count(*) as n from content.products where district_id = $1 and source_system = 'demo' and price_inr is not null`, full)).toBe(5);
+    expect(await n(`select count(distinct category) as n from content.products where district_id = $1 and source_system = 'demo'`, full)).toBe(8);
+    expect(await n(`select count(*) as n from content.products where district_id = $1`, limited)).toBe(0);
+    expect(await count(`select count(*) as n from content.products p join inst.institutions i on i.id = p.producer_institution_id
+                          where p.source_system = 'demo' and i.source_system is distinct from 'demo'`)).toBe(0);
+  });
+
+  it('shows the Wave 3 rows on the portal screens of demo users', async () => {
+    const d = districts[0]!;
+    await as('dpm1', async (tx) => {
+      const mine = (await tx.query<{ my_part: string; bucket: string }>(`select * from portal.work_tasks($1, 'mine', null)`, [d.code])).rows;
+      expect(mine.filter((t) => t.my_part === 'owner').length, 'dpm1 owns').toBe(7);
+      expect(mine.some((t) => t.my_part === 'watcher'), 'dpm1 watches').toBe(true);
+      for (const bucket of ['overdue', 'today', 'week', 'blocked', 'done']) expect(mine.some((t) => t.bucket === bucket), `dpm1 ${bucket}`).toBe(true);
+      const inbox = (await tx.query<{ kind: string }>('select * from portal.work_inbox($1)', [d.code])).rows;
+      expect(inbox.filter((i) => i.kind === 'escalation').length, 'dpm1 escalations').toBe(2);
+      expect(inbox.some((i) => i.kind === 'reminder'), 'dpm1 reminders').toBe(true);
+      const team = (await tx.query(`select * from portal.work_tasks($1, 'team', null)`, [d.code])).rows;
+      expect(team.length, 'team board').toBeGreaterThanOrEqual(15);
+      const templates = (await tx.query<{ is_example: boolean; enabled: boolean }>('select * from portal.work_templates($1, null)', [d.code])).rows;
+      expect(templates.filter((t) => !t.is_example && !t.enabled).length, 'demo templates').toBe(2);
+      const monitor = (await tx.query<{ stale: boolean; device_id: string | null }>('select * from portal.fieldapp_sync_monitor($1)', [d.code])).rows.filter((r) => r.device_id);
+      expect(monitor.length, 'sync monitor phones').toBe(3);
+      expect(monitor.filter((r) => r.stale).length, 'stale phones').toBe(1);
+    });
+    await as('apm1', async (tx) => {
+      const overview = await json(tx, 'select portal.work_overview($1) as r', [d.code]);
+      const mine = overview!['mine'] as Record<string, number>;
+      for (const k of ['overdue', 'today', 'week', 'blocked']) expect(Number(mine[k]), `apm1 ${k}`).toBeGreaterThanOrEqual(1);
+      const queue = (await tx.query<{ version: number }>(`select * from portal.field_reports($1, null, 'review')`, [d.code])).rows;
+      expect(queue.map((r) => r.version).sort(), 'apm1 review queue').toEqual([1, 2]);
+      const field = await json(tx, 'select portal.field_overview($1) as r', [d.code]);
+      expect(Number(field!['to_review']), 'apm1 to review').toBe(2);
+      const ifc = (await tx.query<{ id: string }>(`select r.id from portal.field_reports($1, null, 'all') r where r.kind = 'ifc_consolidated'`, [d.code])).rows[0]!;
+      const detail = await json(tx, 'select portal.field_report($1, $2) as r', [d.code, ifc.id]);
+      expect((detail!['links'] as unknown[]).length, 'IFC pulls in').toBe(3);
+      expect((detail!['figures'] as unknown[]).length, 'IFC figures').toBeGreaterThan(0);
+    });
+    await as('pd1', async (tx) => {
+      const esc = (await tx.query<{ kind: string; acknowledged: boolean }>('select * from portal.work_inbox($1)', [d.code])).rows.filter((i) => i.kind === 'escalation');
+      expect(esc.map((i) => i.acknowledged).sort(), 'pd1 escalations (one acknowledged)').toEqual([false, true]);
+    });
+    await as('ifc1', async (tx) => {
+      // The recorded reporter can open every sample report (they hold field.report.read).
+      const mine = (await tx.query<{ id: string; status: string }>(`select * from portal.field_reports($1, null, 'mine')`, [d.code])).rows;
+      expect(mine.length, 'ifc1 reports').toBe(8);
+      for (const r of mine) expect(await json(tx, 'select portal.field_report($1, $2) as r', [d.code, r.id]), r.status).not.toBeNull();
+    });
+    await as('crp1', async (tx) => {
+      const mine = (await tx.query<{ form_key: string | null; bucket: string }>(`select * from portal.work_tasks($1, 'mine', null)`, [d.code])).rows;
+      expect(mine.length, 'crp1 tasks (field app Today)').toBe(2);
+      expect(mine.some((t) => t.form_key !== null) && mine.some((t) => t.bucket === 'today'), 'crp1: a form task and one due today').toBe(true);
+      const visits = (await tx.query('select * from portal.field_visits($1, null)', [d.code])).rows;
+      expect(visits.length, 'crp1 visits').toBe(2);
+    });
+    const full = districts.find((x) => x.full)!;
+    await as(full.id === districts[1]!.id ? 'pd2' : 'pd1', async (tx) => {
+      const products = (await tx.query<{ status: string }>('select * from portal.products($1, null)', [full.code])).rows;
+      expect(products.map((p) => p.status), 'products').toEqual(Array(8).fill('draft'));
+    });
+  });
+
   it('feeds the main function of every portal screen for a demo user', async () => {
     const pairs: [string, District][] = [['pd1', districts[0]!], ['pd2', districts[1]!], ['apm1', districts[0]!]];
     for (const [user, d] of pairs) {
@@ -206,8 +335,9 @@ describe('load', () => {
         expect(queue.length, `${user} review queue`).toBe(6);
         const targets = (await tx.query('select * from portal.scheme_targets($1, null, null, null)', [d.code])).rows;
         expect(targets.length, `${user} targets`).toBe(d.full ? 14 : 0);
-        const batches = (await tx.query<{ status: string }>('select * from portal.exchange_batches($1, null)', [d.code])).rows;
-        expect(batches.map((b) => b.status), `${user} batches`).toEqual(['committed']);
+        const batches = (await tx.query<{ status: string; template_code: string }>('select * from portal.exchange_batches($1, null)', [d.code])).rows;
+        expect(batches.map((b) => b.status), `${user} batches`).toEqual(['committed', 'committed']);
+        expect(batches.map((b) => b.template_code).sort(), `${user} batch templates`).toEqual(['inst.shg', 'proj.women_entrepreneur']);
         const values = (await tx.query<{ scope: string; source_system: string }>('select * from portal.dashboard_values($1)', [d.code])).rows;
         expect(values.filter((v) => v.source_system === 'demo').length, `${user} demo figures`).toBe(0);
       });
@@ -224,6 +354,17 @@ describe('load', () => {
     await run(load, { 'serp.demo_with_public': 'on' });
     const published = (await db.query<{ variety: string }>(`select variety from mkt.lots where source_system = 'demo' and status = 'published'`)).rows;
     expect(published.map((p) => p.variety)).toEqual(['Sample lot (demo)', 'Sample lot (demo)']);
+    // Two sample products of the full-scope district, the producer consent recorded (demo), on the public pages.
+    const full = districts.find((d) => d.full)!;
+    expect(await count(`select count(*) as n from content.products where source_system = 'demo' and status = 'published' and district_id = $1
+                          and producer_consent_recorded_at is not null and name_en like '%(sample)'`, [full.id])).toBe(2);
+    expect(await count(`select count(*) as n from content.products where source_system = 'demo' and status = 'published'`)).toBe(2);
+    const pub = await db.transaction(async (tx) => {
+      await tx.query(`select set_config('role', 'anon', true)`);
+      return (await tx.query<{ name_en: string }>('select * from public_site.products($1)', [full.code])).rows;
+    });
+    expect(pub.length, 'public products').toBe(2);
+    expect(pub.every((p) => p.name_en.endsWith('(sample)')), 'public names labelled sample').toBe(true);
   }, 300_000);
 });
 
@@ -244,16 +385,73 @@ describe('remove', () => {
     users['realShg'] = shg.id;
   }, 300_000);
 
+  it('stops on a real task waiting for a demo task and on a real report about a demo visit', async () => {
+    const d = districts[0]!;
+    const demoTask = (await db.query<{ id: string }>(`select id from work.tasks where district_id = $1 and source_system = 'demo' and status = 'open' order by source_record_id limit 1`, [d.id])).rows[0]!;
+    const realTask = (await db.query<{ id: string }>(`insert into work.tasks (district_id, geo_unit_id, title_en, owner_user_id, due_on, waits_for_task_id, source_system)
+      select $1, g.id, 'Real task waiting for a demo task (test)', $2, (now() at time zone 'Asia/Kolkata')::date + 3, $3, 'portal'
+        from geo.geo_units g where g.district_id = $1 and g.level = 'district' returning id`, [d.id, users['dpm1'], demoTask.id])).rows[0]!;
+    const visit = (await db.query<{ id: string; geo_unit_id: string }>(`select id, geo_unit_id from field.visits where district_id = $1 and source_system = 'demo' order by source_record_id limit 1`, [d.id])).rows[0]!;
+    const sub = (await db.query<{ id: string }>(`insert into data.form_submissions (form_version_id, form_key, form_version, district_id, geo_unit_id, answers, state, source_system)
+      select v.id, v.form_key, v.version, $1, $2, '{"meeting_held": true}'::jsonb, 'draft', 'portal' from config.form_versions v
+       where v.form_key = 'field.visit_note_sample' and v.status = 'published' order by v.version desc limit 1 returning id`, [d.id, visit.geo_unit_id])).rows[0]!;
+    const report = (await db.query<{ id: string }>(`insert into field.reports (district_id, geo_unit_id, kind, form_key, form_submission_id, reporter_id, period_start, period_end, status, visit_id, source_system)
+      values ($1, $2, 'field_report', 'field.visit_note_sample', $3, $4, (now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, 'draft', $5, 'portal')
+      returning id`, [d.id, visit.geo_unit_id, sub.id, users['crp1'], visit.id])).rows[0]!;
+    const before = await demoSnapshot();
+    const stop = run(remove);
+    await expect(stop).rejects.toThrow(/real \(non-demo\) data refers to demo records/);
+    await expect(stop).rejects.toThrow(/work\.tasks\.waits_for_task_id/);
+    await expect(stop).rejects.toThrow(/field\.reports\.visit_id/);
+    expect(await demoSnapshot()).toEqual(before);
+    // Detach both (the operator's step); the real task and the real report survive the removal below.
+    await db.query('update work.tasks set waits_for_task_id = null where id = $1', [realTask.id]);
+    await db.query('update field.reports set visit_id = null where id = $1', [report.id]);
+    users['realTask'] = realTask.id;
+    users['realReport'] = report.id;
+  }, 300_000);
+
+  it('removes what the daily task job wrote for demo records without stopping (derived rows)', async () => {
+    // The hosted database runs work.run_due every morning (pg_cron): milestone tasks of the demo projects (owner
+    // assignments exist), reminders and escalations of overdue demo tasks. None of them is tagged demo.
+    await db.query('select work.run_due(now())');
+    expect(await count(`select count(*) as n from work.tasks t join proj.projects p on p.id = t.project_id
+                          where t.source_system = 'platform' and t.source_type = 'milestone' and p.source_system = 'demo'`)).toBeGreaterThan(0);
+    expect(await count(`select count(*) as n from work.task_reminders r join work.tasks t on t.id = r.task_id
+                          where r.source_system = 'platform' and t.source_system = 'demo'`)).toBeGreaterThan(0);
+    // apply.mjs --status lists them (its query, run here).
+    const statusSql = /const DERIVED_SQL = `([^`]+)`/.exec(readFileSync(join(demoDir, '..', '..', 'tools', 'demo-data', 'apply.mjs'), 'utf8'))![1]!;
+    const derived = (await db.query<{ what: string; n: number }>(statusSql)).rows;
+    expect(derived.find((r) => r.what.startsWith('work.tasks'))!.n, 'status: milestone tasks').toBeGreaterThan(0);
+    expect(derived.find((r) => r.what.startsWith('work.task_reminders'))!.n, 'status: reminders').toBeGreaterThan(0);
+    // Dry run: the removal goes through (nothing staff-made is attached), then everything is rolled back.
+    const left = await db.transaction(async (tx) => {
+      await tx.exec(remove);
+      const n = Number((await tx.query<{ n: string }>(`select count(*)::text as n from work.tasks where source_system = 'platform'`)).rows[0]!.n);
+      await tx.rollback();
+      return n;
+    });
+    expect(left, 'platform tasks of demo milestones removed with them').toBe(0);
+    expect(await count(`select count(*) as n from work.tasks where source_system = 'demo'`)).toBeGreaterThan(0);
+  }, 300_000);
+
   it('stops on rows staff added to demo records, and deletes them only with --include-showcase-edits', async () => {
     const centre = (await db.query<{ id: string; equipment_id: string; charge_unit: string }>(
       `select c.id, e.id as equipment_id from chc.centres c join chc.equipment e on e.centre_id = c.id
         where c.source_system = 'demo' order by c.source_record_id, e.source_record_id limit 1`)).rows[0]!;
     await db.query(`insert into chc.bookings (centre_id, equipment_id, district_id, hire_date, quantity, charge_unit, charges, source_system)
                     select $1, $2, c.district_id, current_date - 1, 2, 'hour', 100, 'portal' from chc.centres c where c.id = $1`, [centre.id, centre.equipment_id]);
-    await expect(run(remove)).rejects.toThrow(/staff added these rows to demo records/);
+    // A watcher staff added to a demo task during a showcase is a part of that task too.
+    const task = (await db.query<{ id: string }>(`select id from work.tasks where district_id = $1 and source_system = 'demo' order by source_record_id limit 1`, [districts[0]!.id])).rows[0]!;
+    await db.query(`insert into work.task_watchers (task_id, user_id, district_id, note, source_system) values ($1, $2, $3, 'Added while showing (test)', 'portal')`,
+      [task.id, users['apm1'], districts[0]!.id]);
+    const stop = run(remove);
+    await expect(stop).rejects.toThrow(/staff added these rows to demo records/);
+    await expect(stop).rejects.toThrow(/work\.task_watchers/);
     expect(await count(`select count(*) as n from chc.bookings where source_system = 'portal'`)).toBe(1);
     await run(remove, { 'serp.demo_absorb_edits': 'on' });
     expect(await count(`select count(*) as n from chc.bookings where source_system = 'portal'`)).toBe(0);
+    expect(await count(`select count(*) as n from work.task_watchers where source_system = 'portal'`)).toBe(0);
   }, 300_000);
 
   it('leaves no demo row, no banner, no demo scheme enablement — and every real row', async () => {
@@ -262,6 +460,13 @@ describe('remove', () => {
     expect(await count(`select count(*) as n from proj.programme_districts`)).toBe(0);
     expect(await count(`select count(*) as n from inst.institutions where name_en = 'Real mandal samakhya (test)'`)).toBe(1);
     expect(await count(`select count(*) as n from inst.institutions where id = $1`, [users['realShg']])).toBe(1);
+    expect(await count(`select count(*) as n from work.tasks where id = $1`, [users['realTask']])).toBe(1);
+    expect(await count(`select count(*) as n from field.reports where id = $1`, [users['realReport']])).toBe(1);
+    // Nothing the platform wrote for demo records is left, and no history row of a removed record.
+    expect(await count(`select count(*) as n from work.tasks where source_system <> 'portal'`)).toBe(0);
+    expect(await count(`select count(*) as n from field.report_events e where e.report_id <> $1`, [users['realReport']])).toBe(0);
+    expect(await count(`select count(*) as n from field.sync_log`)).toBe(0);
+    expect(await count(`select count(*) as n from content.products`)).toBe(0);
     await as('pd1', async (tx) => {
       expect(await json(tx, 'select portal.demo_status($1) as r', [districts[0]!.code])).toBe(false);
     });
