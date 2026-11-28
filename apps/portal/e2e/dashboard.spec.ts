@@ -107,7 +107,8 @@ test('PD with SERP reference figures: District overview, trust badges, board, dr
 
   // Drill-through: the tile's source row, read-only.
   await shg.getByRole('link', { name: D.overview.viewSource }).click();
-  await expect(pd.page).toHaveURL(/\/figures\/[0-9a-f-]{36}$/);
+  // The first visit compiles the figure route in `next dev` (about 15 s on a shared machine): a longer wait here only.
+  await expect(pd.page).toHaveURL(/\/figures\/[0-9a-f-]{36}$/, { timeout: 90_000 });
   await expect(pd.page.getByTestId('figure-trust')).toHaveText(D.trust.reference);
   await expect(pd.page.getByTestId('figure-source')).toContainText('SERP dashboard (serp.ap.gov.in)');
   await expect(pd.page.getByTestId('reference-readonly')).toBeVisible();
