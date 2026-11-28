@@ -184,12 +184,16 @@ describe('load', () => {
   it('writes the Wave 3 modules: tasks, field visits and reports, the sync log, products (full scope only)', async () => {
     const [d0, d1] = [districts[0]!, districts[1]!];
     const n = (sql: string, d: District) => count(sql, [d.id]);
-    // Tasks in every district. In the first pilot every owner is a person (its staff exist); in the second only the PD
-    // exists, so the permission group stands in for the others and the milestone task (it needs a project owner) is skipped.
-    expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo'`, d0)).toBe(17);
-    expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo'`, d1)).toBe(16);
-    expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and owner_user_id is null`, d0)).toBe(0);
-    expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and owner_permission is not null`, d1)).toBe(15);
+    // Tasks in every district, by default (owner decision 28-Nov-2026) naming NO person: permission-group owners, no
+    // watcher, escalations without a target, no milestone task (it needs its project owner), and inactive, so the daily
+    // job leaves them alone.
+    for (const d of [d0, d1]) {
+      expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo'`, d), d.code).toBe(16);
+      expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and owner_user_id is null and owner_permission is not null and record_status = 'inactive'`, d)).toBe(16);
+      expect(await n(`select count(*) as n from work.task_watchers where district_id = $1`, d)).toBe(0);
+      expect(await n(`select count(*) as n from work.task_escalations where district_id = $1 and (cardinality(target_user_ids) > 0 or acknowledged_by is not null)`, d)).toBe(0);
+      expect(await n(`select count(*) as n from work.task_reminders where district_id = $1 and (recipient_user_id is not null or sent_by is not null)`, d)).toBe(0);
+    }
     const today = `(now() at time zone 'Asia/Kolkata')::date`;
     for (const d of [d0, d1]) {
       const statuses = (await db.query<{ status: string }>(`select distinct status from work.tasks where district_id = $1 and source_system = 'demo' order by 1`, [d.id])).rows.map((r) => r.status);
@@ -202,22 +206,12 @@ describe('load', () => {
       expect(await n(`select count(*) as n from work.task_templates where district_id = $1 and source_system = 'demo' and not enabled and title_en like 'Demo template (sample)%'`, d)).toBe(2);
       expect(await n(`select count(*) as n from work.task_reminders where district_id = $1 and source_system = 'demo'`, d)).toBe(9);
       expect(await n(`select count(*) as n from work.task_escalations where district_id = $1 and source_system = 'demo'`, d)).toBe(4);
-      expect(await n(`select count(*) as n from work.task_escalations where district_id = $1 and source_system = 'demo' and acknowledged_at is not null`, d)).toBe(1);
       expect(await n(`select count(*) as n from work.task_events e join work.tasks t on t.id = e.task_id where t.district_id = $1 and t.source_system = 'demo' and e.source_system is distinct from 'demo'`, d)).toBe(0);
       expect(await n(`select count(*) as n from exchange.import_rows r join exchange.import_batches b on b.id = r.batch_id where b.district_id = $1 and b.template_code = 'proj.women_entrepreneur' and r.target_row_version = -1`, d)).toBe(5);
       expect(await n(`select count(*) as n from field.evidence where district_id = $1`, d)).toBe(0);
     }
     // The two configuration examples stay platform rows, disabled.
     expect(await count(`select count(*) as n from work.task_templates where district_id is null and is_example and not enabled`)).toBe(2);
-    expect(await n(`select count(*) as n from work.task_watchers where district_id = $1 and source_system = 'demo'`, d0)).toBe(4);
-    expect(await n(`select count(*) as n from work.task_watchers where district_id = $1 and source_system = 'demo'`, d1)).toBe(1);
-    // Owners, watchers and escalation targets are people with a role in the district.
-    expect(await count(`select count(*) as n from work.tasks t where t.source_system = 'demo' and t.owner_user_id is not null
-                          and not exists (select 1 from iam.user_assignments a where a.user_id = t.owner_user_id and a.district_id = t.district_id)`)).toBe(0);
-    expect(await count(`select count(*) as n from work.task_watchers w where w.source_system = 'demo'
-                          and not exists (select 1 from iam.user_assignments a where a.user_id = w.user_id and a.district_id = w.district_id)`)).toBe(0);
-    expect(await count(`select count(*) as n from work.task_escalations e, unnest(e.target_user_ids) u where e.source_system = 'demo'
-                          and not exists (select 1 from iam.user_assignments a where a.user_id = u and a.district_id = e.district_id)`)).toBe(0);
     // A form task closed by its sample report.
     expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and status = 'done' and completed_by_ref like 'field.reports:%'`, d0)).toBe(1);
 
@@ -252,16 +246,19 @@ describe('load', () => {
                           where p.source_system = 'demo' and i.source_system is distinct from 'demo'`)).toBe(0);
   });
 
-  it('shows the Wave 3 rows on the portal screens of demo users', async () => {
+  it('shows the Wave 3 rows on the portal screens of demo users (tasks through their groups)', async () => {
     const d = districts[0]!;
     await as('dpm1', async (tx) => {
-      const mine = (await tx.query<{ my_part: string; bucket: string }>(`select * from portal.work_tasks($1, 'mine', null)`, [d.code])).rows;
-      expect(mine.filter((t) => t.my_part === 'owner').length, 'dpm1 owns').toBe(7);
-      expect(mine.some((t) => t.my_part === 'watcher'), 'dpm1 watches').toBe(true);
+      const mine = (await tx.query<{ my_part: string; bucket: string; owner_user_id: string | null; escalation_level: number }>(`select * from portal.work_tasks($1, 'mine', null)`, [d.code])).rows;
+      // dpm1 holds work.escalation.receive district-wide: the group tasks of the lead and the field supervisor are theirs.
+      expect(mine.length, 'dpm1 group tasks').toBeGreaterThanOrEqual(11);
+      expect(mine.every((t) => t.my_part === 'owner' && t.owner_user_id === null), 'dpm1: group-owned only').toBe(true);
       for (const bucket of ['overdue', 'today', 'week', 'blocked', 'done']) expect(mine.some((t) => t.bucket === bucket), `dpm1 ${bucket}`).toBe(true);
+      expect(mine.some((t) => t.escalation_level > 0), 'escalation level shown on the cards').toBe(true);
       const inbox = (await tx.query<{ kind: string }>('select * from portal.work_inbox($1)', [d.code])).rows;
-      expect(inbox.filter((i) => i.kind === 'escalation').length, 'dpm1 escalations').toBe(2);
-      expect(inbox.some((i) => i.kind === 'reminder'), 'dpm1 reminders').toBe(true);
+      // Escalations have no target by default, so nobody's inbox lists them; reminders go to the owner group.
+      expect(inbox.filter((i) => i.kind === 'escalation').length, 'dpm1 escalations').toBe(0);
+      expect(inbox.some((i) => i.kind === 'reminder'), 'dpm1 reminders (group)').toBe(true);
       const team = (await tx.query(`select * from portal.work_tasks($1, 'team', null)`, [d.code])).rows;
       expect(team.length, 'team board').toBeGreaterThanOrEqual(15);
       const templates = (await tx.query<{ is_example: boolean; enabled: boolean }>('select * from portal.work_templates($1, null)', [d.code])).rows;
@@ -284,8 +281,8 @@ describe('load', () => {
       expect((detail!['figures'] as unknown[]).length, 'IFC figures').toBeGreaterThan(0);
     });
     await as('pd1', async (tx) => {
-      const esc = (await tx.query<{ kind: string; acknowledged: boolean }>('select * from portal.work_inbox($1)', [d.code])).rows.filter((i) => i.kind === 'escalation');
-      expect(esc.map((i) => i.acknowledged).sort(), 'pd1 escalations (one acknowledged)').toEqual([false, true]);
+      const esc = (await tx.query<{ kind: string }>('select * from portal.work_inbox($1)', [d.code])).rows.filter((i) => i.kind === 'escalation');
+      expect(esc.length, 'pd1 escalations').toBe(0);
     });
     await as('ifc1', async (tx) => {
       // The recorded reporter can open every sample report (they hold field.report.read).
@@ -295,7 +292,8 @@ describe('load', () => {
     });
     await as('crp1', async (tx) => {
       const mine = (await tx.query<{ form_key: string | null; bucket: string }>(`select * from portal.work_tasks($1, 'mine', null)`, [d.code])).rows;
-      expect(mine.length, 'crp1 tasks (field app Today)').toBe(2);
+      // Group field.report.create over the crp's mandal: the field staff's and the report sender's tasks.
+      expect(mine.length, 'crp1 tasks (field app Today)').toBe(4);
       expect(mine.some((t) => t.form_key !== null) && mine.some((t) => t.bucket === 'today'), 'crp1: a form task and one due today').toBe(true);
       const visits = (await tx.query('select * from portal.field_visits($1, null)', [d.code])).rows;
       expect(visits.length, 'crp1 visits').toBe(2);
@@ -411,19 +409,39 @@ describe('remove', () => {
     users['realReport'] = report.id;
   }, 300_000);
 
-  it('removes what the daily task job wrote for demo records without stopping (derived rows)', async () => {
-    // The hosted database runs work.run_due every morning (pg_cron): milestone tasks of the demo projects (owner
-    // assignments exist), reminders and escalations of overdue demo tasks. None of them is tagged demo.
+  it('the daily task job leaves the demo tasks alone; what it writes for demo projects goes with them (derived rows)', async () => {
+    const d = districts[0]!;
+    const task = (n: string) => `demo:${d.lgd}:task:${n}`;
+    // What the job WOULD do to a group-owned demo task if it were active (rolled back): remind the owner group and climb
+    // the ladder to real people. That is why demo tasks are loaded inactive (#418).
+    const wouldBe = await db.transaction(async (tx) => {
+      await tx.query(`update work.tasks set record_status = 'active' where source_record_id in ($1, $2)`, [task('01'), task('11')]);
+      await tx.query('select work.run_due(now())');
+      const r = (await tx.query<{ reminders: string; targets: string[] | null }>(
+        `select (select count(*)::text from work.task_reminders x join work.tasks t on t.id = x.task_id where t.source_record_id = $1 and x.source_system = 'platform') as reminders,
+                (select e.target_user_ids::text[] from work.task_escalations e join work.tasks t on t.id = e.task_id where t.source_record_id = $2 and e.source_system = 'platform' limit 1) as targets`,
+        [task('01'), task('11')])).rows[0]!;
+      await tx.rollback();
+      return r;
+    });
+    expect(Number(wouldBe.reminders), 'an active group task is reminded').toBeGreaterThan(0);
+    expect(wouldBe.targets, 'an active overdue group task escalates to a real person').toContain(users['pd1']);
+
+    // The real run (as pg_cron does on the hosted database): nothing for the inactive demo tasks.
     await db.query('select work.run_due(now())');
-    expect(await count(`select count(*) as n from work.tasks t join proj.projects p on p.id = t.project_id
-                          where t.source_system = 'platform' and t.source_type = 'milestone' and p.source_system = 'demo'`)).toBeGreaterThan(0);
     expect(await count(`select count(*) as n from work.task_reminders r join work.tasks t on t.id = r.task_id
-                          where r.source_system = 'platform' and t.source_system = 'demo'`)).toBeGreaterThan(0);
+                          where r.source_system = 'platform' and t.source_system = 'demo'`), 'job reminders of demo tasks').toBe(0);
+    expect(await count(`select count(*) as n from work.task_escalations e join work.tasks t on t.id = e.task_id
+                          where e.source_system = 'platform' and t.source_system = 'demo'`), 'job escalations of demo tasks').toBe(0);
+    // It does make milestone tasks for the demo projects: their owner assignments (the earlier pack, #186) name people of
+    // the district, so these tasks are person-owned and get the job's reminders. Derived rows: removed with the projects.
+    expect(await count(`select count(*) as n from work.tasks t join proj.projects p on p.id = t.project_id
+                          where t.source_system = 'platform' and t.source_type = 'milestone' and p.source_system = 'demo' and t.owner_user_id is not null`)).toBeGreaterThan(0);
     // apply.mjs --status lists them (its query, run here).
     const statusSql = /const DERIVED_SQL = `([^`]+)`/.exec(readFileSync(join(demoDir, '..', '..', 'tools', 'demo-data', 'apply.mjs'), 'utf8'))![1]!;
     const derived = (await db.query<{ what: string; n: number }>(statusSql)).rows;
     expect(derived.find((r) => r.what.startsWith('work.tasks'))!.n, 'status: milestone tasks').toBeGreaterThan(0);
-    expect(derived.find((r) => r.what.startsWith('work.task_reminders'))!.n, 'status: reminders').toBeGreaterThan(0);
+    expect(derived.find((r) => r.what.startsWith('work.task_reminders'))!.n, 'status: reminders of demo tasks').toBe(0);
     // Dry run: the removal goes through (nothing staff-made is attached), then everything is rolled back.
     const left = await db.transaction(async (tx) => {
       await tx.exec(remove);
@@ -477,4 +495,61 @@ describe('remove', () => {
     await run(remove);
     expect(await count('select count(*) as n from audit.events')).toBe(audit);
   });
+});
+
+describe('assign-to-staff mode (serp.demo_assign_staff = on: local stack SERP_LOCAL_DEMO_ASSIGN=1 and tests only)', () => {
+  beforeAll(async () => {
+    expect(await demoRowsLeft()).toBe(0);
+    await run(load, { 'serp.demo_assign_staff': 'on' });
+  }, 300_000);
+
+  it('gives the demo tasks person owners, watchers and escalation targets among people of the district', async () => {
+    const [d0, d1] = [districts[0]!, districts[1]!];
+    const n = (sql: string, d: District) => count(sql, [d.id]);
+    // First pilot: every owner is a person (its staff exist), plus the milestone task of a demo project. Second pilot:
+    // only its PD exists, so the permission group stands in for the others and the milestone task is skipped.
+    expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo'`, d0)).toBe(17);
+    expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and owner_user_id is null`, d0)).toBe(0);
+    expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo'`, d1)).toBe(16);
+    expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and owner_permission is not null`, d1)).toBe(15);
+    expect(await n(`select count(*) as n from work.task_watchers where district_id = $1 and source_system = 'demo'`, d0)).toBe(4);
+    expect(await n(`select count(*) as n from work.task_watchers where district_id = $1 and source_system = 'demo'`, d1)).toBe(1);
+    for (const d of [d0, d1]) {
+      expect(await n(`select count(*) as n from work.task_escalations where district_id = $1 and source_system = 'demo' and acknowledged_at is not null`, d)).toBe(1);
+      expect(await n(`select count(*) as n from work.tasks where district_id = $1 and source_system = 'demo' and record_status <> 'inactive'`, d)).toBe(0);
+    }
+    expect(await count(`select count(*) as n from work.tasks t where t.source_system = 'demo' and t.owner_user_id is not null
+                          and not exists (select 1 from iam.user_assignments a where a.user_id = t.owner_user_id and a.district_id = t.district_id)`)).toBe(0);
+    expect(await count(`select count(*) as n from work.task_watchers w where w.source_system = 'demo'
+                          and not exists (select 1 from iam.user_assignments a where a.user_id = w.user_id and a.district_id = w.district_id)`)).toBe(0);
+    expect(await count(`select count(*) as n from work.task_escalations e, unnest(e.target_user_ids) u where e.source_system = 'demo'
+                          and not exists (select 1 from iam.user_assignments a where a.user_id = u and a.district_id = e.district_id)`)).toBe(0);
+    // Field visits and reports are the same in both modes.
+    expect(await n(`select count(*) as n from field.reports where district_id = $1 and source_system = 'demo'`, d0)).toBe(8);
+  });
+
+  it('shows My tasks and the inbox of the demo users', async () => {
+    const d = districts[0]!;
+    await as('dpm1', async (tx) => {
+      const mine = (await tx.query<{ my_part: string; owner_user_id: string | null }>(`select * from portal.work_tasks($1, 'mine', null)`, [d.code])).rows;
+      expect(mine.filter((t) => t.owner_user_id === users['dpm1']).length, 'dpm1 owns: 7 demo tasks + the real test task').toBe(8);
+      expect(mine.some((t) => t.my_part === 'watcher'), 'dpm1 watches').toBe(true);
+      const inbox = (await tx.query<{ kind: string }>('select * from portal.work_inbox($1)', [d.code])).rows;
+      expect(inbox.filter((i) => i.kind === 'escalation').length, 'dpm1 escalations').toBe(2);
+    });
+    await as('pd1', async (tx) => {
+      const esc = (await tx.query<{ kind: string; acknowledged: boolean }>('select * from portal.work_inbox($1)', [d.code])).rows.filter((i) => i.kind === 'escalation');
+      expect(esc.map((i) => i.acknowledged).sort(), 'pd1 escalations (one acknowledged)').toEqual([false, true]);
+    });
+    await as('crp1', async (tx) => {
+      const mine = (await tx.query(`select * from portal.work_tasks($1, 'mine', null)`, [d.code])).rows;
+      expect(mine.length, 'crp1 own tasks').toBe(2);
+    });
+  });
+
+  it('is removed like the default pack', async () => {
+    await run(remove);
+    expect(await demoRowsLeft()).toBe(0);
+    expect(await count(`select count(*) as n from work.task_watchers`)).toBe(0);
+  }, 300_000);
 });

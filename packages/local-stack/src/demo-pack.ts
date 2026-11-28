@@ -7,12 +7,23 @@ import type { PGlite } from '@electric-sql/pglite';
  * built local database when SERP_LOCAL_DEMO=1, after the demo users exist (so project assignments find them). Same SQL
  * the lead applies to a hosted database with tools/demo-data/apply.mjs; run as the owner without a session, in one
  * transaction. SERP_LOCAL_DEMO_PUBLIC=1 also publishes the one sample lot per district (like apply.mjs --with-public).
+ * SERP_LOCAL_DEMO_ASSIGN=1 gives the demo tasks person owners, watchers and escalation targets among the local demo users
+ * (serp.demo_assign_staff = on; OPEN_DECISIONS #411). It exists only here and in the tests: by owner decision the
+ * hosted load never assigns demo tasks to real staff, so apply.mjs has no such option.
  * Returns false when the file is missing (pack not generated).
  */
-export async function loadLocalDemoPack(db: PGlite, root: string, withPublic = process.env.SERP_LOCAL_DEMO_PUBLIC === '1'): Promise<boolean> {
+export async function loadLocalDemoPack(
+  db: PGlite,
+  root: string,
+  withPublic = process.env.SERP_LOCAL_DEMO_PUBLIC === '1',
+  assignToStaff = process.env.SERP_LOCAL_DEMO_ASSIGN === '1',
+): Promise<boolean> {
   const file = join(root, 'supabase', 'demo', 'load.sql');
   if (!existsSync(file)) return false;
-  const flag = withPublic ? `select set_config('serp.demo_with_public', 'on', true);\n` : '';
-  await db.exec(`begin;\n${flag}${readFileSync(file, 'utf8')}\ncommit;`);
+  const flags = [
+    withPublic ? `select set_config('serp.demo_with_public', 'on', true);\n` : '',
+    assignToStaff ? `select set_config('serp.demo_assign_staff', 'on', true);\n` : '',
+  ].join('');
+  await db.exec(`begin;\n${flags}${readFileSync(file, 'utf8')}\ncommit;`);
   return true;
 }

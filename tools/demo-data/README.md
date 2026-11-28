@@ -39,7 +39,7 @@ its real figures.
 | Schemes | 6 programmes enabled for the district (only where no row existed; tagged), 14 targets for the current financial year (district and mandal; half verified) | none |
 | Produce and buyers | 3 buyers (e-mail `@example.com`, no phone), 4 lots (2 unchecked drafts, 2 checked drafts) with hidden producers, 3 enquiries (enquiry / matched / introduced) with 3 matches. **No lot is published** unless `--with-public` (then one "Sample lot (demo)" per district) | the same; producers and matches are demo SHGs |
 | Data Exchange | 2 committed demo batches in the history: SHG register (6 rows) and **women entrepreneurs** (Wave 3 template `proj.women_entrepreneur`, 5 rows on demo enterprise units); their rollback is refused by design | the same (the enterprise units are demo rows) |
-| Tasks | 16 manual tasks (open, in progress, blocked, done, cancelled; 2–3 overdue, 3 due today, 5 more due this week, 1 waiting for another), 2 linked to demo projects, 3 form tasks of the sample forms (one closed by its sample report), 1 milestone task of a demo project (when its project owner uses My tasks); 4 watchers, 9 reminders already sent (in-app), 4 escalations (one acknowledged); 2 **"Demo template (sample)"** templates, **disabled** (#412) | the same |
+| Tasks | 16 manual tasks (open, in progress, blocked, done, cancelled; 2–3 overdue, 3 due today, 5 more due this week, 1 waiting for another), 2 linked to demo projects, 3 form tasks of the sample forms (one closed by its sample report), all **owned by a permission group, no person** (#411); 9 reminders already sent (in-app, to the group), 4 escalations **without a target** (shown on the cards and in the history, in nobody's inbox); no watcher, no acknowledgement; loaded **inactive**, so the daily job ignores them (#418); 2 **"Demo template (sample)"** templates, **disabled** (#412). Only with `SERP_LOCAL_DEMO_ASSIGN=1` (local) / the tests: person owners, 4 watchers, escalation targets with one acknowledgement, and 1 milestone task | the same |
 | Field visits and reports | 8 visits to demo SHGs of the first mandal (consent recorded on some, **no GPS point**: `geo.geo_units` keeps no centroid), 7 reports on *Field visit note (sample)* (a draft, one sent and waiting for review, one returned with a reason, one corrected and sent again as version 2, three accepted) and 1 draft *IFC cluster monthly summary (sample)* about the first demo cluster that pulls in the 3 accepted reports of last month (figures summed); **no evidence file** | the same, but the IFC summary is about the first mandal (there is no demo cluster) |
 | Device sync log | 11 entries over the last three days from three phones (applied, duplicate, conflict, rejected); one phone last synced longer ago than `field.sync.stale_hours` | the same |
 | Products | 8 **"Demo product — … (sample)"** drafts, one per configured category (`public_site.product_categories`, read at run time), a price on 5, two linked to demo SHGs; **none published** unless `--with-public` (then the first two, with the producer consent recorded as a demo record) | **none** (the DRDA's real product drafts are there) |
@@ -47,20 +47,26 @@ its real figures.
 
 State-wide: 3 "Demo commodity — … (sample)" entries, only while the commodity register has no real entry.
 
-**People (#411).** Owners, watchers, escalation targets, reporters and the phones of the sync log are users who already hold
-a current role in the district, found at run time **by permission** (never by role name; nobody is created): a
-district-wide holder of `work.escalation.receive` (the lead), a scoped one (the field supervisor; their place is used), a
-holder of `work.escalation.top` (the head), a holder of `field.report.create` without `field.report.read` (field staff) and
-one with it (the report sender: the loader is the recorded creator of the answers, so only a sender who may read reports
-can open them). When nobody fits, a task is owned by the **permission group** instead; field reports and sync rows need a
-real person and are **skipped** (the load prints a notice). The local stand-in has all of them in the first pilot
-(`dpm1`, `apm1`, `pd1`, `crp1`, `ifc1`) and only `pd2` in the second, so there the tasks are mostly group tasks and there are
-no field reports or phones.
+**People (#411).** Owner decision 28-Nov-2026: **demo tasks name no person.** Each is owned by a permission group (the
+§8.1 group owner: `work.escalation.receive` for the lead's and the field supervisor's tasks, `work.escalation.top` for the
+head's, `field.report.create` for the field tasks), so its holders over the place see it in My tasks; there is no watcher,
+and escalations have no target. Person owners exist only behind `serp.demo_assign_staff = on`, which the **local stack**
+sets with `SERP_LOCAL_DEMO_ASSIGN=1` and the tests set directly; `apply.mjs` deliberately has no such option.
+
+**Field visits, reports and the sync log do name people**: the reporter, the visitors and the phones are users who already
+hold a current role in the district, found at run time **by permission** (never by role name; nobody is created): a holder
+of `field.report.create` with `field.report.read` sends the sample reports (the loader is the recorded creator of the
+answers, so only a sender who may read reports can open them), one without it (field staff) makes visits, a scoped holder
+of `work.escalation.receive` makes a joint inspection. **On a hosted district where field staff exist, the sample reports
+name a real field worker as reporter** and the sync log names real field users; where none exist these rows are
+**skipped** (the load prints a notice). The local stand-in has them in the first pilot (`crp1`, `ifc1`, `apm1`) and none
+in the second.
 
 **The loader never acts as a person (#413).** Reviews are system steps (`reviewed_by` null, no audit actor); the report
 history the trigger writes at load (with the reporter as the actor of every step, also the reviews) is replaced by a tagged
-history in order whose review steps have no actor. The one exception the schema forces: an acknowledged escalation must
-name who acknowledged it, so the demo acknowledgement names its target (note "Sample acknowledgement (demo)"). A demo
+history in order whose review steps have no actor. An acknowledged escalation must name who acknowledged it (check
+constraint), so the default pack has none; only the assign mode records one, naming its target (note "Sample
+acknowledgement (demo)"). A demo
 **draft** report cannot be edited by its sender (only the creator changes a draft, and the creator is the loader); a
 returned demo report can be corrected as a new version as usual.
 
@@ -82,10 +88,12 @@ pnpm --filter @serp/demo-data test
 ```sh
 SERP_LOCAL_DEMO=1 pnpm dev:local          # fresh local database with the demo users AND the demo pack
 SERP_LOCAL_DEMO=1 SERP_LOCAL_DEMO_PUBLIC=1 pnpm dev:local   # ... and one published sample lot per district (+ 2 products)
+SERP_LOCAL_DEMO=1 SERP_LOCAL_DEMO_ASSIGN=1 pnpm dev:local   # ... demo tasks owned by the local demo users (watchers, inbox escalations)
 ```
 
 The pack is loaded only when the local database is (re)built, after the demo users, so project assignments go to `pd1`,
-`dpm1`, `apm1`, `pd2` and the Wave 3 people are `dpm1`, `apm1`, `pd1`, `crp1`, `ifc1` (first pilot) and `pd2`. The e2e
+`dpm1`, `apm1`, `pd2`; the field rows to `ifc1`, `crp1`, `apm1`; with `SERP_LOCAL_DEMO_ASSIGN=1` the tasks to `dpm1`, `apm1`,
+`pd1`, `crp1`, `ifc1` (first pilot) and `pd2`. The e2e
 suites do not set the variable (demo off by default).
 
 ### Hosted database (the lead)
@@ -101,7 +109,7 @@ own.
 # Git Bash:    export SERP_DEMO_DATABASE_URL='<pooler URL of the postgres user>'
 # Optional, to verify the server certificate: SERP_DEMO_DATABASE_CA_FILE=<path to the Supabase CA certificate>
 node tools/demo-data/apply.mjs --load --dry-run   # runs everything and rolls back
-node tools/demo-data/apply.mjs --load             # [--with-public] publishes one "Sample lot (demo)" per district and two sample products (full scope)
+node tools/demo-data/apply.mjs --load             # NO --with-public on the hosted database (owner decision 28-Nov-2026)
 node tools/demo-data/apply.mjs --status           # demo rows per table, rows the platform wrote for them, districts with the banner on
 node tools/demo-data/apply.mjs --remove --dry-run
 node tools/demo-data/apply.mjs --remove           # [--include-showcase-edits], see below
@@ -111,6 +119,11 @@ The URL is read from the environment only, never printed, logged or stored. Use 
 to the owner; every trigger still runs: with no session user the guards treat the writes as system writes, and the
 project stages move only through accepted events). Each run is **one transaction**: any error rolls everything back.
 Both files are idempotent: a second load writes no row and no audit event; a second removal finds nothing.
+
+**On the hosted database (owner decision 28-Nov-2026):** demo tasks are loaded unassigned (there is no option to assign
+them), and the sample products stay **drafts**: do **not** use `--with-public` there (it would also publish a sample lot per
+district and two sample products on the public site). The daily task job leaves the demo tasks alone (they are loaded
+inactive), but it still makes milestone tasks for the demo projects, owned by their project owner (#186, #418).
 
 ## Removal safety
 

@@ -56,9 +56,12 @@ export function generateDemo(lgdCodes: readonly string[] = demoDistricts(), limi
 -- Scope per district: tools/demo-data/scope.json. Limited = only VOs/SHGs, projects, women entrepreneurs, market, the demo
 -- batches and the Wave 3 working records (tasks, field visits and reports, sync log; real data is loaded there); full =
 -- every module, products included. No district gets demo dashboard figures.
--- People (owners, watchers, reporters, phones) are users who already hold a role in the district, found by permission;
--- nobody is created, and the loader never acts as a person (reviews are system steps). Without them tasks go to the
--- permission group and field reports and sync rows are skipped (a notice says so).
+-- Demo TASKS name no person (owner decision 28-Nov-2026): permission-group owners, no watcher, escalations without a
+-- target, record_status inactive so the daily job ignores them. serp.demo_assign_staff = on (local stack
+-- SERP_LOCAL_DEMO_ASSIGN=1 and the tests only; apply.mjs has no such option) gives them person owners instead.
+-- Field reporters, visitors and phones are users who already hold a role in the district, found by permission; nobody is
+-- created, and the loader never acts as a person (reviews are system steps). Without them field reports and sync rows
+-- are skipped (a notice says so).
 -- Rows written per district (upper bound; parts that need configuration are skipped when it is missing):
 ${summary}
 set standard_conforming_strings = on;

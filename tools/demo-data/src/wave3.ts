@@ -11,8 +11,10 @@ import { jsonb, pad, raw, type Raw, type Val } from './sql.ts';
  * districts only, sample products.
  *
  * People: only users who already hold a current role in the district, looked up at run time by PERMISSION (never by role
- * name; never created). When nobody fits, a task is owned by the permission group instead; field reports and sync rows
- * need a real person and are skipped (a notice says so). The loader never acts as a person: reviews are system steps
+ * name; never created). Owner decision 28-Nov-2026: demo TASKS name no person by default (permission-group owners, no
+ * watcher, escalations without a target, record_status inactive so the daily job ignores them); serp.demo_assign_staff = on
+ * (local stack SERP_LOCAL_DEMO_ASSIGN=1, tests) gives them person owners as before. Field reports, visits and sync rows
+ * need a real person and are skipped where none exists (a notice says so). The loader never acts as a person: reviews are system steps
  * (reviewed_by null), the audit trail shows no actor, and the report history written by the trigger is replaced by a
  * tagged history whose review entries have no actor (#413).
  */
@@ -54,6 +56,8 @@ export const WAVE3_DECLARE = `  v_p_lead        uuid;
   v_pm            date := (date_trunc('month', now() at time zone 'Asia/Kolkata') - interval '1 month')::date;
   v_pm_end        date := (date_trunc('month', now() at time zone 'Asia/Kolkata') - interval '1 day')::date;
   v_cm            date := date_trunc('month', now() at time zone 'Asia/Kolkata')::date;
+  -- Owner decision 28-Nov-2026 (#411): demo tasks name no person unless serp.demo_assign_staff = on (local stack and tests only).
+  v_assign        boolean := coalesce(current_setting('serp.demo_assign_staff', true), '') = 'on';
 `;
 
 interface PickOptions {
@@ -107,7 +111,16 @@ ${pick('v_p_author', 'field.report.create', { prefer: { permission: 'field.repor
 
 const who = (p: Person) => raw(p.v);
 /** Owner columns: the person, or the permission group when nobody fits (one owner per task). */
-const owner = (p: Person) => ({ owner_user_id: who(p), owner_permission: raw(`case when ${p.v} is null then ${sqlString(p.group)} end`) });
+/**
+ * Owner columns: by default the permission GROUP (owner decision 28-Nov-2026: demo tasks name no real person); with
+ * serp.demo_assign_staff = on (local stack / tests) the person, else still the group (one owner per task).
+ */
+const owner = (p: Person) => ({
+  owner_user_id: raw(`case when v_assign then ${p.v} end`),
+  owner_permission: raw(`case when v_assign and ${p.v} is not null then null else ${sqlString(p.group)} end`),
+});
+/** Targets of a demo escalation: nobody by default (the schema has no group target; logged with no target, as the ladder does when nobody resolves). */
+const targetsOf = (ps: Person[]) => raw(`case when v_assign then ${uuids(ps.map((t) => t.v)).sql} else '{}'::uuid[] end`);
 const inDays = (n: number) => raw(`(v_today + ${n})`);
 /** Minutes before the load (keeps a history in order inside one transaction, where now() is constant). */
 const minutesAgo = (n: number) => raw(`(now() - interval '${n} minutes')`);
@@ -142,7 +155,9 @@ export interface TaskIds {
 export function tasks(b: Block): TaskIds {
   const prj = (k: string) => b.id(k);
   b.comment('Tasks (work.*): owners and watchers are people who already hold a role in the district (by permission), else the permission group.');
-  b.sql(`  if v_p_lead is null or v_p_field is null or v_p_head is null or v_p_crp is null or v_p_author is null then
+  b.sql(`  if not v_assign then
+    raise notice 'demo: tasks of district % are owned by permission groups (no person, no watcher, escalations without a target); serp.demo_assign_staff is off', v_dcode;
+  elsif v_p_lead is null or v_p_field is null or v_p_head is null or v_p_crp is null or v_p_author is null then
     raise notice 'demo: district % has no holder for some task owners (lead %, field %, head %, field staff %, report sender %); those tasks are owned by the permission group',
       v_dcode, v_p_lead is not null, v_p_field is not null, v_p_head is not null, v_p_crp is not null, v_p_author is not null;
   end if;`);
@@ -194,10 +209,12 @@ export function tasks(b: Block): TaskIds {
       priority: p.priority ?? 'normal', status: p.status, blocked_reason: p.blocked ?? null, status_note: p.note ?? null,
       checklist: jsonb(p.checklist ?? []), form_key: p.form ?? null, waits_for_task_id: p.waits ? id(ids[p.waits]!) : null,
       completed_at: p.doneDaysAgo !== undefined ? at(p.doneDaysAgo, 16) : null, completed_by: null,
+      // inactive = the daily job (work.run_due: reminders, escalation ladder) ignores it; every screen still shows it (#418).
+      record_status: 'inactive',
     }, guards || undefined);
   }
 
-  b.comment('A milestone task of a demo project (one open, planned milestone of the storage godown project), owned by its project owner.');
+  b.comment('A milestone task of a demo project (one open, planned milestone of the storage godown project), owned by its project owner: only with serp.demo_assign_staff = on.');
   b.sql(`  select m.id into v_ms_task from proj.milestones m
    where m.project_id = '${prj('prj:02')}'::uuid and m.deleted_at is null and m.actual_on is null and m.planned_on is not null
    order by m.planned_on, m.code limit 1;`);
@@ -206,20 +223,22 @@ export function tasks(b: Block): TaskIds {
     source_id: raw('v_ms_task'), period_key: null, project_id: id(prj('prj:02')), title_en: raw(`(select m.name_en from proj.milestones m where m.id = v_ms_task)`),
     title_te: raw(`(select m.name_te from proj.milestones m where m.id = v_ms_task)`), description: `${SAMPLE_NOTE}: the milestone of a demo project.`,
     owner_user_id: raw('v_owner'), owner_permission: null, due_on: raw(`(select m.planned_on from proj.milestones m where m.id = v_ms_task)`), priority: 'normal', status: 'open',
-  }, `v_ms_task is not null and v_owner is not null and work.holds(v_owner, 'work.task.mine', v_d, null)
+    record_status: 'inactive',
+  }, `v_assign and v_ms_task is not null and v_owner is not null and work.holds(v_owner, 'work.task.mine', v_d, null)
      and not exists (select 1 from work.tasks y where y.source_type = 'milestone' and y.source_id = v_ms_task and y.deleted_at is null)`);
 
-  b.comment('Watchers (people with My tasks in the district only).');
+  b.comment('Watchers (people with My tasks in the district): only with serp.demo_assign_staff = on.');
   const watch = (task: number, p: Person, note: string) =>
     b.row('tasks', 'work.task_watchers', `task:${pad(task, 2)}:watcher:${p.v.slice(4)}`, { task_id: id(ids[task]!), user_id: who(p), note, district_id: D },
-      `${p.v} is not null and work.holds(${p.v}, 'work.task.mine', v_d, null) and exists (select 1 from work.tasks y where y.id = '${ids[task]}'::uuid)
+      `v_assign and ${p.v} is not null and work.holds(${p.v}, 'work.task.mine', v_d, null) and exists (select 1 from work.tasks y where y.id = '${ids[task]}'::uuid)
      and not exists (select 1 from work.task_watchers y where y.task_id = '${ids[task]}'::uuid and y.user_id = ${p.v} and y.deleted_at is null)`);
   watch(1, HEAD, 'Sample watcher (demo).');
   watch(9, LEAD, 'Sample watcher (demo).');
   watch(12, LEAD, 'Sample watcher (demo).');
   watch(7, LEAD, 'Sample watcher (demo).');
 
-  b.comment('Reminders already sent (in-app, as the daily job writes them) and escalations, one of them acknowledged.');
+  b.comment('Reminders already sent (in-app, to the owner: the group by default) and escalations: without a target by default; with');
+  b.comment('serp.demo_assign_staff = on to people of the district, one of them acknowledged.');
   const rem = (task: number, kind: 'before' | 'due' | 'overdue', offset: number, daysAgo: number) =>
     b.row('tasks', 'work.task_reminders', `task:${pad(task, 2)}:reminder:${kind}:${offset}`, {
       task_id: id(ids[task]!), kind, offset_days: offset, on_date: ago(daysAgo), channel: 'inapp', recipient_user_id: null, sent_by: null, note: null, district_id: D,
@@ -232,11 +251,11 @@ export function tasks(b: Block): TaskIds {
 
   const esc = (task: number, level: number, daysAgo: number, targets: Person[], ack?: { by: Person; daysAgo: number }) =>
     b.row('tasks', 'work.task_escalations', `task:${pad(task, 2)}:escalation:${level}`, {
-      task_id: id(ids[task]!), level, on_date: ago(daysAgo), reason: 'overdue', target_user_ids: uuids(targets.map((t) => t.v)), escalated_by: null,
+      task_id: id(ids[task]!), level, on_date: ago(daysAgo), reason: 'overdue', target_user_ids: targetsOf(targets), escalated_by: null,
       note: 'Sample escalation (demo).',
-      acknowledged_by: ack ? raw(`case when ${ack.by.v} = any (${uuids(targets.map((t) => t.v)).sql}) then ${ack.by.v} end`) : null,
-      acknowledged_at: ack ? raw(`case when ${ack.by.v} = any (${uuids(targets.map((t) => t.v)).sql}) then ${at(ack.daysAgo, 15).sql} end`) : null,
-      ack_note: ack ? raw(`case when ${ack.by.v} = any (${uuids(targets.map((t) => t.v)).sql}) then 'Sample acknowledgement (demo): following up.' end`) : null,
+      acknowledged_by: ack ? raw(`case when v_assign and ${ack.by.v} = any (${uuids(targets.map((t) => t.v)).sql}) then ${ack.by.v} end`) : null,
+      acknowledged_at: ack ? raw(`case when v_assign and ${ack.by.v} = any (${uuids(targets.map((t) => t.v)).sql}) then ${at(ack.daysAgo, 15).sql} end`) : null,
+      ack_note: ack ? raw(`case when v_assign and ${ack.by.v} = any (${uuids(targets.map((t) => t.v)).sql}) then 'Sample acknowledgement (demo): following up.' end`) : null,
       district_id: D,
     }, `exists (select 1 from work.tasks y where y.id = '${ids[task]}'::uuid)
      and not exists (select 1 from work.task_escalations y where y.task_id = '${ids[task]}'::uuid and y.level = ${level})`);
