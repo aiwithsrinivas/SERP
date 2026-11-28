@@ -279,6 +279,9 @@ export function programmesSeed(inputs: ProgrammeInputs, permissionCodes: Readonl
   out.push('  ) as v(dashboard_key, seq, kind, indicator_code, of_indicator_code, sub_indicator_codes, programme_code, settings)');
   out.push('  join config.dashboards d on d.key = v.dashboard_key');
   out.push('on conflict (dashboard_id, seq) where deleted_at is null do nothing;\n');
+  out.push('-- Dashboard designer (DATABASE_DESIGN §14.1.5): the widgets of each home dashboard become the published version 1 of');
+  out.push('-- its state template. Insert-if-missing: versions made in the designer are never touched.');
+  out.push('select config.dashboard_seed_layouts();\n');
 
   out.push(`-- SERP reference figures (trust_level = reference, read-only for every signed-in user; proj.tg_aggregate_guard).`);
   out.push(`-- Upserted on (source_system, source_record_id); updated only when the transcription changed.`);

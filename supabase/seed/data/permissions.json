@@ -95,6 +95,7 @@
     { "code": "work.template.manage", "module_key": "work", "action": "admin", "description": "Create, change and switch on or off the district's task templates (the reporting calendar). Delegable (task_templates.manage): needs a delegation allow; the Super Admin always may." },
     { "code": "work.reminder_rule.manage", "module_key": "work", "action": "admin", "description": "Set the district's override of the reminder rules: only the fields the delegation reminder_rules.override allows (limits.fields, limits.channels)." },
     { "code": "work.escalation.receive", "module_key": "work", "action": "read", "description": "Receive escalations of overdue or blocked tasks within your scope: the nearest supervisor on the default ladder (CORE_FOUNDATION §14.7.1)." },
-    { "code": "work.escalation.top", "module_key": "work", "action": "read", "description": "Receive the district's top-level escalations (the last step of the default ladder)." }
+    { "code": "work.escalation.top", "module_key": "work", "action": "read", "description": "Receive the district's top-level escalations (the last step of the default ladder)." },
+    { "code": "dashboard.layout.manage", "module_key": "dashboard", "action": "admin", "description": "Open the dashboard designer: arrange the widgets of the role default dashboards, preview, publish and restore versions. Changing a layout also needs an allow for the delegated capability dashboard.customise (state scope: the state templates; district scope: that district's variant)." }
   ]
 }

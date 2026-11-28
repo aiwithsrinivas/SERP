@@ -194,6 +194,10 @@ select d.id, v.seq, v.kind, v.indicator_code, v.of_indicator_code, v.sub_indicat
   join config.dashboards d on d.key = v.dashboard_key
 on conflict (dashboard_id, seq) where deleted_at is null do nothing;
 
+-- Dashboard designer (DATABASE_DESIGN §14.1.5): the widgets of each home dashboard become the published version 1 of
+-- its state template. Insert-if-missing: versions made in the designer are never touched.
+select config.dashboard_seed_layouts();
+
 -- SERP reference figures (trust_level = reference, read-only for every signed-in user; proj.tg_aggregate_guard).
 -- Upserted on (source_system, source_record_id); updated only when the transcription changed.
 insert into proj.aggregate_reports as r (district_id, indicator_code, programme_id, sector_code, value, target_value, achieved_value,

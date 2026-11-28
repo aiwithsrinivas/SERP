@@ -1002,6 +1002,62 @@ export type Database = {
         Args: { "p_district_code": string; "p_email": string; "p_full_name": string; "p_role_id": string; "p_scope_geo_unit_id": string; "p_token_hash": string };
         Returns: unknown[];
       };
+      "dashboard_design_add_widget": {
+        Args: { "p_district_code": string; "p_version_id": string; "p_kind": string; "p_size": string; "p_indicator_code": string; "p_of_indicator_code": string; "p_sub_indicator_codes": Json; "p_programme_code": string; "p_settings": Json; "p_title_en": string; "p_title_te": string; "p_body_en": string; "p_body_te": string };
+        Returns: string;
+      };
+      "dashboard_design_catalogue": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
+      };
+      "dashboard_design_create_variant": {
+        Args: { "p_district_code": string; "p_dashboard_key": string };
+        Returns: string;
+      };
+      "dashboard_design_discard": {
+        Args: { "p_district_code": string; "p_version_id": string; "p_row_version": number };
+        Returns: unknown;
+      };
+      "dashboard_design_layout": {
+        Args: { "p_district_code": string; "p_layout_id": string };
+        Returns: Json;
+      };
+      "dashboard_design_move_widget": {
+        Args: { "p_district_code": string; "p_widget_id": string; "p_direction": string };
+        Returns: number;
+      };
+      "dashboard_design_overview": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "dashboard_design_preview": {
+        Args: { "p_district_code": string; "p_version_id": string };
+        Returns: Json;
+      };
+      "dashboard_design_publish": {
+        Args: { "p_district_code": string; "p_version_id": string; "p_row_version": number; "p_change_note": string };
+        Returns: number;
+      };
+      "dashboard_design_remove_widget": {
+        Args: { "p_district_code": string; "p_widget_id": string };
+        Returns: unknown;
+      };
+      "dashboard_design_restore": {
+        Args: { "p_district_code": string; "p_version_id": string };
+        Returns: number;
+      };
+      "dashboard_design_start_draft": {
+        Args: { "p_district_code": string; "p_layout_id": string };
+        Returns: string;
+      };
+      "dashboard_design_update_widget": {
+        Args: { "p_district_code": string; "p_widget_id": string; "p_row_version": number; "p_size": string; "p_indicator_code": string; "p_of_indicator_code": string; "p_sub_indicator_codes": Json; "p_programme_code": string; "p_settings": Json; "p_title_en": string; "p_title_te": string; "p_body_en": string; "p_body_te": string };
+        Returns: number;
+      };
+      "dashboard_design_widgets": {
+        Args: { "p_district_code": string; "p_version_id": string };
+        Returns: unknown[];
+      };
       "dashboard_home": {
         Args: { "p_district_code": string };
         Returns: Json;

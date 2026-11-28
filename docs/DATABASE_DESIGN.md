@@ -1371,7 +1371,7 @@ Row changes are written by a generic trigger attached to every business table. A
 `support`: tickets · messages
 `field`: visits · reports · report_links · evidence · sync_log
 `work`: task_templates · tasks · task_watchers · reminder_rules · task_reminders · task_escalations · task_events (migrated, §8.1.1)
-`config`: form_definitions · form_versions · workflow_definitions · dashboards · dashboard_widgets · menus · indicators · designations (migrated, §7.3) · setting_definitions (migrated, §7.1) · delegable_capabilities (migrated, §7.2) · categories · notification_templates · categories · notification_templates
+`config`: form_definitions · form_versions · workflow_definitions · dashboards · dashboard_widgets · dashboard_widget_kinds · dashboard_layouts · dashboard_layout_versions · dashboard_layout_widgets (migrated, §14.1.5) · menus · indicators · designations (migrated, §7.3) · setting_definitions (migrated, §7.1) · delegable_capabilities (migrated, §7.2) · categories · notification_templates · categories · notification_templates
 `data`: form_submissions
 `wf`: instances · events
 `exchange`: external_systems · templates · import_batches · import_rows (migrated, §9.1) · matches · reconciliations
@@ -1632,6 +1632,63 @@ purge; the audit log keeps them) and refuses while other rows reference them or 
 rows enabled by a batch carry the batch in `note_en` (the table has no source columns). Disagreeing documents of one
 batch are separate rows flagged `sources_disagree`; deterministic row ids put the primary document first in the
 dashboard ranking (its last tie-breaker is the id). The first batch: docs/data/DRDA_VIZIANAGARAM_2026-11-26.md.
+
+### 14.1.5 Dashboard designer: widget catalogue, versioned layouts, district variants (as migrated 30-Nov-2026)
+
+Migrations: `supabase/migrations/20261201400000_config_dashboard_designer.sql` (tables, guards, RLS, the layout seed) and
+`20261201400100_portal_dashboard_design_rpc.sql` (the staff surface; `portal.dashboard_home` replaced with the same
+signature). Phase 6 dynamic admin ("Admin can add … a dashboard widget without code"); DESIGN_DIRECTION §5.2.1;
+OPEN_DECISIONS #395–#409. Additive only. `config` stays unexposed: the portal uses the security-invoker
+`portal.dashboard_design_*` functions. Standard columns (§2) on every table; housekeeping + audit triggers; no delete
+policy or grant (removals are soft); `COMMENT ON` everything.
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `config.dashboard_widget_kinds` | `code` (PK: `kpi` · `targets_board` · `livelihood_sectors` · `entrepreneur_split` · `credit_linkages` · `fnhw` · `indicator_table` · `text_note`), `name_en/te`, `description_en/te`, `sizes` text[] (`small` · `medium` · `large`), `default_size`, `indicator_mode` (`required` · `none`), `indicator_shapes` text[], `indicator_dimensions` text[], `of_allowed`, `sub_min`, `sub_max`, `sub_dimensions` text[], `settings_keys` text[] (`programme_categories` · `limit` · `sector_indicator` · `programme_category`), `settings_required` text[], `title_mode` (`none` · `optional` · `required`), `body_mode` (`none` · `required`), `max_per_layout`, `sort_order` | Platform table: the widget catalogue as **data**. The portal draws a widget by its kind; the catalogue decides what a designer may configure. Members read; the Super Admin writes. Seeded insert-if-missing by the migration (the six kinds the District overview draws plus a table of chosen indicators and a te + en text note) |
+| `config.dashboard_layouts` | `id`, `dashboard_id` → `config.dashboards` (placement `home`), `district_id` (null = **state template**, else **district variant**) | One per dashboard and scope (unique index on `dashboard_id, coalesce(district_id, …)` among live rows). Dashboard and district fixed (`config.tg_dashboard_layout_guard`). `record_status = inactive` = the district falls back to the state template |
+| `config.dashboard_layout_versions` | `id`, `layout_id`, `district_id` (copied from the layout), `version_no` (per layout, set by the guard), `status` (`draft` · `published` · `superseded`), `based_on_version_id`, `change_note`, `published_at`, `published_by` | `config.tg_dashboard_version_guard`: a version starts as a draft numbered after every earlier one (discarded drafts included, numbers never reused); layout, district, number and origin fixed; a draft is published (needs ≥ 1 widget; `published_at/by` from the session) or discarded (`deleted_at`); a published version can only become superseded; published and superseded versions never change otherwise. At most one live draft and one published version per layout (partial unique indexes) |
+| `config.dashboard_layout_widgets` | `id`, `version_id`, `district_id` (copied), `seq` (unique among live widgets of the version), `kind` → `config.dashboard_widget_kinds`, `size`, `indicator_code`, `of_indicator_code` → `config.indicators`, `sub_indicator_codes` text[], `programme_code` → `proj.programmes.code`, `settings` jsonb, `title_en/te`, `body_en/te` (plain text) | `config.tg_dashboard_widget_guard`: changes only while the version is a live draft (42501); every live widget passes `config.dashboard_widget_problem` (allowed indicators only: active registry rows of a shape and breakdown the kind allows; programme exactly for a KPI over a programme indicator; sub-indicator count, uniqueness and breakdown; settings keys and values against the registries; size; title and note text) and the limits (40 per version, `max_per_layout` per kind); 22023 with the problem code |
+
+**Who designs:** `authz.can_design_dashboard(district)` = the Super Admin, or `dashboard.layout.manage` in that scope
+(district null = the state template: a state-level assignment only) **and** an allow for the delegated capability
+`dashboard.customise` (`core.delegation_policies`; catalogued in `config.delegable_capabilities`; seeded allows: State
+Admin, District Admin own district). Opening the designer needs `dashboard.layout.manage` in the district
+(`config.dashboard_designer_gate`); without the allow it is read-only.
+
+**RLS:** layouts select = members of the scope (`authz.can_read_setting(district_id)`: members for the state template,
+the district's reach for a variant) or designers; versions select = published versions for the members of their scope,
+everything for designers; widgets select = `authz.dashboard_version_visible(version_id)` (same rule through the version).
+Insert / update on all three = `authz.can_design_dashboard(district_id)`. So a viewer never sees a draft, and a district
+never sees another district's variant.
+
+**Which layout the home shows** (`config.dashboard_resolved(dashboard, district)`, used by `portal.dashboard_home`): the
+published version of the district's live variant, else of the state template, else the dashboard's
+`config.dashboard_widgets` (no layout; as before). The dashboard itself is still chosen by its view permission and
+priority (§14.1.1). `dashboard_home` also returns `layout` {`layout_id`, `version_id`, `version_no`, `scope`} and
+`can.design`.
+
+**Version 1:** `config.dashboard_seed_layouts()` (owner only; run by the migration and by the seed
+`30_programmes_reference.sql`) copies each live home dashboard's `config.dashboard_widgets` into a published version 1 of
+its state template, at each kind's default size (KPI tiles small, tables large), insert-if-missing. With no designer
+change the District overview is drawn exactly as before. `config.dashboard_widgets` stays for section pages
+(`placement = page`, the full targets board) and as the fallback.
+
+| Function (schema `portal`, security invoker, `authenticated` only) | What it does |
+|---|---|
+| `dashboard_design_catalogue()` | The widget catalogue |
+| `dashboard_design_overview(code)` | Per home dashboard: the state template and this district's variant, published and draft versions, widget count, `in_use` (what the district's viewers see now), `can_edit` |
+| `dashboard_design_layout(code, layout_id)` | One layout with its dashboard, `can_edit`, `in_use` and its live versions newest first (who created / published, origin) |
+| `dashboard_design_widgets(code, version_id)` · `dashboard_design_preview(code, version_id)` | The widgets of a version; a version drawn like the home (live preview with the district's real figures) |
+| `dashboard_design_create_variant(code, dashboard_key)` | The district's own layout: version 1 = a published copy of the state template (no visible change), version 2 opened as the draft |
+| `dashboard_design_start_draft(code, layout_id)` | Opens the draft (the existing one, else a copy of the published version) |
+| `dashboard_design_add_widget(…)` · `update_widget(…, row_version, …)` · `move_widget(code, id, up/down)` · `remove_widget(code, id)` | Edit a draft; the guard checks every widget; sub-indicators and settings arrive as JSON |
+| `dashboard_design_publish(code, version_id, row_version, note)` | Draft → published; the previous published version → superseded (40001 on a stale row version) |
+| `dashboard_design_restore(code, version_id)` | Copies a superseded version into a new published version (history is never rewritten); refused while a draft is open |
+| `dashboard_design_discard(code, version_id, row_version)` | Discards a draft (soft delete) |
+
+The designer arranges and chooses; it never changes a figure, trust level or source (those stay in
+`proj.aggregate_reports`, §14.1.1), and nothing of it reaches the public site, which reads only
+`analytics.published_figures`.
 
 ### 14.2 Circulars (`docs`)
 
