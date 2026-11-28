@@ -38,10 +38,10 @@ describe('installed module manifests', () => {
 
 describe('navigation per permission set (role templates as data)', () => {
   it('District Admin: dashboard, institutions, strategic targets, IFCs and CHCs (read), public website, aggregate figures, data exchange, geography, staff and Add user', () => {
-    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'field.overview', 'fieldapp.open', 'work.tasks', 'fieldapp.sync', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'identity.add_user', 'core.settings', 'core.delegation']);
+    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'field.overview', 'fieldapp.open', 'work.tasks', 'fieldapp.sync', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'identity.add_user', 'core.settings', 'core.delegation', 'core.audit', 'core.recycle_bin']);
   });
   it('PD and DPM: no Add user item', () => {
-    expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'field.overview', 'fieldapp.open', 'work.tasks', 'fieldapp.sync', 'projects.review', 'field.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'core.settings']);
+    expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'field.overview', 'fieldapp.open', 'work.tasks', 'fieldapp.sync', 'projects.review', 'field.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'core.settings', 'core.audit']);
     expect(ids(bundle('dpm'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'field.overview', 'fieldapp.open', 'work.tasks', 'fieldapp.sync', 'projects.review', 'field.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff']);
   });
   it('CRP: dashboard, institutions, schemes, IFCs and CHCs, public website (own area) and geography; no data exchange', () => {
@@ -149,5 +149,16 @@ describe('display helpers', () => {
   it('derives initials from data', () => {
     expect(initials('Demo PD One')).toBe('DP');
     expect(initials('')).toBe('?');
+  });
+});
+
+describe('audit explorer and recycle bin in the sidebar (DATABASE_DESIGN §11.1-§11.2)', () => {
+  it('Audit log for audit.event.read holders; Recycle bin for core.recycle.restore holders only', () => {
+    for (const key of ['district_admin', 'project_director', 'state_admin']) expect(ids(bundle(key)), key).toContain('core.audit');
+    for (const key of ['dpm', 'apm', 'crp', 'viewer', 'partner_user']) expect(ids(bundle(key)), key).not.toContain('core.audit');
+    for (const key of ['district_admin', 'state_admin']) expect(ids(bundle(key)), key).toContain('core.recycle_bin');
+    for (const key of ['project_director', 'dpm', 'apm', 'crp']) expect(ids(bundle(key)), key).not.toContain('core.recycle_bin');
+    expect(permissionOf('core.audit')).toBe('audit.event.read');
+    expect(permissionOf('core.recycle_bin')).toBe('core.recycle.restore');
   });
 });

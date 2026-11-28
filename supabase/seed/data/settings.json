@@ -203,6 +203,27 @@
       "key": "field.report.review_due_days",
       "value": 7,
       "description": "Days a sent field report may wait for review before the field overview and the review queue show it as overdue (MOBILE_ARCHITECTURE §6.1). Integer 1-60."
+    },
+    {
+      "key": "audit.masked_fields",
+      "value": {
+        "*": ["token_hash", "password_hash", "latitude", "longitude", "ip_hash"],
+        "iam.*": ["email", "phone"],
+        "mkt.buyers": ["contact_phone", "contact_email", "contact_phone_masked", "contact_email_masked"],
+        "mkt.enquiries": ["contact_name", "contact_phone", "contact_email", "contact_name_masked", "contact_phone_masked", "contact_email_masked"],
+        "chc.bookings": ["requester_name"]
+      },
+      "description": "Columns the Audit explorer and its CSV export show as [masked] (DATABASE_DESIGN §11.1), on top of the redaction of the audit trigger: object of record type (schema.table, schema.* or * for all) to column names. Platform-wide; Super Admin."
+    },
+    {
+      "key": "audit.export.max_rows",
+      "value": 5000,
+      "description": "Most events one CSV export of the Audit explorer contains, newest first (DATABASE_DESIGN §11.1). Every export is itself audited. Integer 100-50000."
+    },
+    {
+      "key": "recycle_bin.retention_days",
+      "value": 30,
+      "description": "Days a soft-deleted record stays restorable in the recycle bin before the daily job deletes it permanently (PLATFORM_CONTROL_INTEGRATIONS_AI §1.1; DATABASE_DESIGN §11.2). Records other records refer to are kept. Integer 7-365."
     }
   ]
 }

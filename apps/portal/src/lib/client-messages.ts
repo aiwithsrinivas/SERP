@@ -18,7 +18,7 @@ export const SECTION_NAMESPACES = {
   projects: ['projects', 'chc.shared', 'website.form'],
   entrepreneurs: ['entrepreneurs', 'projects', 'chc.shared', 'website.form'],
   exchange: ['exchange', 'website.form'],
-  website: ['website', 'chc.shared.link'],
+  website: ['website', 'chc.shared.link', 'recycleBin.productDelete', 'recycleBin.errors'],
   figures: ['programmes', 'website.form'],
   schemes: ['schemes', 'programmes', 'chc.shared', 'website.form'],
   staff: ['invite', 'staff', 'users'],
@@ -31,6 +31,9 @@ export const SECTION_NAMESPACES = {
   // The installable field app (/f/[district], route group (field-app)): outbox, sync status, update, visit and report
   // forms, My tasks, sign-out guard; the shared form renderer (forms) and the field vocabulary (field: purposes, subjects).
   fieldApp: ['fieldApp', 'forms', 'field'],
+  // Audit explorer (/d/[district]/audit) and recycle bin (/d/[district]/recycle-bin): restore / permanent-delete forms.
+  audit: ['audit'],
+  recycleBin: ['recycleBin'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type Section = keyof typeof SECTION_NAMESPACES;
