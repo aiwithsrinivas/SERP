@@ -1194,6 +1194,62 @@ export type Database = {
         Args: { "p_district_code": string };
         Returns: unknown[];
       };
+      "form_check": {
+        Args: { "p_district_code": string; "p_definition": Json; "p_answers": Json; "p_complete": boolean };
+        Returns: Json;
+      };
+      "form_discard_draft": {
+        Args: { "p_district_code": string; "p_version_id": string; "p_row_version": number };
+        Returns: unknown;
+      };
+      "form_get": {
+        Args: { "p_district_code": string; "p_key": string };
+        Returns: Json;
+      };
+      "form_list": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "form_new_version": {
+        Args: { "p_district_code": string; "p_key": string; "p_change_note": string };
+        Returns: string;
+      };
+      "form_options": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "form_publish": {
+        Args: { "p_district_code": string; "p_version_id": string; "p_row_version": number; "p_confirm_removed": boolean };
+        Returns: Json;
+      };
+      "form_require_manage": {
+        Args: { "p_form_key": string };
+        Returns: unknown;
+      };
+      "form_retire": {
+        Args: { "p_district_code": string; "p_version_id": string; "p_row_version": number };
+        Returns: number;
+      };
+      "form_row": {
+        Args: { "p_district_id": string; "p_key": string };
+        Returns: unknown;
+      };
+      "form_save": {
+        Args: { "p_district_code": string; "p_key": string; "p_row_version": number; "p_scope": string; "p_name": string; "p_purpose": string; "p_title_en": string; "p_title_te": string; "p_description_en": string; "p_description_te": string; "p_read_permission": string; "p_submit_permission": string; "p_definition": Json };
+        Returns: string;
+      };
+      "form_save_draft": {
+        Args: { "p_district_code": string; "p_version_id": string; "p_row_version": number; "p_definition": Json; "p_change_note": string };
+        Returns: number;
+      };
+      "form_set_active": {
+        Args: { "p_district_code": string; "p_key": string; "p_row_version": number; "p_active": boolean };
+        Returns: number;
+      };
+      "form_version_row": {
+        Args: { "p_district_id": string; "p_version_id": string };
+        Returns: unknown;
+      };
       "geo_unit": {
         Args: { "p_district_code": string; "p_id": string };
         Returns: unknown[];

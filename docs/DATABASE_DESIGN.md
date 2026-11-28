@@ -856,7 +856,38 @@ real formats; they become new forms or versions, never code.
 
 Not built: the `workflow_definitions` / `workflow_instances` tables of the diagram above (the `field_report` workflow is
 enforced by `field.tg_report_guard` with its own history, §8.2; OPEN_DECISIONS #245), district-specific forms, conditions
-other than `show_if … equals`, a form builder screen.
+other than `show_if … equals`, a form builder screen. District forms, more conditions and the builder screen came with Wave 4 (§7.4.1).
+
+#### 7.4.1 District forms and the form builder (Wave 4, as migrated 01-Dec-2026)
+
+Migrations `20261201100000_config_district_forms.sql` (expand only) and `20261201100100_portal_form_builder_rpc.sql`
+(module `field`; OPEN_DECISIONS #243, #350-#364). Screens `/d/{district}/forms` (PORTAL_SCREEN_INVENTORY "Forms").
+pgTAP `320`-`324`; the SQL and TypeScript validators are held to one shared fixture
+(`packages/db/test/fixtures/form-parity.json`, run against `@serp/db/forms` in `packages/db` and against the SQL functions in
+`tools/db-harness`).
+
+| Change | As migrated |
+|---|---|
+| `config.forms.district_id` (new, nullable → `core.districts`) | `null` = a **state form** (every district), else a **district form** of that district. Fixed once set (`config.tg_form_guard`, 42501). `key` stays the primary key (it is referenced by `config.form_versions`, `data.form_submissions`, `field.reports` and `work.task_templates.form_key`), so keys are unique across scopes: a district form's key is `<module>.<district segment>.<name>` (segment = the district code with `-` → `_`, `config.form_district_segment`), checked by the guard. A district form therefore never shadows a state form (#350). Its read / submit permissions must be catalogue codes of the form's module |
+| Who manages | **State forms**: `config.form.manage` platform-wide (the Super Admin), unchanged. **District forms**: `config.form.manage`, or `field.form.manage` district-wide in that district **and** an allow for the delegable capability `forms.manage` (`config.delegable_capabilities`, `core.delegation_policies`; seeded allow for State Admin and District Admin, deny for PD, DPM and Module Admin). One rule, `authz.can_manage_forms(district_id)` / `authz.can_manage_form(form_key)`, used by the insert / update policies of both tables |
+| Who reads | State forms: every member (unchanged). District forms: holders of the form's read or submit permission reaching that district, or of `field.form.manage` there (`authz.can_read_form`, `authz.can_read_form_key`). `authz.can_submit_form` now also requires a district form to be filled in only in its own district |
+| Versions | Unchanged guard (draft editable, published immutable, published → retired). New: **one open draft per form** (partial unique index `form_versions_one_draft`); a draft may be discarded (`deleted_at`). Publishing a new version **supersedes** the older published one (the chooser offers the newest published version) but does not retire it, so offline phones holding the older version can still send (#353). Retiring is a separate step |
+| Conditions | `show_if` takes one of `{"field", "equals": v}`, `{"field", "not_equals": v}` or `{"field", "in": [v, …]}` (1-50 text / number / yes-no values) on an earlier field (`config.form_condition_holds`). `not_equals` and `in` hold only when the controlling question is shown **and answered** (#352). `config.form_definition_problem` and `config.form_answer_errors` replaced with the same signatures; every earlier definition stays valid. Field types unchanged (the seven above) |
+| Telugu | `config.form_translation_gaps(definition)`: every section title, field label, option label, and any help, description, unit or note that has English text needs its Telugu text. A version is **published only without gaps** (`portal.form_publish`); drafts may have gaps (#354) |
+| Usage | `config.form_usage(form_key, district_id)` (security definer, counts only): submissions, sent submissions and answers per field key in one district (all districts only for the Super Admin) |
+
+Portal functions (security invoker; 42501 not allowed, 22023 invalid, 40001 someone else saved first, P0002 not found):
+`portal.form_list(district)`, `portal.form_get(district, key)`, `portal.form_options(district)`,
+`portal.form_save(district, key, row_version, scope, name, purpose, title_en/te, description_en/te, read_permission,
+submit_permission, definition)` (create with a first draft, or change the header), `portal.form_new_version(district, key,
+change_note)` (a draft copied from the newest version), `portal.form_save_draft(district, version_id, row_version, definition,
+change_note)` (the definition is checked by `config.form_definition_problem` before it is stored), `portal.form_check(district,
+definition, answers, complete)` (definition problem, Telugu gaps and the database's answer errors for test answers),
+`portal.form_publish(district, version_id, row_version, confirm_removed)` (refuses Telugu gaps; refuses until confirmed when a
+field of the published version that has answers is removed or changes type: `forms: confirm removed fields`), `portal.form_retire`,
+`portal.form_discard_draft`, `portal.form_set_active`. `portal.field_forms` (replaced) offers state forms plus the district's own
+forms, so a newly published district version reaches the portal and the field app at the next load, without a deploy.
+
 
 ---
 

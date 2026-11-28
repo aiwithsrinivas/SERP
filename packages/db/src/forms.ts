@@ -9,7 +9,9 @@ import { z } from 'zod';
  *
  * Definition:
  *   { note_en?, note_te?, sections: [{ key, title_en, title_te?, description_en?, description_te?, fields: [Field] }] }
- * Field (common): key, type, label_en, label_te?, help_en?, help_te?, required?, show_if?: { field: <earlier key>, equals: scalar }
+ * Field (common): key, type, label_en, label_te?, help_en?, help_te?, required?,
+ *   show_if?: { field: <earlier key>, equals: scalar } | { field, not_equals: scalar } | { field, in: [1-50 scalars] }
+ *   (not_equals / in hold only when the controlling question is shown and answered; DATABASE_DESIGN §7.4.1)
  *   text: max_length (1-2000, default 300)            number: min, max, decimals (0-4, default 2), unit_en, unit_te
  *   count: min (default 0), max, unit_en, unit_te      date: not_future
  *   select: options [{ value, label_en, label_te? }]   multi_select: options, min_choices, max_choices
@@ -30,6 +32,15 @@ const str = (max: number) => z.string().refine((v) => v.trim().length >= 1 && v.
 const optStr = (max: number) => str(max).nullable().optional();
 const scalar = z.union([z.string(), z.number(), z.boolean()]);
 const option = z.object({ value: z.string().regex(KEY), label_en: str(200), label_te: optStr(200) }).strict();
+/** A show_if condition (config.form_condition_ok): equals, not_equals or in, on an earlier field. */
+export const conditionSchema = z.union([
+  z.object({ field: z.string().regex(KEY), equals: scalar }).strict(),
+  z.object({ field: z.string().regex(KEY), not_equals: scalar }).strict(),
+  z.object({ field: z.string().regex(KEY), in: z.array(scalar).min(1).max(50) }).strict(),
+]);
+export type Condition = z.infer<typeof conditionSchema>;
+export const CONDITION_OPS = ['equals', 'not_equals', 'in'] as const;
+export type ConditionOp = (typeof CONDITION_OPS)[number];
 const common = {
   key: z.string().regex(KEY),
   label_en: str(300),
@@ -37,7 +48,7 @@ const common = {
   help_en: optStr(500),
   help_te: optStr(500),
   required: z.boolean().optional(),
-  show_if: z.object({ field: z.string().regex(KEY), equals: scalar }).strict().optional(),
+  show_if: conditionSchema.optional(),
 };
 const int = z.number().int();
 
@@ -113,13 +124,28 @@ export function todayIst(now: Date = new Date()): string {
 }
 
 const present = (v: unknown): boolean => v !== undefined && v !== null;
-const equalScalar = (a: unknown, b: unknown) => present(a) && (typeof a === 'number' && typeof b === 'number' ? a === b : a === b);
+
+/** The operator of a condition. */
+export function conditionOp(c: Condition): ConditionOp {
+  return 'equals' in c ? 'equals' : 'not_equals' in c ? 'not_equals' : 'in';
+}
+
+/**
+ * Whether a show_if holds for the controlling field's answer (config.form_condition_holds): an unanswered question never
+ * holds; equals / not_equals compare the JSON value (a list answer never equals a single value); in = one of the values.
+ */
+export function conditionHolds(c: Condition, answer: unknown): boolean {
+  if (!present(answer)) return false;
+  if ('equals' in c) return answer === c.equals;
+  if ('not_equals' in c) return answer !== c.not_equals;
+  return c.in.some((x) => x === answer);
+}
 
 /** Keys of the fields shown for these answers (a field is shown when its show_if holds and its controlling field is shown). */
 export function visibleKeys(def: FormDefinition, answers: Record<string, unknown>): Set<string> {
   const shown = new Set<string>();
   for (const f of formFields(def)) {
-    if (!f.show_if || (shown.has(f.show_if.field) && equalScalar(answers[f.show_if.field], f.show_if.equals))) shown.add(f.key);
+    if (!f.show_if || (shown.has(f.show_if.field) && conditionHolds(f.show_if, answers[f.show_if.field]))) shown.add(f.key);
   }
   return shown;
 }
@@ -231,6 +257,33 @@ export function answersSchema(def: FormDefinition, opts: { complete: boolean; to
       ctx.addIssue({ code: 'custom', path: [key], message: code });
     }
   }).transform((a) => a as Answers);
+}
+
+const hasText = (v: unknown): boolean => typeof v === 'string' && v.trim().length > 0;
+
+/**
+ * Telugu gaps of a definition in form order (config.form_translation_gaps): every section title, field label and option
+ * label, and any description, help, unit or note that has English text, needs Telugu before a version is published.
+ * Paths: note, sections.<key>.title | .description, fields.<key>.label | .help | .unit, fields.<key>.options.<value>.
+ */
+export function translationGaps(def: FormDefinition): string[] {
+  const gaps: string[] = [];
+  const miss = (o: Record<string, unknown>, base: string) => hasText(o[`${base}_en`]) && !hasText(o[`${base}_te`]);
+  if (miss(def as Record<string, unknown>, 'note')) gaps.push('note');
+  for (const s of def.sections) {
+    if (miss(s as Record<string, unknown>, 'title')) gaps.push(`sections.${s.key}.title`);
+    if (miss(s as Record<string, unknown>, 'description')) gaps.push(`sections.${s.key}.description`);
+    for (const f of s.fields) {
+      const o = f as Record<string, unknown>;
+      if (miss(o, 'label')) gaps.push(`fields.${f.key}.label`);
+      if (miss(o, 'help')) gaps.push(`fields.${f.key}.help`);
+      if (miss(o, 'unit')) gaps.push(`fields.${f.key}.unit`);
+      if (f.type === 'select' || f.type === 'multi_select') {
+        for (const opt of f.options) if (miss(opt as Record<string, unknown>, 'label')) gaps.push(`fields.${f.key}.options.${opt.value}`);
+      }
+    }
+  }
+  return gaps;
 }
 
 /** Label in the interface language (Telugu falls back to English). */
