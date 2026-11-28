@@ -3,7 +3,7 @@ import { sqlString } from '@serp/seed-gen';
 import { demoId, insertIfMissing, intBetween, jsonb, pad, prng, raw, textArray, type Val } from './sql.ts';
 import { ago, at, Block, D, id, M, MANDALS, ROOT, SAMPLE_NOTE, SAMPLE_NOTE_TE, SHGS_PER_VO, V, VILLAGES, VOS_PER_MANDAL, type LoadResult } from './block.ts';
 
-import { exchangeWave3, field, products, syncLog, tagTaskHistory, tasks, WAVE3_DECLARE, wave3Lookups } from './wave3.ts';
+import { exchangeWave3, field, products, reconcileUnassigned, syncLog, tagTaskHistory, tasks, WAVE3_DECLARE, wave3Lookups } from './wave3.ts';
 
 export type { DistrictCounts, LoadResult } from './block.ts';
 
@@ -411,13 +411,14 @@ function projects(b: Block, rand: () => number, inst: ReturnType<typeof institut
     }, `exists (select 1 from proj.units y where y.id = '${unit}'::uuid)`);
   }
 
-  b.comment('Assignments: only to people who already hold a current role in the district (looked up; skipped when none).');
+  b.comment('Assignments (owner decision 28-Nov-2026, #186): only with serp.demo_assign_staff = on (local stack / tests), and then only to');
+  b.comment('people who already hold a current role in the district (looked up; skipped when none). By default a demo project names no person.');
   projectIds.forEach((p, i) => {
     const k = i < 3 ? `prj:${pad(i + 1, 2)}` : 'prj:ent';
     b.row('projects', 'proj.assignments', `${k}:as:owner`, { project_id: id(p), district_id: D, assignee_user_id: raw('v_owner'), role: 'owner', valid_from: ago(30), note: SAMPLE_NOTE },
-      `v_owner is not null and exists (select 1 from proj.projects y where y.id = '${p}'::uuid)`);
+      `v_assign and v_owner is not null and exists (select 1 from proj.projects y where y.id = '${p}'::uuid)`);
     b.row('projects', 'proj.assignments', `${k}:as:reviewer`, { project_id: id(p), district_id: D, assignee_user_id: raw('v_reviewer'), role: 'reviewer', valid_from: ago(30), note: SAMPLE_NOTE },
-      `v_reviewer is not null and exists (select 1 from proj.projects y where y.id = '${p}'::uuid)`);
+      `v_assign and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = '${p}'::uuid)`);
   });
 
   b.comment('Legs and milestones are written by the spine from the template; tag them as demo rows of their demo project.');
@@ -590,6 +591,7 @@ export function districtBlock(lgd: string, full = true): LoadResult {
   syncLog(b);
   exchangeWave3(b);
   if (full) products(b, inst.shg);
+  reconcileUnassigned(b);
 
   const header = `-- ===========================================================================================
 -- District with LGD code ${lgd}

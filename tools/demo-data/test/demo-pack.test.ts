@@ -6,6 +6,7 @@ import { freshDatabase } from '@serp/db-harness';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { demoDir, generateDemo, limitedDistricts } from '../src/generate.ts';
 import { DELETE_ORDER } from '../src/remove.ts';
+import { demoId } from '../src/sql.ts';
 
 /**
  * The demo data pack against the real migrations and seeds in PGlite (ADR-20): load, the portal screens' main functions
@@ -140,7 +141,8 @@ describe('load', () => {
       expect(await n(`select count(*) as n from proj.events where district_id = $1 and source_system = 'demo' and review_state = 'pending'`)).toBe(6);
       expect(await n(`select count(*) as n from proj.milestones where district_id = $1 and source_system = 'demo' and delay_reason_code is not null and actual_on > planned_on`)).toBeGreaterThan(0);
       expect(await n(`select count(*) as n from proj.legs where district_id = $1 and source_system is distinct from 'demo'`)).toBe(0);
-      expect(await n(`select count(*) as n from proj.assignments where district_id = $1 and source_system = 'demo'`)).toBeGreaterThan(0);
+      // No person on demo projects by default (owner decision 28-Nov-2026, #186); the assign mode below has them.
+      expect(await n(`select count(*) as n from proj.assignments where district_id = $1`)).toBe(0);
       expect(await n(`select count(*) as n from proj.links where district_id = $1 and role = 'enterprise_shg' and source_system = 'demo'`)).toBe(16);
       expect(await n(`select count(*) as n from proj.targets where district_id = $1 and source_system = 'demo'`)).toBe(full(14, 0));
       expect(await n(`select count(*) as n from proj.targets where district_id = $1 and source_system = 'demo' and trust_level = 'verified'`)).toBe(full(7, 0));
@@ -348,6 +350,48 @@ describe('load', () => {
     expect(await demoSnapshot()).toEqual(before);
   }, 300_000);
 
+  it('reconciles a database loaded with the earlier pack: its person assignments go, the job reminds nobody about demo data', async () => {
+    const d = districts[0]!;
+    // The earlier pack (#186) assigned an owner and a reviewer to each demo project: the same tags and ids.
+    const projects = (await db.query<{ id: string; source_record_id: string }>(
+      `select id, source_record_id from proj.projects where district_id = $1 and source_system = 'demo' order by source_record_id`, [d.id])).rows;
+    for (const p of projects) {
+      const k = p.source_record_id.slice('demo:'.length + d.lgd.length + 1);
+      for (const [role, user] of [['owner', 'dpm1'], ['reviewer', 'pd1']] as const) {
+        await db.query(`insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
+                        values ($1, $2, $3, $4, $5, (now() at time zone 'Asia/Kolkata')::date - 30, 'Sample data for demonstration', 'demo', $6)`,
+          [demoId(`${d.lgd}:${k}:as:${role}`), p.id, d.id, users[user], role, `demo:${d.lgd}:${k}:as:${role}`]);
+      }
+    }
+    // A real assignment staff added to a demo project must survive (it is not demo data).
+    const real = (await db.query<{ id: string }>(`insert into proj.assignments (project_id, district_id, assignee_user_id, role, valid_from, source_system)
+      values ($1, $2, $3, 'reviewer', (now() at time zone 'Asia/Kolkata')::date, 'portal') returning id`, [projects[0]!.id, d.id, users['apm1']])).rows[0]!;
+    // The daily job then makes person-owned milestone tasks for the demo projects, and reminds them.
+    await db.query('select work.run_due(now())');
+    const activeJobTasks = `select count(*) as n from work.tasks t join proj.milestones m on m.id = t.source_id
+                             where t.source_system = 'platform' and t.source_type = 'milestone' and m.source_system = 'demo' and t.record_status = 'active'`;
+    expect(await count(activeJobTasks), 'job tasks before the reload').toBeGreaterThan(0);
+    // A default-mode reload: no person assignment on demo projects, no active job task for demo records.
+    await run(load);
+    expect(await count(`select count(*) as n from proj.assignments a join proj.projects p on p.id = a.project_id
+                          where p.source_system = 'demo' and a.source_system = 'demo'`)).toBe(0);
+    expect(await count(`select count(*) as n from proj.assignments where id = $1`, [real.id]), 'real assignment kept').toBe(1);
+    expect(await count(activeJobTasks), 'job tasks after the reload').toBe(0);
+    // The next run of the job writes nothing more for demo records.
+    const jobRows = `select (select count(*) from work.tasks where source_system = 'platform')
+                          + (select count(*) from work.task_reminders where source_system = 'platform' and on_date = (now() at time zone 'Asia/Kolkata')::date + 1)
+                          + (select count(*) from work.task_escalations where source_system = 'platform') as n`;
+    const before = await count(jobRows);
+    await db.query(`select work.run_due(now() + interval '1 day')`);
+    expect(await count(jobRows), 'the job writes nothing for demo records').toBe(before);
+    // Idempotent: a further reload writes no row and no audit event.
+    const snap = await demoSnapshot();
+    await run(load);
+    expect(await demoSnapshot()).toEqual(snap);
+    // Cleanup: the real assignment is the operator's business (it would be a showcase edit at removal).
+    await db.query('delete from proj.assignments where id = $1', [real.id]);
+  }, 300_000);
+
   it('publishes one sample lot per district only when asked (serp.demo_with_public = on)', async () => {
     await run(load, { 'serp.demo_with_public': 'on' });
     const published = (await db.query<{ variety: string }>(`select variety from mkt.lots where source_system = 'demo' and status = 'published'`)).rows;
@@ -433,10 +477,10 @@ describe('remove', () => {
                           where r.source_system = 'platform' and t.source_system = 'demo'`), 'job reminders of demo tasks').toBe(0);
     expect(await count(`select count(*) as n from work.task_escalations e join work.tasks t on t.id = e.task_id
                           where e.source_system = 'platform' and t.source_system = 'demo'`), 'job escalations of demo tasks').toBe(0);
-    // It does make milestone tasks for the demo projects: their owner assignments (the earlier pack, #186) name people of
-    // the district, so these tasks are person-owned and get the job's reminders. Derived rows: removed with the projects.
+    // Nor any active milestone task for the demo projects: they have no owner assignment by default (#186). The ones the
+    // job made before the reconciling reload (test above) are inactive leftovers: derived rows, removed with the projects.
     expect(await count(`select count(*) as n from work.tasks t join proj.projects p on p.id = t.project_id
-                          where t.source_system = 'platform' and t.source_type = 'milestone' and p.source_system = 'demo' and t.owner_user_id is not null`)).toBeGreaterThan(0);
+                          where t.source_system = 'platform' and p.source_system = 'demo' and t.record_status = 'active'`)).toBe(0);
     // apply.mjs --status lists them (its query, run here).
     const statusSql = /const DERIVED_SQL = `([^`]+)`/.exec(readFileSync(join(demoDir, '..', '..', 'tools', 'demo-data', 'apply.mjs'), 'utf8'))![1]!;
     const derived = (await db.query<{ what: string; n: number }>(statusSql)).rows;
@@ -547,8 +591,13 @@ describe('assign-to-staff mode (serp.demo_assign_staff = on: local stack SERP_LO
     });
   });
 
-  it('is removed like the default pack', async () => {
+  it('is removed like the default pack, with what the daily job made for the demo projects', async () => {
+    expect(await count(`select count(*) as n from proj.assignments where source_system = 'demo'`), 'person assignments').toBeGreaterThan(0);
+    await db.query('select work.run_due(now())');
+    expect(await count(`select count(*) as n from work.tasks t join proj.projects p on p.id = t.project_id
+                          where t.source_system = 'platform' and p.source_system = 'demo' and t.owner_user_id is not null`), 'job milestone tasks').toBeGreaterThan(0);
     await run(remove);
+    expect(await count(`select count(*) as n from work.tasks where source_system = 'platform'`)).toBe(0);
     expect(await demoRowsLeft()).toBe(0);
     expect(await count(`select count(*) as n from work.task_watchers`)).toBe(0);
   }, 300_000);

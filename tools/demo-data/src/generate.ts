@@ -56,7 +56,8 @@ export function generateDemo(lgdCodes: readonly string[] = demoDistricts(), limi
 -- Scope per district: tools/demo-data/scope.json. Limited = only VOs/SHGs, projects, women entrepreneurs, market, the demo
 -- batches and the Wave 3 working records (tasks, field visits and reports, sync log; real data is loaded there); full =
 -- every module, products included. No district gets demo dashboard figures.
--- Demo TASKS name no person (owner decision 28-Nov-2026): permission-group owners, no watcher, escalations without a
+-- Demo TASKS and PROJECTS name no person (owner decision 28-Nov-2026): no project assignment (a reload removes the earlier
+-- pack's), task owners = permission groups, no watcher, escalations without a
 -- target, record_status inactive so the daily job ignores them. serp.demo_assign_staff = on (local stack
 -- SERP_LOCAL_DEMO_ASSIGN=1 and the tests only; apply.mjs has no such option) gives them person owners instead.
 -- Field reporters, visitors and phones are users who already hold a role in the district, found by permission; nobody is

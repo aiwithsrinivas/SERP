@@ -35,7 +35,7 @@ its real figures.
 | Institution Registry | 1 Zilla Samakhya, 4 Mandal Samakhyas, 12 VOs, 48 SHGs (member **counts** for 40), 2 FPOs (shareholder counts), 4 FPGs = 71 institutions; 70 federation / promotion links; 15 registrations; a share verified, two SHGs dormant, some profiles incomplete | 12 VOs (no parent link) and 48 SHGs under them = 60 institutions; 48 links; 6 VO registrations |
 | Custom Hiring Centres | 2 centres (run by a demo FPO and a demo VO), 10 implements (one not working each), 10 rate cards, 28 hire log entries over the last month (hirer blank or "Sample hirer"), 4 maintenance entries | none |
 | Integrated Farming Clusters | 2 clusters linked to the demo FPOs, 6 areas, 24 plan lines for the current quarter, achievements for the months already started (16 in November), 2 LSCs (one operational with 8 service entries) | none |
-| Projects | 3 facility projects (`generic.facility_project`) at different stages with 5 units, and 1 women-entrepreneurs pipeline (`ent.women_entrepreneurs`) with 16 enterprises across identified / credit sanctioned / grounded / on hold / dropped, each linked to a demo SHG; 46 events of which **6 are pending review**; late milestones with their delay reason; 27 links (FPO, MS, VO, CHC, IFC, programme, place); owner / reviewer assignments for people who already hold a role in the district (none are created) | the same projects, units, events and assignments, but no programme on the projects; 19 links (demo VO, demo SHGs, places only) |
+| Projects | 3 facility projects (`generic.facility_project`) at different stages with 5 units, and 1 women-entrepreneurs pipeline (`ent.women_entrepreneurs`) with 16 enterprises across identified / credit sanctioned / grounded / on hold / dropped, each linked to a demo SHG; 46 events of which **6 are pending review**; late milestones with their delay reason; 27 links (FPO, MS, VO, CHC, IFC, programme, place); **no owner / reviewer assignment** by default (#186; with `SERP_LOCAL_DEMO_ASSIGN=1`: people who already hold a role in the district, none created) | the same projects, units, events and assignments, but no programme on the projects; 19 links (demo VO, demo SHGs, places only) |
 | Schemes | 6 programmes enabled for the district (only where no row existed; tagged), 14 targets for the current financial year (district and mandal; half verified) | none |
 | Produce and buyers | 3 buyers (e-mail `@example.com`, no phone), 4 lots (2 unchecked drafts, 2 checked drafts) with hidden producers, 3 enquiries (enquiry / matched / introduced) with 3 matches. **No lot is published** unless `--with-public` (then one "Sample lot (demo)" per district) | the same; producers and matches are demo SHGs |
 | Data Exchange | 2 committed demo batches in the history: SHG register (6 rows) and **women entrepreneurs** (Wave 3 template `proj.women_entrepreneur`, 5 rows on demo enterprise units); their rollback is refused by design | the same (the enterprise units are demo rows) |
@@ -91,7 +91,7 @@ SERP_LOCAL_DEMO=1 SERP_LOCAL_DEMO_PUBLIC=1 pnpm dev:local   # ... and one publis
 SERP_LOCAL_DEMO=1 SERP_LOCAL_DEMO_ASSIGN=1 pnpm dev:local   # ... demo tasks owned by the local demo users (watchers, inbox escalations)
 ```
 
-The pack is loaded only when the local database is (re)built, after the demo users, so project assignments go to `pd1`,
+The pack is loaded only when the local database is (re)built, after the demo users, so (with `SERP_LOCAL_DEMO_ASSIGN=1`) project assignments go to `pd1`,
 `dpm1`, `apm1`, `pd2`; the field rows to `ifc1`, `crp1`, `apm1`; with `SERP_LOCAL_DEMO_ASSIGN=1` the tasks to `dpm1`, `apm1`,
 `pd1`, `crp1`, `ifc1` (first pilot) and `pd2`. The e2e
 suites do not set the variable (demo off by default).
@@ -123,7 +123,13 @@ Both files are idempotent: a second load writes no row and no audit event; a sec
 **On the hosted database (owner decision 28-Nov-2026):** demo tasks are loaded unassigned (there is no option to assign
 them), and the sample products stay **drafts**: do **not** use `--with-public` there (it would also publish a sample lot per
 district and two sample products on the public site). The daily task job leaves the demo tasks alone (they are loaded
-inactive), but it still makes milestone tasks for the demo projects, owned by their project owner (#186, #418).
+inactive) and makes no milestone task for the demo projects (they have no owner assignment, #186).
+
+**Reloading over the earlier pack (once, on the hosted database).** The earlier pack assigned an owner and a reviewer (real
+people) to each demo project. A default-mode `--load` removes those **demo-tagged** assignments (assignments staff added are
+never touched) and sets any task the daily job made from a demo milestone inactive, then prints for each district
+`demo: district …: removed N person assignment(s) on demo projects; M task(s) … set inactive`. Run `--load --dry-run`
+first to see these lines without writing anything. A second load prints nothing (nothing left to change).
 
 ## Removal safety
 

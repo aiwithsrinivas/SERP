@@ -58,6 +58,8 @@ export const WAVE3_DECLARE = `  v_p_lead        uuid;
   v_cm            date := date_trunc('month', now() at time zone 'Asia/Kolkata')::date;
   -- Owner decision 28-Nov-2026 (#411): demo tasks name no person unless serp.demo_assign_staff = on (local stack and tests only).
   v_assign        boolean := coalesce(current_setting('serp.demo_assign_staff', true), '') = 'on';
+  v_rec_as        integer;
+  v_rec_tasks     integer;
 `;
 
 interface PickOptions {
@@ -521,4 +523,27 @@ export function products(b: Block, shg: Inst[]): void {
   }
   b.sql(`  update content.products set status = 'published', producer_consent_recorded_at = coalesce(producer_consent_recorded_at, now())
    where v_public and id in ('${ids[0]}'::uuid, '${ids[1]}'::uuid) and status = 'draft' and source_system = 'demo';`);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Default mode on a database loaded with the earlier pack: no person on demo records any more (#186, #418)
+// ---------------------------------------------------------------------------------------------
+export function reconcileUnassigned(b: Block): void {
+  b.comment('Default mode (owner decision 28-Nov-2026): a database loaded with the earlier pack has person assignments on the demo');
+  b.comment('projects (#186). Remove those demo-tagged assignments, and make any task the daily job made from a demo milestone');
+  b.comment('inactive, so the job reminds and escalates nobody about demo data. Only demo-tagged assignments are deleted (nothing');
+  b.comment('refers to proj.assignments); no real row is changed. A no-op when nothing is there (the second run writes nothing).');
+  b.sql(`  if not v_assign then
+    delete from proj.assignments a
+     where a.district_id = v_d and a.source_system = 'demo' and a.source_record_id like 'demo:%'
+       and exists (select 1 from proj.projects p where p.id = a.project_id and p.source_system = 'demo');
+    get diagnostics v_rec_as = row_count;
+    update work.tasks t set record_status = 'inactive'
+     where t.district_id = v_d and t.source_system = 'platform' and t.source_type = 'milestone' and t.record_status = 'active'
+       and exists (select 1 from proj.milestones m where m.id = t.source_id and m.source_system = 'demo');
+    get diagnostics v_rec_tasks = row_count;
+    if v_rec_as + v_rec_tasks > 0 then
+      raise notice 'demo: district %: removed % person assignment(s) on demo projects; % task(s) the daily job made from demo milestones set inactive', v_dcode, v_rec_as, v_rec_tasks;
+    end if;
+  end if;`);
 }

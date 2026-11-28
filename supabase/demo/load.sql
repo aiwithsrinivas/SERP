@@ -12,7 +12,8 @@
 -- Scope per district: tools/demo-data/scope.json. Limited = only VOs/SHGs, projects, women entrepreneurs, market, the demo
 -- batches and the Wave 3 working records (tasks, field visits and reports, sync log; real data is loaded there); full =
 -- every module, products included. No district gets demo dashboard figures.
--- Demo TASKS name no person (owner decision 28-Nov-2026): permission-group owners, no watcher, escalations without a
+-- Demo TASKS and PROJECTS name no person (owner decision 28-Nov-2026): no project assignment (a reload removes the earlier
+-- pack's), task owners = permission groups, no watcher, escalations without a
 -- target, record_status inactive so the daily job ignores them. serp.demo_assign_staff = on (local stack
 -- SERP_LOCAL_DEMO_ASSIGN=1 and the tests only; apply.mjs has no such option) gives them person owners instead.
 -- Field reporters, visitors and phones are users who already hold a role in the district, found by permission; nobody is
@@ -85,6 +86,8 @@ declare
   v_cm            date := date_trunc('month', now() at time zone 'Asia/Kolkata')::date;
   -- Owner decision 28-Nov-2026 (#411): demo tasks name no person unless serp.demo_assign_staff = on (local stack and tests only).
   v_assign        boolean := coalesce(current_setting('serp.demo_assign_staff', true), '') = 'on';
+  v_rec_as        integer;
+  v_rec_tasks     integer;
 begin
   select d.id, d.code into v_d, v_dcode from core.districts d where d.lgd_code = '521' and d.deleted_at is null;
   if v_d is null then
@@ -967,31 +970,33 @@ begin
   select '387fd99c-ac24-36b7-af26-958ea0636fb3'::uuid, 'b3dbd992-40be-32fc-b9b0-29eddcb19fd1'::uuid, 'e198b5ca-5275-32ff-9b9e-6812b0d0d15e'::uuid, v_d, 'institution', 'a365cd2e-4a78-39f6-9c81-97f5ad1fe720'::uuid, 'enterprise_shg', (v_today - 188), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:unit:16:shg'
    where not exists (select 1 from proj.links x where x.id = '387fd99c-ac24-36b7-af26-958ea0636fb3'::uuid) and exists (select 1 from proj.units y where y.id = 'e198b5ca-5275-32ff-9b9e-6812b0d0d15e'::uuid);
 
-  -- Assignments: only to people who already hold a current role in the district (looked up; skipped when none).
+  -- Assignments (owner decision 28-Nov-2026, #186): only with serp.demo_assign_staff = on (local stack / tests), and then only to
+
+  -- people who already hold a current role in the district (looked up; skipped when none). By default a demo project names no person.
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select 'cb42eb9b-5e2c-3d3b-abff-19e45a9fac6c'::uuid, 'ede96a17-4f06-3158-8382-a1e72754c31e'::uuid, v_d, v_owner, 'owner', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:521:prj:01:as:owner'
-   where not exists (select 1 from proj.assignments x where x.id = 'cb42eb9b-5e2c-3d3b-abff-19e45a9fac6c'::uuid) and v_owner is not null and exists (select 1 from proj.projects y where y.id = 'ede96a17-4f06-3158-8382-a1e72754c31e'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = 'cb42eb9b-5e2c-3d3b-abff-19e45a9fac6c'::uuid) and v_assign and v_owner is not null and exists (select 1 from proj.projects y where y.id = 'ede96a17-4f06-3158-8382-a1e72754c31e'::uuid);
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select '76881892-b24c-3428-ac0c-5957be0d8739'::uuid, 'ede96a17-4f06-3158-8382-a1e72754c31e'::uuid, v_d, v_reviewer, 'reviewer', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:521:prj:01:as:reviewer'
-   where not exists (select 1 from proj.assignments x where x.id = '76881892-b24c-3428-ac0c-5957be0d8739'::uuid) and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = 'ede96a17-4f06-3158-8382-a1e72754c31e'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = '76881892-b24c-3428-ac0c-5957be0d8739'::uuid) and v_assign and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = 'ede96a17-4f06-3158-8382-a1e72754c31e'::uuid);
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select '1b8b5e74-4580-34ba-9962-5b300f2dd980'::uuid, '22fb13a2-9d1f-368d-805c-f1c325e94e9f'::uuid, v_d, v_owner, 'owner', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:521:prj:02:as:owner'
-   where not exists (select 1 from proj.assignments x where x.id = '1b8b5e74-4580-34ba-9962-5b300f2dd980'::uuid) and v_owner is not null and exists (select 1 from proj.projects y where y.id = '22fb13a2-9d1f-368d-805c-f1c325e94e9f'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = '1b8b5e74-4580-34ba-9962-5b300f2dd980'::uuid) and v_assign and v_owner is not null and exists (select 1 from proj.projects y where y.id = '22fb13a2-9d1f-368d-805c-f1c325e94e9f'::uuid);
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select 'a5217575-b73c-3e39-b6ef-1802cd0e41a4'::uuid, '22fb13a2-9d1f-368d-805c-f1c325e94e9f'::uuid, v_d, v_reviewer, 'reviewer', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:521:prj:02:as:reviewer'
-   where not exists (select 1 from proj.assignments x where x.id = 'a5217575-b73c-3e39-b6ef-1802cd0e41a4'::uuid) and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = '22fb13a2-9d1f-368d-805c-f1c325e94e9f'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = 'a5217575-b73c-3e39-b6ef-1802cd0e41a4'::uuid) and v_assign and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = '22fb13a2-9d1f-368d-805c-f1c325e94e9f'::uuid);
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select '157d22b2-1022-3354-b07a-dbe6789f87ca'::uuid, '17e9eb08-ddd7-34ba-8ab2-4d519560e0a0'::uuid, v_d, v_owner, 'owner', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:521:prj:03:as:owner'
-   where not exists (select 1 from proj.assignments x where x.id = '157d22b2-1022-3354-b07a-dbe6789f87ca'::uuid) and v_owner is not null and exists (select 1 from proj.projects y where y.id = '17e9eb08-ddd7-34ba-8ab2-4d519560e0a0'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = '157d22b2-1022-3354-b07a-dbe6789f87ca'::uuid) and v_assign and v_owner is not null and exists (select 1 from proj.projects y where y.id = '17e9eb08-ddd7-34ba-8ab2-4d519560e0a0'::uuid);
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select 'a2f614be-6f64-3943-acce-798c9e23d9be'::uuid, '17e9eb08-ddd7-34ba-8ab2-4d519560e0a0'::uuid, v_d, v_reviewer, 'reviewer', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:521:prj:03:as:reviewer'
-   where not exists (select 1 from proj.assignments x where x.id = 'a2f614be-6f64-3943-acce-798c9e23d9be'::uuid) and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = '17e9eb08-ddd7-34ba-8ab2-4d519560e0a0'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = 'a2f614be-6f64-3943-acce-798c9e23d9be'::uuid) and v_assign and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = '17e9eb08-ddd7-34ba-8ab2-4d519560e0a0'::uuid);
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select 'd7cfa468-e409-3cce-88ac-82b6c420832d'::uuid, 'b3dbd992-40be-32fc-b9b0-29eddcb19fd1'::uuid, v_d, v_owner, 'owner', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:as:owner'
-   where not exists (select 1 from proj.assignments x where x.id = 'd7cfa468-e409-3cce-88ac-82b6c420832d'::uuid) and v_owner is not null and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-32fc-b9b0-29eddcb19fd1'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = 'd7cfa468-e409-3cce-88ac-82b6c420832d'::uuid) and v_assign and v_owner is not null and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-32fc-b9b0-29eddcb19fd1'::uuid);
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select '711932e1-4a8f-31b0-8db6-450b242b9e6c'::uuid, 'b3dbd992-40be-32fc-b9b0-29eddcb19fd1'::uuid, v_d, v_reviewer, 'reviewer', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:521:prj:ent:as:reviewer'
-   where not exists (select 1 from proj.assignments x where x.id = '711932e1-4a8f-31b0-8db6-450b242b9e6c'::uuid) and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-32fc-b9b0-29eddcb19fd1'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = '711932e1-4a8f-31b0-8db6-450b242b9e6c'::uuid) and v_assign and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = 'b3dbd992-40be-32fc-b9b0-29eddcb19fd1'::uuid);
 
   -- Legs and milestones are written by the spine from the template; tag them as demo rows of their demo project.
   update proj.legs l set source_system = 'demo', source_record_id = 'demo:521:leg:' || l.project_id::text || ':' || l.key
@@ -1464,6 +1469,27 @@ begin
   update exchange.import_batches set status = 'validated', counts = '{"update": 5}'::jsonb where id = '8896156c-5afd-3bee-8277-df3131d1c132'::uuid and status = 'uploaded';
   update exchange.import_batches set status = 'committed', counts = '{"update": 5, "inserted": 0, "updated": 5, "skipped": 0}'::jsonb where id = '8896156c-5afd-3bee-8277-df3131d1c132'::uuid and status = 'validated';
 
+  -- Default mode (owner decision 28-Nov-2026): a database loaded with the earlier pack has person assignments on the demo
+
+  -- projects (#186). Remove those demo-tagged assignments, and make any task the daily job made from a demo milestone
+
+  -- inactive, so the job reminds and escalates nobody about demo data. Only demo-tagged assignments are deleted (nothing
+
+  -- refers to proj.assignments); no real row is changed. A no-op when nothing is there (the second run writes nothing).
+  if not v_assign then
+    delete from proj.assignments a
+     where a.district_id = v_d and a.source_system = 'demo' and a.source_record_id like 'demo:%'
+       and exists (select 1 from proj.projects p where p.id = a.project_id and p.source_system = 'demo');
+    get diagnostics v_rec_as = row_count;
+    update work.tasks t set record_status = 'inactive'
+     where t.district_id = v_d and t.source_system = 'platform' and t.source_type = 'milestone' and t.record_status = 'active'
+       and exists (select 1 from proj.milestones m where m.id = t.source_id and m.source_system = 'demo');
+    get diagnostics v_rec_tasks = row_count;
+    if v_rec_as + v_rec_tasks > 0 then
+      raise notice 'demo: district %: removed % person assignment(s) on demo projects; % task(s) the daily job made from demo milestones set inactive', v_dcode, v_rec_as, v_rec_tasks;
+    end if;
+  end if;
+
   -- The portal shows the demo banner for this district while this setting is true.
   insert into core.settings (key, district_id, value, description)
   values ('demo.data.present', v_d, 'true'::jsonb, 'Demo data pack loaded for this district (sample data for demonstration; removed with supabase/demo/remove.sql).')
@@ -1517,6 +1543,8 @@ declare
   v_cm            date := date_trunc('month', now() at time zone 'Asia/Kolkata')::date;
   -- Owner decision 28-Nov-2026 (#411): demo tasks name no person unless serp.demo_assign_staff = on (local stack and tests only).
   v_assign        boolean := coalesce(current_setting('serp.demo_assign_staff', true), '') = 'on';
+  v_rec_as        integer;
+  v_rec_tasks     integer;
 begin
   select d.id, d.code into v_d, v_dcode from core.districts d where d.lgd_code = '743' and d.deleted_at is null;
   if v_d is null then
@@ -2921,31 +2949,33 @@ begin
   select 'fe41bc50-b747-3dfb-91e2-b811db9cea39'::uuid, 'c4b380f8-2a43-39b5-b786-b3e156c405ff'::uuid, '1d15937c-8f67-3f0e-822a-2ca8679d60b3'::uuid, v_d, 'institution', '12b01097-7783-3a7f-b81f-0ee4571fd8c7'::uuid, 'enterprise_shg', (v_today - 188), 'Sample data for demonstration', 'demo', 'demo:743:prj:ent:unit:16:shg'
    where not exists (select 1 from proj.links x where x.id = 'fe41bc50-b747-3dfb-91e2-b811db9cea39'::uuid) and exists (select 1 from proj.units y where y.id = '1d15937c-8f67-3f0e-822a-2ca8679d60b3'::uuid);
 
-  -- Assignments: only to people who already hold a current role in the district (looked up; skipped when none).
+  -- Assignments (owner decision 28-Nov-2026, #186): only with serp.demo_assign_staff = on (local stack / tests), and then only to
+
+  -- people who already hold a current role in the district (looked up; skipped when none). By default a demo project names no person.
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select '9fda2a79-3d5d-3ce1-b02e-4b2af950b62b'::uuid, '21fe5897-4909-36ac-b44f-952d47c5de3a'::uuid, v_d, v_owner, 'owner', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:743:prj:01:as:owner'
-   where not exists (select 1 from proj.assignments x where x.id = '9fda2a79-3d5d-3ce1-b02e-4b2af950b62b'::uuid) and v_owner is not null and exists (select 1 from proj.projects y where y.id = '21fe5897-4909-36ac-b44f-952d47c5de3a'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = '9fda2a79-3d5d-3ce1-b02e-4b2af950b62b'::uuid) and v_assign and v_owner is not null and exists (select 1 from proj.projects y where y.id = '21fe5897-4909-36ac-b44f-952d47c5de3a'::uuid);
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select '4699eef2-8f5c-37f2-8ea5-3de9ef3c4656'::uuid, '21fe5897-4909-36ac-b44f-952d47c5de3a'::uuid, v_d, v_reviewer, 'reviewer', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:743:prj:01:as:reviewer'
-   where not exists (select 1 from proj.assignments x where x.id = '4699eef2-8f5c-37f2-8ea5-3de9ef3c4656'::uuid) and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = '21fe5897-4909-36ac-b44f-952d47c5de3a'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = '4699eef2-8f5c-37f2-8ea5-3de9ef3c4656'::uuid) and v_assign and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = '21fe5897-4909-36ac-b44f-952d47c5de3a'::uuid);
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select 'f780e90c-2c05-3dc4-a33b-31ac6550bfe6'::uuid, 'af781e9b-1c2b-3232-bdfc-31d6f717ed23'::uuid, v_d, v_owner, 'owner', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:743:prj:02:as:owner'
-   where not exists (select 1 from proj.assignments x where x.id = 'f780e90c-2c05-3dc4-a33b-31ac6550bfe6'::uuid) and v_owner is not null and exists (select 1 from proj.projects y where y.id = 'af781e9b-1c2b-3232-bdfc-31d6f717ed23'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = 'f780e90c-2c05-3dc4-a33b-31ac6550bfe6'::uuid) and v_assign and v_owner is not null and exists (select 1 from proj.projects y where y.id = 'af781e9b-1c2b-3232-bdfc-31d6f717ed23'::uuid);
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select 'cf11af55-9fdb-3831-9694-745227c06e48'::uuid, 'af781e9b-1c2b-3232-bdfc-31d6f717ed23'::uuid, v_d, v_reviewer, 'reviewer', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:743:prj:02:as:reviewer'
-   where not exists (select 1 from proj.assignments x where x.id = 'cf11af55-9fdb-3831-9694-745227c06e48'::uuid) and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = 'af781e9b-1c2b-3232-bdfc-31d6f717ed23'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = 'cf11af55-9fdb-3831-9694-745227c06e48'::uuid) and v_assign and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = 'af781e9b-1c2b-3232-bdfc-31d6f717ed23'::uuid);
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select '1b3e8c3e-1fd3-3832-987c-7efb55d02308'::uuid, 'f46a1ccd-5732-3b3e-9a37-b59ecf12dc1e'::uuid, v_d, v_owner, 'owner', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:743:prj:03:as:owner'
-   where not exists (select 1 from proj.assignments x where x.id = '1b3e8c3e-1fd3-3832-987c-7efb55d02308'::uuid) and v_owner is not null and exists (select 1 from proj.projects y where y.id = 'f46a1ccd-5732-3b3e-9a37-b59ecf12dc1e'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = '1b3e8c3e-1fd3-3832-987c-7efb55d02308'::uuid) and v_assign and v_owner is not null and exists (select 1 from proj.projects y where y.id = 'f46a1ccd-5732-3b3e-9a37-b59ecf12dc1e'::uuid);
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select '62810f9e-4f0e-321d-949c-c318acfbbb4e'::uuid, 'f46a1ccd-5732-3b3e-9a37-b59ecf12dc1e'::uuid, v_d, v_reviewer, 'reviewer', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:743:prj:03:as:reviewer'
-   where not exists (select 1 from proj.assignments x where x.id = '62810f9e-4f0e-321d-949c-c318acfbbb4e'::uuid) and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = 'f46a1ccd-5732-3b3e-9a37-b59ecf12dc1e'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = '62810f9e-4f0e-321d-949c-c318acfbbb4e'::uuid) and v_assign and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = 'f46a1ccd-5732-3b3e-9a37-b59ecf12dc1e'::uuid);
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select '8f7cfa50-b19f-3322-8279-53c655a1aded'::uuid, 'c4b380f8-2a43-39b5-b786-b3e156c405ff'::uuid, v_d, v_owner, 'owner', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:743:prj:ent:as:owner'
-   where not exists (select 1 from proj.assignments x where x.id = '8f7cfa50-b19f-3322-8279-53c655a1aded'::uuid) and v_owner is not null and exists (select 1 from proj.projects y where y.id = 'c4b380f8-2a43-39b5-b786-b3e156c405ff'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = '8f7cfa50-b19f-3322-8279-53c655a1aded'::uuid) and v_assign and v_owner is not null and exists (select 1 from proj.projects y where y.id = 'c4b380f8-2a43-39b5-b786-b3e156c405ff'::uuid);
   insert into proj.assignments (id, project_id, district_id, assignee_user_id, role, valid_from, note, source_system, source_record_id)
   select '086b1ce3-4ae2-3ff1-a1cc-a4a12c15cdb7'::uuid, 'c4b380f8-2a43-39b5-b786-b3e156c405ff'::uuid, v_d, v_reviewer, 'reviewer', (v_today - 30), 'Sample data for demonstration', 'demo', 'demo:743:prj:ent:as:reviewer'
-   where not exists (select 1 from proj.assignments x where x.id = '086b1ce3-4ae2-3ff1-a1cc-a4a12c15cdb7'::uuid) and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = 'c4b380f8-2a43-39b5-b786-b3e156c405ff'::uuid);
+   where not exists (select 1 from proj.assignments x where x.id = '086b1ce3-4ae2-3ff1-a1cc-a4a12c15cdb7'::uuid) and v_assign and v_reviewer is not null and exists (select 1 from proj.projects y where y.id = 'c4b380f8-2a43-39b5-b786-b3e156c405ff'::uuid);
 
   -- Legs and milestones are written by the spine from the template; tag them as demo rows of their demo project.
   update proj.legs l set source_system = 'demo', source_record_id = 'demo:743:leg:' || l.project_id::text || ':' || l.key
@@ -3496,6 +3526,27 @@ begin
    where not exists (select 1 from content.products x where x.id = '4e34c668-8559-3c0f-9313-190fca518b35'::uuid) and v_cats[8] is not null and not exists (select 1 from content.products y where y.district_id = v_d and y.slug = 'demo-sample-product-08' and y.deleted_at is null);
   update content.products set status = 'published', producer_consent_recorded_at = coalesce(producer_consent_recorded_at, now())
    where v_public and id in ('18b7fa52-3ab9-306b-8de5-742ac57f7fd8'::uuid, '33580356-0f80-3459-9ccc-13b062e4fd75'::uuid) and status = 'draft' and source_system = 'demo';
+
+  -- Default mode (owner decision 28-Nov-2026): a database loaded with the earlier pack has person assignments on the demo
+
+  -- projects (#186). Remove those demo-tagged assignments, and make any task the daily job made from a demo milestone
+
+  -- inactive, so the job reminds and escalates nobody about demo data. Only demo-tagged assignments are deleted (nothing
+
+  -- refers to proj.assignments); no real row is changed. A no-op when nothing is there (the second run writes nothing).
+  if not v_assign then
+    delete from proj.assignments a
+     where a.district_id = v_d and a.source_system = 'demo' and a.source_record_id like 'demo:%'
+       and exists (select 1 from proj.projects p where p.id = a.project_id and p.source_system = 'demo');
+    get diagnostics v_rec_as = row_count;
+    update work.tasks t set record_status = 'inactive'
+     where t.district_id = v_d and t.source_system = 'platform' and t.source_type = 'milestone' and t.record_status = 'active'
+       and exists (select 1 from proj.milestones m where m.id = t.source_id and m.source_system = 'demo');
+    get diagnostics v_rec_tasks = row_count;
+    if v_rec_as + v_rec_tasks > 0 then
+      raise notice 'demo: district %: removed % person assignment(s) on demo projects; % task(s) the daily job made from demo milestones set inactive', v_dcode, v_rec_as, v_rec_tasks;
+    end if;
+  end if;
 
   -- The portal shows the demo banner for this district while this setting is true.
   insert into core.settings (key, district_id, value, description)
