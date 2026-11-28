@@ -60,8 +60,15 @@
 
 ## Tests (results of this branch)
 
-See the report of the `w4-forms` branch for the exact commands and results (pgTAP `320`-`324`, Vitest parity and builder
-tests, Playwright `form-builder.spec.ts` with axe and screenshots, `field.spec.ts` / `field-app.spec.ts` re-run).
+- pgTAP `320_form_builder_structure` (32), `321_form_builder_rls` (59), `322_form_builder_versions` (52),
+  `323_form_builder_delegation` (32), `324_form_builder_parity` (37); full `pnpm db:test`: 61 files, 4119 tests, 0 failed,
+  `Result: PASS`. `pnpm rls-lint`: 0 violations. `pnpm verify` exits 0.
+- Vitest: shared parity fixture (40 definitions, 35 answer cases, 3 Telugu-gap cases) passes against `@serp/db/forms`
+  (`packages/db/test/form-parity.test.ts`) and against the SQL functions (`tools/db-harness/test/form-parity.test.ts`);
+  `packages/db/test/form-builder.test.ts`, `apps/portal/test/form-builder-forms.test.ts`, updated `manifests-nav.test.ts`.
+- Playwright (ports 3231/3232): `form-builder.spec.ts` 7 / 7 (District Admin builds, tests with the database and publishes;
+  DPM 403 on every Forms page and on the check route; the CRP is offered the new form; axe + screenshots desktop / phone ×
+  en / te in `.local/portal-shots/forms`). `field.spec.ts` + `field-app.spec.ts` re-run: 13 / 13.
 
 ## Not in this release
 
