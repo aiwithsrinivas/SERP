@@ -91,7 +91,7 @@ test('Super Admin: onboards a planned district, disables and re-enables a module
   // The nav item disappears and the route shows the notice (403, not a crash).
   await page.goto(`/d/${pilot()}`);
   const primary = page.getByRole('navigation', { name: en.nav.primary });
-  await expect(primary.getByRole('link', { name: en.nav.items.dashboard })).toHaveCount(1, { timeout: 90_000 });
+  await expect(primary.getByRole('link', { name: en.nav.items.dashboard, exact: true })).toHaveCount(1, { timeout: 90_000 });
   await expect(primary.getByRole('link', { name: en.market.nav })).toHaveCount(0);
   const denied = await page.goto(`/d/${pilot()}/market`);
   expect(denied?.status()).toBe(403);
@@ -138,7 +138,7 @@ test('District Admin without delegation: no Platform entry, Platform pages refus
   await signIn(page, 'da1');
   await page.goto(`/d/${pilot()}`);
   const primary = page.getByRole('navigation', { name: en.nav.primary });
-  await expect(primary.getByRole('link', { name: en.nav.items.dashboard })).toHaveCount(1, { timeout: 120_000 });
+  await expect(primary.getByRole('link', { name: en.nav.items.dashboard, exact: true })).toHaveCount(1, { timeout: 120_000 });
   await expect(primary.getByRole('link', { name: en.nav.items.platform })).toHaveCount(0);
   for (const path of ['/platform', '/platform/districts', '/platform/districts/new', '/platform/flags', '/platform/maintenance']) {
     const res = await page.goto(`/d/${pilot()}${path}`);
