@@ -4,7 +4,7 @@ begin;
 select no_plan();
 
 -- Tables of the Phase 1 foundation (DATABASE_DESIGN §3.2).
-select tables_are('core', array['districts', 'district_domains', 'modules', 'district_modules', 'delegation_policies', 'settings'], 'core tables');
+select tables_are('core', array['districts', 'district_domains', 'modules', 'district_modules', 'delegation_policies', 'settings', 'feature_flags'], 'core tables');
 select tables_are('geo', array['geo_units'], 'geo tables');
 select tables_are('iam', array['permissions', 'roles', 'role_permissions', 'profiles', 'user_assignments', 'invitations', 'user_preferences'], 'iam tables');
 select tables_are('portal', array[]::name[], 'portal holds functions only (ADR-22)');

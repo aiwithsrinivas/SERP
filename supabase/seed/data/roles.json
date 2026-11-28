@@ -4,7 +4,7 @@
   "roles": [
     {
       "key": "platform_super_admin", "name_en": "Platform Super Admin", "level": 100, "idle_timeout_minutes": 30,
-      "permissions": ["platform.full_control", "platform.delegation.manage", "platform.module.manage", "platform.permission.manage"]
+      "permissions": ["platform.full_control", "platform.delegation.manage", "platform.module.manage", "platform.permission.manage", "platform.district.manage", "platform.feature_flag.manage", "platform.maintenance.manage"]
     },
     {
       "key": "state_admin", "name_en": "State Admin", "level": 90, "idle_timeout_minutes": 30,

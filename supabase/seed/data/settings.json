@@ -203,6 +203,26 @@
       "key": "field.report.review_due_days",
       "value": 7,
       "description": "Days a sent field report may wait for review before the field overview and the review queue show it as overdue (MOBILE_ARCHITECTURE §6.1). Integer 1-60."
+    },
+    {
+      "key": "platform.maintenance.mode",
+      "value": "off",
+      "description": "Maintenance mode of the platform (DATABASE_DESIGN §3.5, ADR-26): off | banner (a notice on every portal page) | read_only (the notice, and only the Super Admin can save). A district may have its own value; the stronger one applies. Set in Platform Control → Maintenance."
+    },
+    {
+      "key": "platform.maintenance.message_en",
+      "value": null,
+      "description": "English text of the maintenance banner; null = a standard notice (DATABASE_DESIGN §3.5)."
+    },
+    {
+      "key": "platform.maintenance.message_te",
+      "value": null,
+      "description": "Telugu text of the maintenance banner; null = the English text, else a standard notice (DATABASE_DESIGN §3.5)."
+    },
+    {
+      "key": "platform.onboarding.default_modules",
+      "value": ["content", "analytics", "institutions", "exchange", "dashboard", "programmes", "schemes", "projects", "work", "field", "fieldapp"],
+      "description": "Modules switched on when the Super Admin onboards a district (their dependencies are added); every other non-core module starts disabled (DATABASE_DESIGN §3.5, OPEN_DECISIONS #368). CHC, IFC and the buyer hub start off: a district switches them on where it runs them."
     }
   ]
 }
