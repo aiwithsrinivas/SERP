@@ -61,3 +61,22 @@ indicator choice; not yet: other role templates, personal layouts, dropping a va
 - Only the District overview has a layout; templates for the DPM, APM, CRP and other roles need their own widget kinds
   (#405). Personal layouts, Required widgets and grid templates are not built (#406). A variant cannot be dropped from a
   screen yet; restoring version 1 gives the same page (#407).
+
+## Tests (results of this branch, local, shared machine)
+
+- pgTAP `350_dashboard_designer_rls` (50), `351_dashboard_designer_delegation` (21), `352_dashboard_designer_versions` (45),
+  `353_dashboard_designer_validation` (47), `354_dashboard_designer_precedence` (27): all pass. `160_programmes_dashboard`
+  counts the slice-1 `portal.dashboard_*` functions without the new `dashboard_design_*` ones (one-line edit). Full
+  `pnpm db:test`: 61 files, 4097 tests, 0 failed, `Result: PASS`.
+- Vitest: `apps/portal/test/dashboard-design.test.ts` (widget check against the seed registry, limits, resolver, run planner,
+  forms, error mapping, te/en keys) and `manifests-nav.test.ts` (District Admin list + the designer item); portal suite
+  347 / 347.
+- `pnpm rls-lint`: 0 violations (the three layout tables listed as district configuration tables, no geography).
+- e2e on ports 3261/3262: `dashboard-designer.spec.ts` 4 / 4 (13 min; earlier runs failed on two locator mistakes in the
+  spec and once on a 2-minute page render under machine load, fixed with generous waits); `dashboard.spec.ts` 8 / 8 on the
+  fourth run (runs 1 and 3 timed out on the first drill-through while `next dev` compiled the figure route, about 15 s;
+  that one wait is now 90 s; run 2 failed in the axe test while `/targets` took 2.6 min to render under load);
+  `figures-edit.spec.ts` 8 / 8 first time.
+- Screenshots (desktop + phone, en + te): `.local/portal-shots/dashboards/` (layouts, designer, widget settings, publish
+  and restore confirmations, PD home with the designed layout, history after restore).
+- `pnpm verify` exits 0.
