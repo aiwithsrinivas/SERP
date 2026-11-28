@@ -123,6 +123,21 @@ the Platform Super Admin template only (`platform.*` is never bundled into other
 | Writes to a disabled or archived module (pattern tables) | refused (re-enable first) | refused | refused | refused |
 
 pgTAP `330`–`334` hold the matrix (role × district × action).
+**Audit log and recycle bin (1-Dec-2026, local; DATABASE_DESIGN §11.1-§11.2).**
+
+| Screen / action | Super Admin | State Admin | District Admin | PD | Others |
+|---|---|---|---|---|---|
+| Audit log `/d/{d}/audit` (`audit.event.read`): read, filter, open the diff | ✅ every district + platform events | ✅ any district; "All districts" at once (no platform events) | ✅ own district | ✅ own district | — (a geography-scoped holder would see events of rows inside the scope only) |
+| Audit log CSV export (capped by `audit.export.max_rows`, itself audited) | ✅ | ✅ | ✅ | ✅ | — |
+| Recycle bin `/d/{d}/recycle-bin` (`core.recycle.restore`): list | ✅ | ✅ any district | ✅ own district | — (403) | — |
+| Restore a record (also needs the record's own permission from `config.recycle_bin_tables`, e.g. `content.page.update`; the record's workflow and trust guards still apply) | ✅ | ✅ when it holds that permission (delegated `recycle_bin.restore`) | ✅ own district, delegated `recycle_bin.restore` | — | — |
+| Delete permanently (typed confirmation; refused while other records refer to the row) | ✅ only | — | — | — | — |
+| Delete a product draft / withdrawn product into the bin (Website Manager) | ✅ | — (no `content.page.update`) | ✅ | — | DPM, APM, Module Admin and others holding `content.page.update` |
+
+The Audit log row above keeps the matrix's "R (S) / R (D)"; `core.recycle.restore` is new (module `platform-control`),
+bundled to the State Admin and District Admin templates, and only works where the Super Admin's delegation allows
+`recycle_bin.restore` (seeded allow for both; a district `deny` row takes it away there, pgTAP `342`).
+
 
 ## 2. Permission actions
 

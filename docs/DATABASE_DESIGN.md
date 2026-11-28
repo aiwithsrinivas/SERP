@@ -1361,6 +1361,87 @@ Column-level `select` on the public columns only: **never** `producer_institutio
 | `request_id`, `ip_hash`, `user_agent` | traceability |
 
 Row changes are written by a generic trigger attached to every business table. App-level events (export, login, publish) are written by server actions through `audit.log_event()`.
+### 11.1 Audit explorer read surface (as migrated, 1-Dec-2026, `20261201300000_audit_explorer.sql`)
+
+`audit.events` itself is unchanged and keeps **no grant to `anon` or `authenticated`**. Staff read it only through
+security-definer helpers in schema `audit` (not exposed) wrapped by security-invoker `portal.audit_*` functions.
+
+- **Who sees what** (`audit.reader_mode(district, all)`; permission `audit.event.read`, ROLE_PERMISSION_MATRIX "Audit log"):
+  `platform` = Super Admin (every district and the platform events whose `district_id` is null); `state` = a state-wide
+  holder (scope row without a district, e.g. State Admin) may ask for every district at once, never platform events;
+  `district` = holder over the whole district (District Admin, PD): that district's events only; `geography` = holder over
+  part of a district: only events whose row carried a `geo_path` (`after`, else `before`) inside the scope, events without
+  one hidden; no holder = 42501. The same rule as `authz.can()`, applied in SQL; pgTAP `340`.
+- **Masking** on the way out (`audit.mask(config, entity_type, jsonb)`, pure): values of the columns listed in
+  `core.settings audit.masked_fields` become `"[masked]"`; keys `*` (every type), `schema.*`, `schema.table`; nulls stay
+  null; the stored event is not rewritten. Seeded with tokens, password hashes, coordinates, staff e-mail / phone (`iam.*`),
+  buyer and enquiry contacts (`mkt.buyers`, `mkt.enquiries`) and hirer names (`chc.bookings`), on top of the trigger's own
+  redaction. `ip_hash` and `user_agent` are never returned. Platform-wide setting (Super Admin). pgTAP `341`.
+- **Functions.** `audit.explore(district, all, from_at, to_at, entity, action, actor, record, event_id, before_at,
+  before_id, limit)` (security definer; filters: time range, module = schema or record type = schema.table, action, actor
+  user, record id, one event; keyset on `(at, id)` newest first; actor names only when `authz.can_read_profile`);
+  `audit.ist_range(from_date, to_date)` (IST calendar days, at most 400); `audit.export_events(...)` (volatile: at most
+  `core.settings audit.export.max_rows` rows, default 5000, and an app event `export` on `audit.events` with the filters,
+  row count and whether it was capped). Portal: `audit_scope(district)`, `audit_events(district, all, from, to, entity,
+  action, actor, record, before_at, before_id, limit ≤ 200)`, `audit_event(district, all, id)`, `audit_export(...)`,
+  `audit_entity_types()` (tables carrying the audit trigger, from the catalogue).
+- **Settings** (`config.setting_definitions`): `audit.masked_fields` (json, platform-wide), `audit.export.max_rows`
+  (integer 100-50000, platform-wide).
+- **Retention (GOVERNMENT_COMPLIANCE, CERT-In ≥ 180 days):** nothing in this slice deletes audit rows; the recycle bin's
+  purge never touches `audit.events` (the delete row event keeps the full purged row). Dropping old monthly partitions
+  stays a separate, approved job (OPEN_DECISIONS #386).
+
+### 11.2 Recycle bin (as migrated, 1-Dec-2026, `20261201300100_core_recycle_bin.sql`, `20261201300200_recycle_schedule.sql`)
+
+**Design choice: a registry plus functions, not the `core.recycle_bin` copy table sketched in §13** (OPEN_DECISIONS #387).
+The soft-deleted row itself (`deleted_at` set) is the bin entry: one source of truth, the owning table's RLS decides who
+sees it, its guards run on restore, and rows soft-deleted before this release (import rollbacks, removed lots) appear
+without a backfill. A copy table would need a trigger on every module table, a backfill, and its own RLS that could drift
+from the table's. The restore metadata the §13 sketch wanted comes from the row (`deleted_at`, `updated_by` of the deleting
+update) and the audit log (reason, actor); the purge date is computed (`deleted_at + recycle_bin.retention_days`).
+
+`config.recycle_bin_tables` (platform configuration; members read, Super Admin writes; audited; RLS select / insert /
+update; no delete):
+
+| Column | Meaning |
+|---|---|
+| `table_name` (PK) | `schema.table` of a district table with `id` (uuid), `district_id`, `geo_path`, `deleted_at`; checked against the catalogue by `config.tg_recycle_bin_table_check` (23514) |
+| `module_key`, `name_en`, `name_te` | Owning module; what one row is ("Product") |
+| `restore_permission` | Permission the restorer needs **over the row** (district + geography), besides `core.recycle.restore` |
+| `title_column`, `title_te_column`, `detail_columns` | What the card shows (≤ 6 detail columns; never sensitive columns) |
+| `purge_order` | Retention purge order (children first) |
+| `enabled` | False = not listed and not purged |
+| standard platform columns | `sort_order`, `record_status`, `source_system`, `source_record_id`, `created_*`, `updated_*`, `row_version`, `deleted_at` |
+
+Registered: `content.products` (`content.page.update`), `mkt.lots` (`mkt.lot.update`), `chc.bookings` and `chc.equipment`
+(`chc.centre.update`), `ifc.achievements` (`ifc.cluster.update`): the tables whose portal already soft-deletes (or does
+from this release: Website Manager product **Delete**, `portal.product_delete`, draft or withdrawn only, reason required,
+app event `content_deleted`).
+
+- **List**: `portal.recycle_items(district, table, before_at, before_id, limit ≤ 100)` / `recycle_counts(district)`
+  (security invoker; one `UNION ALL` built by `core.recycle_union_sql` from the registry with `%I` / `%L`; each table's
+  select policy decides; `can_restore` per row). Gate: `core.recycle.restore` in the district (42501).
+- **Restore**: `portal.recycle_restore(district, table, id, reason)` (security invoker): `core.recycle.restore` + the
+  delegated capability `recycle_bin.restore` (`authz.delegated`), the registry's restore permission over the row, the row
+  deleted, not removed by an import rollback (`core.recycle_rolled_back_import`: its `import_batch_id` batch is
+  `rolled_back`; import it again instead), no linked row (single-column FK, not the `*_by` / `import_batch_id` stamps) soft-deleted
+  (`core.recycle_deleted_parent`), then an ordinary `UPDATE … set deleted_at = null` (record_status `deleted` → `active`):
+  the table's update policy and its workflow / trust guards decide (an approved product stays locked; a published product
+  needs `content.publish`; a published lot must be withdrawn first; a checked lot and a verified CHC / IFC entry come back
+  unchecked / reported); a live duplicate code = 23505. App event `recycle_restored` with the reason. pgTAP `342`, `343`.
+- **Purge**: `core.recycle_purge(district, table, id, confirm)` / `portal.recycle_purge(...)`: Super Admin only, typed
+  confirmation (first 8 characters of the id), refused with 23503 while **any** row of any table refers to the record
+  through a single-column foreign key, whatever its ON DELETE rule (never a silent cascade); app event `recycle_purged`.
+  `core.recycle_purge_due(p_now)` (job): every enabled table in `purge_order`, rows with `deleted_at < p_now -
+  recycle_bin.retention_days` (district value, else platform; default 30, 7-365); referred-to rows kept and counted;
+  repeated passes (≤ 5) so a parent goes once its children went; one `recycle_purge_run` event; idempotent for a fixed
+  `p_now`; runs with no signed-in user (pg_cron) or as the Super Admin. Scheduled by `20261201300200` like
+  `work_schedule`: pg_cron `recycle-bin-purge` daily 21:00 UTC (02:30 IST), skipped where pg_cron is absent (PGlite).
+  pgTAP `344`.
+- **Permissions and delegation** (seeds): `core.recycle.restore` (State Admin, District Admin); delegable capability
+  `recycle_bin.restore` (allow: State Admin all districts, District Admin own district). Setting
+  `recycle_bin.retention_days` (integer, platform-wide).
+
 
 ---
 
@@ -1395,7 +1476,7 @@ Row changes are written by a generic trigger attached to every business table. A
 `support`: tickets · messages
 `field`: visits · reports · report_links · evidence · sync_log
 `work`: task_templates · tasks · task_watchers · reminder_rules · task_reminders · task_escalations · task_events (migrated, §8.1.1)
-`config`: form_definitions · form_versions · workflow_definitions · dashboards · dashboard_widgets · menus · indicators · designations (migrated, §7.3) · setting_definitions (migrated, §7.1) · delegable_capabilities (migrated, §7.2) · categories · notification_templates · categories · notification_templates
+`config`: recycle_bin_tables (migrated, §11.2) · form_definitions · form_versions · workflow_definitions · dashboards · dashboard_widgets · menus · indicators · designations (migrated, §7.3) · setting_definitions (migrated, §7.1) · delegable_capabilities (migrated, §7.2) · categories · notification_templates · categories · notification_templates
 `data`: form_submissions
 `wf`: instances · events
 `exchange`: external_systems · templates · import_batches · import_rows (migrated, §9.1) · matches · reconciliations
@@ -1404,7 +1485,7 @@ Row changes are written by a generic trigger attached to every business table. A
 `public_site` (functions only, exposed to `anon`): §10.1
 `audit`: events
 `notify`: notifications · deliveries · preferences
-`core` (additions): delegation_policies · recycle_bin · consents
+`core` (additions): delegation_policies · consents · recycle_bin (not created: registry `config.recycle_bin_tables` + functions instead, §11.2)
 `integ`: api_clients · api_keys · event_types · event_outbox · webhook_subscriptions · webhook_deliveries · inbound_hooks · automations · automation_runs · connectors · connector_operations · mcp_servers · data_consumers · shared_datasets
 `ai`: agents · agent_versions · tool_catalogue · knowledge_sources · runs · run_steps · budgets
 `kb`: articles · article_translations · categories · learning_paths · feedback

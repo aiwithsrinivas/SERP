@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { uuidSchema } from '@serp/auth';
 import { PRODUCT_PRODUCER_LINK_ROLE } from '@serp/db/products';
+import { ProductDelete } from '@/components/audit/recycle-forms';
 import { Notice } from '@/components/notice';
 import { ItemDetail } from '@/components/website/item-detail';
 import { ProductForm } from '@/components/website/product-form';
@@ -38,6 +39,9 @@ export default async function ProductPage({ params, searchParams }: {
   const producer = s.permissions.has('inst.institution.read') && !readOnly
     ? await linkPicker(s.be, district, locale, PRODUCT_PRODUCER_LINK_ROLE, current, t('products.producerHidden')) : null;
   const missing = item.status === 'draft' ? missingForReview(item) : [];
+  // Delete (into the recycle bin): a draft or withdrawn product the user may edit; the database checks both again.
+  const deletable = !readOnly && (item.status === 'draft' || item.status === 'withdrawn');
+  const td = deletable ? await getTranslations('recycleBin.productDelete') : null;
   return (
     <div className="grid gap-5">
       {missing.length ? (
@@ -47,6 +51,13 @@ export default async function ProductPage({ params, searchParams }: {
         status={item.status} saved={q.saved} done={q.done} error={q.error}
         form={<ProductForm key={`${item.id}-${item.row_version}`} district={district} item={item} readOnly={readOnly} producer={producer}
           today={todayIST()} categories={categories.map((c) => ({ value: c.key, label: categoryLabel(locale, categories, c.key) }))} />} />
+      {deletable && td ? (
+        <section className="card grid gap-2 p-4" aria-labelledby="delete-product">
+          <h2 id="delete-product" className="font-semibold">{td('title')}</h2>
+          <p className="text-sm text-muted">{td('intro')}</p>
+          <ProductDelete district={district} id={item.id} />
+        </section>
+      ) : null}
     </div>
   );
 }

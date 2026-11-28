@@ -1343,3 +1343,57 @@ a.qa:hover {
 .pc-json { margin-top: 0.75rem; max-height: 20rem; overflow: auto; font-size: 0.75rem; padding: 0.75rem; border-radius: var(--radius-control);
   background: var(--serp-canvas); border: 1px solid var(--serp-border-subtle); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pc-json:focus-visible { outline: 2px solid var(--serp-primary); outline-offset: 2px; }
+/* Audit explorer and recycle bin (au-; DATABASE_DESIGN §11.1-§11.2). */
+.au-filter-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+}
+.au-diff {
+  max-height: 22rem;
+  overflow: auto;
+  border: 1px solid var(--serp-border-subtle);
+  border-radius: var(--radius-control);
+}
+.au-diff .data-table th,
+.au-diff .data-table td {
+  padding: 6px 10px;
+}
+.au-field code,
+.au-id {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.au-value {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.au-changes > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.au-changes[open] > summary {
+  margin-bottom: 8px;
+}
+.au-dl {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+.au-dl-row dd {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.au-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.au-types .col-chip[aria-current='page'] {
+  border-color: var(--serp-primary);
+}
+.au-form {
+  max-width: 100%;
+}
+.au-code {
+  max-width: 12rem;
+  font-family: ui-monospace, monospace;
+}

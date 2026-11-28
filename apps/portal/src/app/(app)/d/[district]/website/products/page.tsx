@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { Icon } from '@/components/icon';
 import { LoadingBlock } from '@/components/loading-block';
+import { Notice } from '@/components/notice';
 import { ProductTable } from '@/components/website/product-table';
 import { canCreateDistrict } from '@/lib/website-view';
 import { listProducts, productCategories } from '@/server/products';
@@ -18,10 +19,18 @@ export async function generateMetadata(): Promise<Metadata> {
  * configured categories. Same workflow as every Website Manager item: draft, in review, approved (PD), published (DA).
  */
 // helpKey: content.products
-export default async function ProductsPage({ params }: { params: Promise<{ district: string }> }) {
-  const { district } = await params;
+export default async function ProductsPage({ params, searchParams }: {
+  params: Promise<{ district: string }>; searchParams: Promise<{ deleted?: string }>;
+}) {
+  const [{ district }, q] = await Promise.all([params, searchParams]);
   const s = await requireWebsite(district);
-  return <Suspense fallback={<LoadingBlock />}><Products s={s} district={district} /></Suspense>;
+  const deleted = q.deleted === '1' ? (await getTranslations('recycleBin.productDelete'))('done') : null;
+  return (
+    <>
+      {deleted ? <div className="mb-4"><Notice tone="ok">{deleted}</Notice></div> : null}
+      <Suspense fallback={<LoadingBlock />}><Products s={s} district={district} /></Suspense>
+    </>
+  );
 }
 
 async function Products({ s, district }: { s: WebsiteSession; district: string }) {

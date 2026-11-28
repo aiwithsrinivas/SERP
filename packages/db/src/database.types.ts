@@ -478,6 +478,34 @@ export type Database = {
         Args: { "p_module_key": string; "p_district_id": string };
         Returns: string;
       };
+      "recycle_deleted_parent": {
+        Args: { "p_table": string; "p_id": string };
+        Returns: string;
+      };
+      "recycle_purge": {
+        Args: { "p_district_id": string; "p_table": string; "p_id": string; "p_confirm": string };
+        Returns: string;
+      };
+      "recycle_purge_due": {
+        Args: { "p_now"?: unknown };
+        Returns: Json;
+      };
+      "recycle_purge_row": {
+        Args: { "p_table": string; "p_id": string };
+        Returns: string;
+      };
+      "recycle_retention_days": {
+        Args: { "p_district_id": string };
+        Returns: number;
+      };
+      "recycle_rolled_back_import": {
+        Args: { "p_table": string; "p_id": string };
+        Returns: boolean;
+      };
+      "recycle_union_sql": {
+        Args: { "p_table": string };
+        Returns: string;
+      };
       "setting": {
         Args: { "p_key": string; "p_district_id"?: string };
         Returns: Json;
@@ -1049,6 +1077,30 @@ export type Database = {
       "aggregate_withdraw": {
         Args: { "p_district_code": string; "p_id": string; "p_row_version": number; "p_reason": string };
         Returns: string;
+      };
+      "audit_district": {
+        Args: { "p_district_code": string };
+        Returns: string;
+      };
+      "audit_entity_types": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
+      };
+      "audit_event": {
+        Args: { "p_district_code": string; "p_all": boolean; "p_id": string };
+        Returns: unknown[];
+      };
+      "audit_events": {
+        Args: { "p_district_code": string; "p_all": boolean; "p_from": string; "p_to": string; "p_entity": string; "p_action": string; "p_actor": string; "p_record": string; "p_before_at": unknown; "p_before_id": string; "p_limit": number };
+        Returns: unknown[];
+      };
+      "audit_export": {
+        Args: { "p_district_code": string; "p_all": boolean; "p_from": string; "p_to": string; "p_entity": string; "p_action": string; "p_actor": string; "p_record": string };
+        Returns: unknown[];
+      };
+      "audit_scope": {
+        Args: { "p_district_code": string };
+        Returns: Json;
       };
       "chc_centres": {
         Args: { "p_district_code": string; "p_id": string };
@@ -1622,6 +1674,10 @@ export type Database = {
         Args: { "p_district_code": string };
         Returns: unknown[];
       };
+      "product_delete": {
+        Args: { "p_district_code": string; "p_id": string; "p_reason": string };
+        Returns: boolean;
+      };
       "product_history": {
         Args: { "p_district_code": string; "p_id": string };
         Returns: unknown[];
@@ -1721,6 +1777,30 @@ export type Database = {
       "proj_vocab": {
         Args: Record<PropertyKey, never>;
         Returns: Json;
+      };
+      "recycle_counts": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "recycle_items": {
+        Args: { "p_district_code": string; "p_table": string; "p_before_at": unknown; "p_before_id": string; "p_limit": number };
+        Returns: unknown[];
+      };
+      "recycle_purge": {
+        Args: { "p_district_code": string; "p_table": string; "p_id": string; "p_confirm": string };
+        Returns: string;
+      };
+      "recycle_restore": {
+        Args: { "p_district_code": string; "p_table": string; "p_id": string; "p_reason": string };
+        Returns: string;
+      };
+      "recycle_scope": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "recycle_tables": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
       };
       "reset_user_password": {
         Args: { "p_district_code": string; "p_user_id": string };

@@ -23,6 +23,7 @@
     "./field": "./src/field.ts",
     "./work": "./src/work.ts",
     "./platform": "./src/platform.ts",
+    "./audit": "./src/audit.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

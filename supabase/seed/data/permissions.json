@@ -98,6 +98,7 @@
     { "code": "work.escalation.top", "module_key": "work", "action": "read", "description": "Receive the district's top-level escalations (the last step of the default ladder)." },
     { "code": "platform.district.manage", "module_key": "platform-control", "action": "admin", "description": "Platform Control: onboard districts, change their status, names, branding, contact and domains (Super Admin only; DATABASE_DESIGN §3.5)." },
     { "code": "platform.feature_flag.manage", "module_key": "platform-control", "action": "admin", "description": "Platform Control: switch feature flags on or off globally or per district, with a reason (Super Admin only; DATABASE_DESIGN §3.5)." },
-    { "code": "platform.maintenance.manage", "module_key": "platform-control", "action": "admin", "description": "Platform Control: set maintenance mode (banner or read-only) for the platform or a district (Super Admin only; DATABASE_DESIGN §3.5)." }
+    { "code": "platform.maintenance.manage", "module_key": "platform-control", "action": "admin", "description": "Platform Control: set maintenance mode (banner or read-only) for the platform or a district (Super Admin only; DATABASE_DESIGN §3.5)." },
+    { "code": "core.recycle.restore", "module_key": "platform-control", "action": "update", "description": "Open the recycle bin of your district and restore deleted records you may also edit (with the delegated capability recycle_bin.restore; DATABASE_DESIGN §11.2). Permanent deletion stays with the Super Admin." }
   ]
 }
