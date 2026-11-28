@@ -141,7 +141,8 @@
       "platform": "Platform control",
       "audit": "Audit log",
       "recycleBin": "Recycle bin",
-      "forms": "Forms"
+      "forms": "Forms",
+      "dashboardDesigner": "Dashboard designer"
     },
     "primary": "Main navigation",
     "collapse": "Collapse menu",
@@ -5819,6 +5820,215 @@
     "starter": {
       "section": "Section 1",
       "question": "First question"
+    }
+  },
+  "dashboardDesigner": {
+    "title": "Dashboard designer",
+    "intro": "Arrange the widgets of the role dashboards without code: the state template every district starts from, and this district's own variant. The designer only arranges and chooses; figures, trust badges and sources stay as recorded.",
+    "scope": {
+      "state": "State template",
+      "district": "{district} variant"
+    },
+    "status": {
+      "publishedNo": "Published · version {n}",
+      "draftNo": "Draft · version {n}",
+      "none": "Not started",
+      "inUse": "Shown to this district now",
+      "notInUse": "Not shown to this district now",
+      "draft": "Draft",
+      "published": "Published",
+      "superseded": "Earlier version"
+    },
+    "list": {
+      "label": "Dashboard layouts",
+      "emptyTitle": "No role dashboard to design yet",
+      "emptyBody": "Role dashboards are configured by the Super Admin. Once one exists, its layout can be designed here.",
+      "published": "Published {date} by {name}",
+      "system": "the platform",
+      "noVariant": "This district uses the state template.",
+      "neverPublished": "Not published yet",
+      "openOf": "Open the designer: {name}",
+      "open": "Open designer",
+      "view": "View",
+      "createVariant": "Create the district variant",
+      "widgets": "widgets",
+      "readOnly": "You can view this layout but not change it.",
+      "howItWorks": "A district variant starts as an exact copy of the state template (version 1, nothing changes for anyone). Edit the draft, check it in the live preview and publish it: this district's viewers see it at once. Every published version is kept and can be restored.",
+      "chosenBy": "Shown to users who hold {permission}"
+    },
+    "designer": {
+      "title": "Dashboard designer",
+      "back": "All layouts",
+      "toolbar": "Layout actions",
+      "readOnlyState": "The state template is changed at state level. You can view it and preview it.",
+      "readOnly": "You can view this layout but not change it (delegation dashboard.customise).",
+      "editingDraft": "You are editing draft version {n}. Nobody sees it until you publish it.",
+      "edit": "Edit (start a draft)"
+    },
+    "done": {
+      "variant": "The district variant was created: version 1 is a copy of the state template, and version 2 is open for editing.",
+      "draft": "A draft is open.",
+      "added": "The widget was added to the draft.",
+      "saved": "The widget settings were saved.",
+      "moved": "The widget was moved.",
+      "resized": "The size was changed.",
+      "removed": "The widget was removed from the draft.",
+      "published": "Published. The district's viewers now see this version.",
+      "restored": "The earlier version was restored as a new published version.",
+      "discarded": "The draft was discarded."
+    },
+    "publish": {
+      "open": "Publish…",
+      "title": "Publish version {n}?",
+      "bodyState": "Every district that has no variant of its own will see this version at once.",
+      "bodyDistrict": "Everyone in {district} who gets this dashboard will see this version at once.",
+      "replaces": "It replaces version {n}, which stays in the history and can be restored.",
+      "note": "What changed (optional)",
+      "noteHelp": "Shown in the version history. Up to 500 characters.",
+      "confirm": "Yes, publish"
+    },
+    "discard": {
+      "open": "Discard draft…",
+      "title": "Discard draft version {n}?",
+      "body": "The draft and its changes are dropped. The published version stays as it is.",
+      "confirm": "Yes, discard the draft"
+    },
+    "restore": {
+      "title": "Restore version {n}?",
+      "body": "Version {n} is copied into a new published version. Viewers see it at once; the history keeps every version.",
+      "confirm": "Yes, restore version {n}"
+    },
+    "cancel": "Cancel",
+    "widgets": {
+      "title": "Widgets of version {n}",
+      "titleNone": "Widgets",
+      "empty": "No widgets yet. Add one from the palette.",
+      "size": "Size: {size}",
+      "up": "Move up",
+      "down": "Move down",
+      "sizeOf": "Size of {name}",
+      "settings": "Settings",
+      "remove": "Remove",
+      "rows": "{n} indicators"
+    },
+    "settings": {
+      "titleOf": "Settings: {kind} (widget {n})",
+      "titleNew": "New widget: {kind}",
+      "close": "Close the settings"
+    },
+    "palette": {
+      "title": "Add a widget",
+      "search": "Search widgets",
+      "searchPlaceholder": "e.g. KPI, note, credit",
+      "searchButton": "Search",
+      "noMatch": "No widget matches \"{q}\".",
+      "sizes": "Sizes: {sizes}",
+      "add": "Add"
+    },
+    "preview": {
+      "title": "Live preview · version {n}",
+      "titleNone": "Live preview",
+      "width": "Preview width",
+      "desktop": "Desktop",
+      "phone": "Phone",
+      "note": "With the real figures of {district}, as readers see them (no Update buttons).",
+      "frameTitle": "Preview of version {n} at {width} width",
+      "empty": "Nothing to preview yet.",
+      "pageTitle": "Dashboard preview"
+    },
+    "history": {
+      "title": "Version history",
+      "version": "Version {n}",
+      "inPreview": "In the preview",
+      "publishedBy": "Published {date} by {name}",
+      "createdBy": "Created {date} by {name}",
+      "widgets": "{n} widgets",
+      "fromState": "copied from state template version {n}",
+      "basedOn": "based on version {n}",
+      "preview": "Preview",
+      "restore": "Restore version {n}…"
+    },
+    "size": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Full width"
+    },
+    "form": {
+      "size": "Size",
+      "indicator": "Indicator",
+      "indicatorHelp": "From the indicator registry. Each choice shows what this district has now (trust · source · date).",
+      "choose": "Choose…",
+      "programme": "Programme",
+      "programmeHelp": "Needed when the indicator is reported per programme.",
+      "none": "None",
+      "of": "Progress against (optional)",
+      "ofHelp": "A second indicator shown as a progress bar, e.g. grounded of identified.",
+      "rows": "Indicators in the table (up to {max})",
+      "sub": "Smaller figures (up to {max})",
+      "subHelp": "Tick the indicators to list, in registry order.",
+      "categories": "Programme categories",
+      "limit": "Cards per group (1–50)",
+      "limitHelp": "Empty = 8.",
+      "sectorIndicator": "Breakdown by sector (optional)",
+      "titleEn": "Title (English)",
+      "titleTe": "Title (Telugu)",
+      "bodyEn": "Text (English)",
+      "bodyTe": "Text (Telugu)",
+      "save": "Save widget",
+      "add": "Add {kind}",
+      "dataNote": "A widget never invents a figure: with no data it shows \"Awaiting DRDA data\".",
+      "figures": "{n} district figures"
+    },
+    "widget": {
+      "tableTitle": "Indicators",
+      "indicatorColumn": "Indicator",
+      "noteTitle": "Note"
+    },
+    "problems": {
+      "kind": "This kind of widget is not offered.",
+      "size": "Choose one of the sizes this widget takes.",
+      "indicator_required": "Choose an indicator.",
+      "indicator_not_allowed": "This widget does not take a main indicator.",
+      "indicator_unknown": "This indicator is not in the registry (or no longer active).",
+      "indicator_shape": "This widget needs an indicator with a target and an achievement.",
+      "indicator_dimension": "This widget cannot show this indicator (wrong breakdown).",
+      "programme_required": "This indicator is reported per programme: choose the programme.",
+      "programme_unknown": "This programme is not in the registry.",
+      "programme_not_allowed": "This indicator has no programme breakdown: leave the programme empty.",
+      "of_not_allowed": "This widget has no progress bar.",
+      "of_unknown": "Choose an indicator without breakdown for the progress bar.",
+      "sub_count": "Choose fewer or more indicators: see the limit above the list.",
+      "sub_duplicate": "An indicator is chosen twice.",
+      "sub_unknown": "One of the chosen indicators is not in the registry.",
+      "sub_dimension": "One of the chosen indicators cannot be listed here (wrong breakdown).",
+      "setting_unknown": "A setting this widget does not take was sent.",
+      "setting_value": "Check the settings: one of them is not valid.",
+      "setting_required": "Choose at least one programme category.",
+      "title_not_allowed": "This widget takes its title from the registry.",
+      "title_required": "Enter the English title.",
+      "body_not_allowed": "Only a text note has a text.",
+      "body_required": "Enter the English text of the note.",
+      "too_many": "This widget is already on the layout (one per layout).",
+      "too_many_widgets": "A layout has at most 40 widgets.",
+      "text_length": "The text is too long."
+    },
+    "errors": {
+      "forbidden": "You are not allowed to change this layout.",
+      "published_fixed": "A published version cannot change. Start a draft instead.",
+      "stale": "Someone else changed this in the meantime. The page shows the latest version; try again.",
+      "not_found": "Not found.",
+      "invalid": "Check the highlighted fields.",
+      "unavailable": "The service is not available right now. Try again later.",
+      "variant_exists": "This district already has its own layout.",
+      "draft_open": "Publish or discard the open draft first.",
+      "not_draft": "Only a draft can be changed or published.",
+      "not_superseded": "Only an earlier version can be restored.",
+      "note_length": "The note is too long (500 characters at most).",
+      "empty": "Add at least one widget before publishing."
+    },
+    "validation": {
+      "invalid": "This value is not valid.",
+      "note": "The note is too long (500 characters at most)."
     }
   }
 }

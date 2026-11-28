@@ -14,6 +14,7 @@ import { workRpc } from './work';
 import { platformRpc } from './platform';
 import { auditRpc } from './audit';
 import { formBuilderRpc } from './form-builder';
+import { dashboardDesignRpc } from './dashboard-design';
 
 /**
  * The portal's data contract (ADR-22): the SQL functions in schema `portal` (migration
@@ -159,6 +160,8 @@ export const portalRpc = {
   ...auditRpc,
   // Form builder (migration 20261201100100_portal_form_builder_rpc.sql; DATABASE_DESIGN §7.4.1).
   ...formBuilderRpc,
+  // Dashboard designer (migration 20261201400100_portal_dashboard_design_rpc.sql; DATABASE_DESIGN §14.1.5).
+  ...dashboardDesignRpc,
 } as const;
 
 export type PortalRpcName = keyof typeof portalRpc;

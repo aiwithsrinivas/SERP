@@ -271,12 +271,15 @@ the figure's district and geography, plus the guard `proj.tg_aggregate_guard`), 
 | `proj.aggregate.read` | See the aggregate figures of the district (reference, reported, verified) with their source and trust level, the strategic-targets board, and the **state** reference figures as context | State Admin (S), District Admin, PD, DPM, Module Admin (D); APM, District Coordinator (G: district-level figures need a district-wide scope, so they see the state context only) |
 | `proj.aggregate.create` | Record a **reported** figure for the district, with its source (*Update* pre-fills the value shown now, OPEN_DECISIONS #162); **correct** a reported figure in place and **withdraw** it with a reason (#163). State-wide figures only with a state-level assignment | State Admin (S), District Admin, DPM, Module Admin (D) |
 | `proj.aggregate.verify` | Move a reported figure to **verified** after checking it against its source. Never your own figure (separation of duties, §4; enforced in the database) | State Admin (S), PD, DPM, Module Admin (D) |
+| `dashboard.layout.manage` | Open the **Dashboard designer** (`/d/{d}/dashboards`, DATABASE_DESIGN §14.1.5): see the layouts of the role default dashboards, preview any version. **Changing** a layout (draft, widgets, publish, restore) also needs an allow for the delegated capability `dashboard.customise` in `core.delegation_policies` (seeded: State Admin all districts → the state templates and every district variant; District Admin own district → its variant; OPEN_DECISIONS #397), checked by `authz.can_design_dashboard` | State Admin (S), District Admin (D) |
 
 SERP **reference** figures are read-only for everyone, the Super Admin included (they change only with a new capture). The
 indicator, programme and dashboard registries (`config.indicators`, `proj.programmes`, `config.dashboards`) are readable
 by every member and written by the Super Admin only until the registry screens (Phase 6) delegate them to the State
 Admin ("Programmes, schemes & targets: M (S)"). Every other role keeps the honest empty dashboard until its template is
-built (§5 table); `dashboard.role_default.manage` (Customise) is not used yet.
+built (§5 table); `dashboard.role_default.manage` (Customise of the DPM / APM / CRP defaults by the PD) is not used yet. Since 30-Nov-2026 the
+**Dashboard designer** (`dashboard.layout.manage` + delegated `dashboard.customise`) arranges the published layout of a role default
+dashboard: a state template and an optional district variant (OPEN_DECISIONS #395-#409).
 
 The Super Admin holds everything (`platform.full_control`). Partner users and viewers hold none. The public site itself
 holds no permission: it runs as `anon` and reads only published rows of site-enabled districts through `public_site.*`

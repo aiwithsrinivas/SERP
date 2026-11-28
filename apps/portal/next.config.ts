@@ -51,6 +51,9 @@ const config: NextConfig = {
       // keeps geolocation=(). Listed after the baseline so this value wins for /f and /f/* (the last matching header wins).
       { source: '/f', headers: [{ key: 'Permissions-Policy', value: FIELD_APP_PERMISSIONS }] },
       { source: '/f/:path*', headers: [{ key: 'Permissions-Policy', value: FIELD_APP_PERMISSIONS }] },
+      // The dashboard designer's live preview (DATABASE_DESIGN §14.1.5) is framed by the designer page of the portal itself:
+      // same origin only, for this path only (listed after the baseline so SAMEORIGIN wins over DENY here).
+      { source: '/dd-preview/:path*', headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }] },
       // Field app service worker (ADR-09): never served stale, scope /f/ only, a strict CSP for the worker itself.
       {
         source: '/sw.js',

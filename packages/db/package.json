@@ -25,6 +25,7 @@
     "./work": "./src/work.ts",
     "./platform": "./src/platform.ts",
     "./audit": "./src/audit.ts",
+    "./dashboard-design": "./src/dashboard-design.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

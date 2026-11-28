@@ -24,7 +24,8 @@
         "fieldapp.use", "fieldapp.sync.monitor",
         "field.visit.read", "field.report.read", "field.evidence.read",
         "field.form.manage",
-        "work.task.mine", "work.task.read"
+        "work.task.mine", "work.task.read",
+        "dashboard.layout.manage"
       ]
     },
     {
@@ -62,7 +63,8 @@
         "fieldapp.use", "fieldapp.sync.monitor",
         "field.visit.read", "field.report.read", "field.evidence.read",
         "field.form.manage",
-        "work.task.mine", "work.task.read", "work.task.create", "work.task.update", "work.task.assign", "work.template.manage", "work.reminder_rule.manage"
+        "work.task.mine", "work.task.read", "work.task.create", "work.task.update", "work.task.assign", "work.template.manage", "work.reminder_rule.manage",
+        "dashboard.layout.manage"
       ]
     },
     {

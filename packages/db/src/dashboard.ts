@@ -38,7 +38,11 @@ export const dashboardRpc = {
 // ---------------------------------------------------------------------------------------------
 export const TRUST_LEVELS = ['reference', 'reported', 'verified', 'approved', 'published'] as const;
 export type TrustLevel = (typeof TRUST_LEVELS)[number];
-export const WIDGET_KINDS = ['kpi', 'livelihood_sectors', 'entrepreneur_split', 'targets_board', 'credit_linkages', 'fnhw'] as const;
+// indicator_table and text_note: added by the dashboard designer (DATABASE_DESIGN §14.1.5; config.dashboard_widget_kinds).
+export const WIDGET_KINDS = ['kpi', 'livelihood_sectors', 'entrepreneur_split', 'targets_board', 'credit_linkages', 'fnhw', 'indicator_table', 'text_note'] as const;
+/** Widget sizes of a designed layout (config.dashboard_layout_widgets.size): a third, half or the full row on wide screens. */
+export const WIDGET_SIZES = ['small', 'medium', 'large'] as const;
+export type WidgetSize = (typeof WIDGET_SIZES)[number];
 export type WidgetKind = (typeof WIDGET_KINDS)[number];
 export const INDICATOR_UNITS = ['count', 'percent', 'inr_crore', 'acres', 'tonnes'] as const;
 export type IndicatorUnit = (typeof INDICATOR_UNITS)[number];
@@ -77,15 +81,36 @@ export const widgetSchema = z.object({
   sub_indicator_codes: z.array(z.string()).nullable().optional().transform((v) => v ?? []),
   programme_code: text,
   settings: z.record(z.string(), z.unknown()).nullable().optional().transform((v) => v ?? {}),
+  // From a designed layout (config.dashboard_layout_widgets); absent for config.dashboard_widgets rows.
+  id: opt(uuid),
+  size: opt(z.enum(WIDGET_SIZES)),
+  title_en: text,
+  title_te: text,
+  body_en: text,
+  body_te: text,
 });
 export type Widget = z.infer<typeof widgetSchema>;
+
+/** The layout version a dashboard was drawn from (null = config.dashboard_widgets, no layout yet). */
+export const layoutRefSchema = z.object({
+  layout_id: uuid,
+  version_id: uuid,
+  version_no: z.coerce.number().int(),
+  scope: z.enum(['state', 'district']),
+  status: z.enum(['draft', 'published', 'superseded']).optional(),
+}).nullable().optional().transform((v) => v ?? null);
+export type LayoutRef = z.infer<typeof layoutRefSchema>;
 
 export const dashboardHomeSchema = z.object({
   district: z.object({ id: uuid, code: z.string(), name_en: z.string(), name_te: text, status: z.string() }),
   dashboard: z.object({
-    key: z.string(), template: z.string(), name_en: z.string(), name_te: text, widgets: z.array(widgetSchema),
+    key: z.string(), template: z.string(), name_en: z.string(), name_te: text, widgets: z.array(widgetSchema), layout: layoutRefSchema,
   }).nullable(),
-  can: z.object({ figures_read: z.boolean(), figures_create: z.boolean(), figures_verify: z.boolean() }),
+  can: z.object({
+    figures_read: z.boolean(), figures_create: z.boolean(), figures_verify: z.boolean(),
+    /** May open the dashboard designer (dashboard.layout.manage); changing a layout is decided per layout. */
+    design: z.boolean().optional().transform((v) => v === true),
+  }),
 });
 export type DashboardHome = z.infer<typeof dashboardHomeSchema>;
 

@@ -92,7 +92,8 @@ select ok(not (select attnotnull from pg_attribute where attrelid = 'proj.aggreg
   'aggregate_reports.district_id is nullable (null = state-wide figure)');
 select is(
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'portal' and (p.proname like 'dashboard\_%' or p.proname like 'aggregate\_%')),
+    where n.nspname = 'portal' and (p.proname like 'dashboard\_%' or p.proname like 'aggregate\_%')
+      and p.proname not like 'dashboard\_design\_%'), -- the designer's own functions are counted in 350
   11::bigint, 'eleven portal.dashboard_* / aggregate_* functions (three added by 20261129100000: history, correct, withdraw)');
 select is(
   (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace

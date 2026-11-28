@@ -38,6 +38,8 @@ export const SECTION_NAMESPACES = {
   recycleBin: ['recycleBin'],
   // Forms (the form builder, DATABASE_DESIGN §7.4.1): the builder, its dialogs and the live preview with the real FormRenderer (forms).
   forms: ['formBuilder', 'forms'],
+  // Dashboard designer (/d/[district]/dashboards): the action buttons and the widget settings form.
+  dashboards: ['dashboardDesigner'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type Section = keyof typeof SECTION_NAMESPACES;

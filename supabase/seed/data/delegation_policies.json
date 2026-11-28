@@ -30,6 +30,8 @@
     { "capability": "forms.manage", "grantee_role_key": "district_admin", "effect": "allow", "limits": {"own_district":true}, "reason": "Form builder (OPEN_DECISIONS #351): the District Admin builds their own district's forms, with field.form.manage." },
     { "capability": "forms.manage", "grantee_role_key": "project_director", "effect": "deny", "limits": {}, "reason": "Form builder (OPEN_DECISIONS #351): the PD does not build forms unless the Super Admin changes this." },
     { "capability": "forms.manage", "grantee_role_key": "dpm", "effect": "deny", "limits": {}, "reason": "Form builder (OPEN_DECISIONS #351): the DPM does not build forms." },
-    { "capability": "forms.manage", "grantee_role_key": "module_admin", "effect": "deny", "limits": {}, "reason": "Form builder (OPEN_DECISIONS #351): a Module Admin does not build forms." }
+    { "capability": "forms.manage", "grantee_role_key": "module_admin", "effect": "deny", "limits": {}, "reason": "Form builder (OPEN_DECISIONS #351): a Module Admin does not build forms." },
+    { "capability": "dashboard.customise", "grantee_role_key": "state_admin", "effect": "allow", "limits": {}, "reason": "Dashboard designer (OPEN_DECISIONS #397): State Admin designs the state templates and any district variant, with dashboard.layout.manage (ROLE_PERMISSION_MATRIX §3 platform administration M (S))." },
+    { "capability": "dashboard.customise", "grantee_role_key": "district_admin", "effect": "allow", "limits": { "own_district": true }, "reason": "Dashboard designer (OPEN_DECISIONS #397): District Admin designs the district variant of its own district, with dashboard.layout.manage (ROLE_PERMISSION_MATRIX §3 platform administration M (D))." }
   ]
 }
