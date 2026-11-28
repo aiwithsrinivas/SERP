@@ -12,9 +12,9 @@ tools/db-harness/.cache
 tools/lgd-import
 tools/staff-template
 tools/read-xlsx
-screemshots
+/screemshots
 data/lgd/raw
-districts
-prototype
+/districts
+/prototype
 *.xlsx
 *.parquet
