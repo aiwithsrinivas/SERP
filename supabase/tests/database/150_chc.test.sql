@@ -50,7 +50,7 @@ select has_table('chc', 'maintenance', 'chc.maintenance exists');
 select is((select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'chc' and c.relkind = 'r' and not c.relrowsecurity), 0::bigint, 'RLS is enabled on every chc table');
 select is((select count(*) from pg_policies where schemaname = 'chc' and cmd in ('DELETE', 'ALL')), 0::bigint, 'no delete policy in chc');
-select is((select count(*) from pg_policies where schemaname = 'chc'), 15::bigint, 'select, insert and update policy on each of the five tables');
+select is((select count(*) from pg_policies where schemaname = 'chc' and permissive = 'PERMISSIVE'), 15::bigint, 'select, insert and update policy on each of the five tables (plus the restrictive module policies, pgTAP 332)');
 select ok(not has_schema_privilege('anon', 'chc', 'usage'), 'anon has no access to schema chc');
 select is((select count(*) from information_schema.role_table_grants where table_schema = 'chc' and grantee in ('anon', 'authenticated')
             and privilege_type in ('DELETE', 'TRUNCATE')), 0::bigint, 'no delete or truncate grant on chc tables');

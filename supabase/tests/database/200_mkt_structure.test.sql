@@ -16,7 +16,7 @@ select tables_are('mkt', array['commodities', 'lots', 'lot_producers', 'buyers',
 select is((select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'mkt' and c.relkind = 'r' and not c.relrowsecurity), 0::bigint, 'RLS is enabled on every mkt table');
 select is((select count(*) from pg_policies where schemaname = 'mkt' and cmd in ('DELETE', 'ALL')), 0::bigint, 'no delete policy in mkt');
-select is((select count(*) from pg_policies where schemaname = 'mkt'), 18::bigint, 'select, insert and update policy on each of the six tables');
+select is((select count(*) from pg_policies where schemaname = 'mkt' and permissive = 'PERMISSIVE'), 18::bigint, 'select, insert and update policy on each of the six tables (plus the restrictive module policies, pgTAP 332)');
 select is((select count(*) from pg_policies where schemaname = 'mkt' and coalesce(qual, '') || coalesce(with_check, '') not like '%authz.%'),
   0::bigint, 'every mkt policy goes through authz');
 select is((select count(*) from pg_policies where schemaname = 'mkt' and 'anon' = any (roles)), 0::bigint, 'no mkt policy applies to anon');

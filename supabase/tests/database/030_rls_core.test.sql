@@ -10,7 +10,7 @@ insert into core.district_domains (hostname, district_id, is_primary, status) va
   ('b.test.invalid', tests.id('B'), true, 'active'),
   ('a-pending.test.invalid', tests.id('A'), false, 'pending'),
   ('planned.test.invalid', (select id from core.districts where status = 'planned' order by lgd_code limit 1), true, 'active');
-insert into core.district_modules (district_id, module_key) values (tests.id('A'), 'audit'), (tests.id('B'), 'audit');
+insert into core.district_modules (district_id, module_key) values (tests.id('A'), 'chc'), (tests.id('B'), 'chc');
 select tests.remember('PLANNED', (select id from core.districts where status = 'planned' order by lgd_code limit 1));
 
 -- ===== core.districts =========================================================================

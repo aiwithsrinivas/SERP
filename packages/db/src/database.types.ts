@@ -209,6 +209,11 @@ export type Database = {
           "updated_by": string | null;
           "row_version": number;
           "deleted_at": string | null;
+          "status_reason": string | null;
+          "status_changed_at": string | null;
+          "status_changed_by": string | null;
+          "onboarded_at": string | null;
+          "onboarded_by": string | null;
         };
         Insert: {
           "id"?: string;
@@ -228,6 +233,11 @@ export type Database = {
           "updated_by"?: string | null;
           "row_version"?: number;
           "deleted_at"?: string | null;
+          "status_reason"?: string | null;
+          "status_changed_at"?: string | null;
+          "status_changed_by"?: string | null;
+          "onboarded_at"?: string | null;
+          "onboarded_by"?: string | null;
         };
         Update: {
           "id"?: string;
@@ -247,8 +257,90 @@ export type Database = {
           "updated_by"?: string | null;
           "row_version"?: number;
           "deleted_at"?: string | null;
+          "status_reason"?: string | null;
+          "status_changed_at"?: string | null;
+          "status_changed_by"?: string | null;
+          "onboarded_at"?: string | null;
+          "onboarded_by"?: string | null;
         };
         Relationships: [
+        ];
+      };
+      "feature_flags": {
+        Row: {
+          "id": string;
+          "key": string;
+          "district_id": string | null;
+          "module_key": string | null;
+          "enabled": boolean;
+          "name_en": string | null;
+          "name_te": string | null;
+          "description_en": string | null;
+          "description_te": string | null;
+          "district_override": boolean;
+          "reason": string | null;
+          "record_status": string;
+          "source_system": string;
+          "source_record_id": string | null;
+          "created_at": string;
+          "created_by": string | null;
+          "updated_at": string;
+          "updated_by": string | null;
+          "row_version": number;
+          "deleted_at": string | null;
+        };
+        Insert: {
+          "id"?: string;
+          "key": string;
+          "district_id"?: string | null;
+          "module_key"?: string | null;
+          "enabled"?: boolean;
+          "name_en"?: string | null;
+          "name_te"?: string | null;
+          "description_en"?: string | null;
+          "description_te"?: string | null;
+          "district_override"?: boolean;
+          "reason"?: string | null;
+          "record_status"?: string;
+          "source_system"?: string;
+          "source_record_id"?: string | null;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Update: {
+          "id"?: string;
+          "key"?: string;
+          "district_id"?: string | null;
+          "module_key"?: string | null;
+          "enabled"?: boolean;
+          "name_en"?: string | null;
+          "name_te"?: string | null;
+          "description_en"?: string | null;
+          "description_te"?: string | null;
+          "district_override"?: boolean;
+          "reason"?: string | null;
+          "record_status"?: string;
+          "source_system"?: string;
+          "source_record_id"?: string | null;
+          "created_at"?: string;
+          "created_by"?: string | null;
+          "updated_at"?: string;
+          "updated_by"?: string | null;
+          "row_version"?: number;
+          "deleted_at"?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "feature_flags_district_id_fkey";
+            columns: ["district_id"];
+            isOneToOne: false;
+            referencedRelation: "districts";
+            referencedColumns: ["id"];
+          },
         ];
       };
       "modules": {
@@ -369,6 +461,22 @@ export type Database = {
       "delegated_roles": {
         Args: { "p_capability": string; "p_district_id": string };
         Returns: Json;
+      };
+      "district_profile_problem": {
+        Args: { "p_kind": string; "p_value": Json };
+        Returns: string;
+      };
+      "feature_enabled": {
+        Args: { "p_key": string; "p_district_id": string };
+        Returns: boolean;
+      };
+      "maintenance_mode": {
+        Args: { "p_district_id": string };
+        Returns: string;
+      };
+      "module_status": {
+        Args: { "p_module_key": string; "p_district_id": string };
+        Returns: string;
       };
       "setting": {
         Args: { "p_key": string; "p_district_id"?: string };
@@ -1062,6 +1170,14 @@ export type Database = {
         Args: { "p_district_code": string };
         Returns: unknown[];
       };
+      "district_module_set": {
+        Args: { "p_district_code": string; "p_module_key": string; "p_status": string; "p_row_version": number; "p_confirm": string };
+        Returns: number;
+      };
+      "district_modules": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
       "district_staff": {
         Args: { "p_district_code": string };
         Returns: unknown[];
@@ -1117,6 +1233,10 @@ export type Database = {
       "exchange_upload": {
         Args: { "p_district_code": string; "p_template_code": string; "p_external_system": string; "p_file_name": string; "p_file_kind": string; "p_file_sha256": string; "p_file_bytes": number; "p_sheet_name": string; "p_headers": string; "p_rows": string };
         Returns: string;
+      };
+      "feature_enabled": {
+        Args: { "p_district_code": string; "p_key": string };
+        Returns: boolean;
       };
       "field_add_evidence": {
         Args: { "p_district_code": string; "p_visit_id": string; "p_report_id": string; "p_mime_type": string; "p_bytes": number; "p_sha256": string; "p_caption": string; "p_captured_at": unknown; "p_location_consent": boolean; "p_location_precision": string; "p_latitude": number; "p_longitude": number; "p_accuracy_m": number; "p_client_uuid": string };
@@ -1318,6 +1438,10 @@ export type Database = {
         Args: { "p_district_code": string };
         Returns: unknown[];
       };
+      "maintenance_status": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
       "mkt_add_match": {
         Args: { "p_district_code": string; "p_enquiry_id": string; "p_institution_id": string; "p_lot_id": string; "p_qty_t": number; "p_note": string };
         Returns: string[];
@@ -1410,6 +1534,10 @@ export type Database = {
         Args: { "p_district_code": string; "p_enquiry_id": string; "p_stage": string; "p_note": string };
         Returns: string;
       };
+      "module_states": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
       "my_context": {
         Args: Record<PropertyKey, never>;
         Returns: Json;
@@ -1417,6 +1545,74 @@ export type Database = {
       "password_changed": {
         Args: { "p_user_id": string };
         Returns: boolean;
+      };
+      "platform_district": {
+        Args: { "p_district_code": string };
+        Returns: Json;
+      };
+      "platform_district_module_counts": {
+        Args: { "p_district_id": string };
+        Returns: unknown[];
+      };
+      "platform_district_save": {
+        Args: { "p_district_code": string; "p_row_version": number; "p_name_en": string; "p_name_te": string; "p_default_locale": string; "p_branding": string; "p_contact": string };
+        Returns: number;
+      };
+      "platform_district_status": {
+        Args: { "p_district_code": string; "p_row_version": number; "p_status": string; "p_reason": string; "p_confirm": string };
+        Returns: number;
+      };
+      "platform_districts": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
+      };
+      "platform_domain_save": {
+        Args: { "p_district_code": string; "p_hostname": string; "p_row_version": number; "p_is_primary": boolean; "p_status": string };
+        Returns: number;
+      };
+      "platform_flag_reset": {
+        Args: { "p_district_code": string; "p_key": string; "p_reason": string; "p_row_version": number };
+        Returns: boolean;
+      };
+      "platform_flag_set": {
+        Args: { "p_district_code": string; "p_key": string; "p_scope": string; "p_enabled": boolean; "p_reason": string; "p_row_version": number };
+        Returns: number;
+      };
+      "platform_flags": {
+        Args: { "p_district_code": string };
+        Returns: unknown[];
+      };
+      "platform_maintenance": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
+      };
+      "platform_maintenance_clear": {
+        Args: { "p_district_code": string };
+        Returns: boolean;
+      };
+      "platform_maintenance_set": {
+        Args: { "p_district_code": string; "p_scope": string; "p_mode": string; "p_message_en": string; "p_message_te": string };
+        Returns: boolean;
+      };
+      "platform_modules": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
+      };
+      "platform_onboard": {
+        Args: { "p_district_code": string; "p_name_te": string; "p_default_locale": string; "p_modules": string };
+        Returns: number;
+      };
+      "platform_onboard_options": {
+        Args: Record<PropertyKey, never>;
+        Returns: unknown[];
+      };
+      "platform_overview": {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      "platform_require": {
+        Args: { "p_permission": string };
+        Returns: unknown;
       };
       "product_categories": {
         Args: { "p_district_code": string };

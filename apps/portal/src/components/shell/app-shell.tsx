@@ -4,20 +4,23 @@ import { assignmentsIn } from '@serp/auth';
 import { buildNav, buildTabBar, type NavItem } from '@serp/module-sdk';
 import { LanguageSwitch } from '@/components/language-switch';
 import { initials, localName } from '@/lib/names';
-import { districtHref, manifests } from '@/lib/nav';
+import { disabledModules } from '@serp/db';
+import { districtHref, enabledManifests } from '@/lib/nav';
+import { moduleStates } from '@/server/platform';
 import type { DistrictSession } from '@/server/session';
 import { ShellClient, type ShellItem } from './shell-client';
 
 /**
  * Server half of the shell: builds the navigation from the module manifests filtered by the user's effective
  * permissions for THIS district (from portal.my_context, already reflecting the aal2 rule) and resolves every
- * label through next-intl. Hiding is not security: each page checks again and RLS decides the rows.
+ * label through next-intl. Modules disabled in the district (portal.module_states) are left out. Hiding is not security: each page checks again and RLS decides the rows.
  */
 export async function AppShell({ s, children }: { s: DistrictSession; children: ReactNode }) {
   const t = await getTranslations();
   const locale = await getLocale();
   const code = s.district.code;
-  const groups = buildNav(manifests, s.permissions);
+  // Modules the district has disabled leave the navigation (ADR-26); their routes are refused by requireDistrict.
+  const groups = buildNav(enabledManifests(disabledModules(await moduleStates(s.be, code))), s.permissions);
   const bar = buildTabBar(groups);
   const item = (i: NavItem): ShellItem => ({ id: i.id, label: t(i.labelKey), icon: i.icon, href: i.href, fullHref: districtHref(code, i) });
   const districtName = localName(locale, s.district.name_en, s.district.name_te);
