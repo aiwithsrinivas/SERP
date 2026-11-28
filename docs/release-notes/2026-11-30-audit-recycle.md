@@ -58,7 +58,16 @@
 
 ## Tests (results of this branch)
 
-See the final report of the slice (pgTAP `340`-`344`, Vitest `audit-view.test.ts`, e2e `audit.spec.ts`, `pnpm verify`).
+- pgTAP `340_audit_explorer` (58), `341_audit_masking` (25), `342_recycle_bin` (66), `343_recycle_guards` (23),
+  `344_recycle_purge` (31): all pass; full `pnpm db:test`: 61 files, 4110 tests, 0 failed, `Result: PASS`.
+- Vitest: `apps/portal/test/audit-view.test.ts` (diff, CSV formula-injection escaping, cursor, filters, record links, error
+  keys) and the updated `manifests-nav.test.ts`; portal suite 19 files passed.
+- e2e `apps/portal/e2e/audit.spec.ts` (ports 3251/3252): 6 / 6 passed (District Admin deletes two product drafts, finds
+  them in the bin, restores one; PD gets 403 on the bin; audit log filtered to one record, diff, event detail, CSV export
+  checked for formula-safe cells; axe + screenshots desktop / phone × en / te). Closest existing specs: `products.spec.ts`
+  6 / 6 passed; `settings.spec.ts` failed once on a cold compile of the history page (19 s > 15 s wait), then 2 / 2 passed
+  on its own.
+- `pnpm rls-lint`: 0 violations. `pnpm verify`: exit 0.
 
 ## Not yet
 
