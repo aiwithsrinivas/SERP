@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { sqlString } from '@serp/seed-gen';
-import { ago, at, Block, D, id, M, ROOT, SAMPLE_NOTE } from './block.ts';
+import { ago, at, type Block, D, id, M, ROOT, SAMPLE_NOTE } from './block.ts';
 import type { Inst } from './load.ts';
 import { jsonb, pad, raw, type Raw, type Val } from './sql.ts';
 
