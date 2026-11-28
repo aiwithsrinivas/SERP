@@ -38,7 +38,12 @@ describe('installed module manifests', () => {
 
 describe('navigation per permission set (role templates as data)', () => {
   it('District Admin: dashboard, institutions, strategic targets, IFCs and CHCs (read), public website, aggregate figures, data exchange, geography, staff and Add user', () => {
-    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'field.overview', 'fieldapp.open', 'work.tasks', 'fieldapp.sync', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'identity.add_user', 'core.settings', 'core.delegation']);
+    expect(ids(bundle('district_admin'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'field.overview', 'fieldapp.open', 'work.tasks', 'fieldapp.sync', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'identity.add_user', 'dashboard.designer', 'core.settings', 'core.delegation']);
+  });
+  it('the Dashboard designer needs dashboard.layout.manage: District Admin and State Admin, nobody else by default', () => {
+    expect(permissionOf('dashboard.designer')).toBe('dashboard.layout.manage');
+    for (const role of ['district_admin', 'state_admin']) expect(ids(bundle(role)), role).toContain('dashboard.designer');
+    for (const role of ['project_director', 'dpm', 'apm', 'crp', 'viewer', 'partner_user', 'content_editor']) expect(ids(bundle(role)), role).not.toContain('dashboard.designer');
   });
   it('PD and DPM: no Add user item', () => {
     expect(ids(bundle('project_director'))).toEqual(['core.dashboard', 'projects.projects', 'institutions.registry', 'schemes.catalogue', 'programmes.targets', 'projects.entrepreneurs', 'ifc.clusters', 'chc.centres', 'market.hub', 'field.overview', 'fieldapp.open', 'work.tasks', 'fieldapp.sync', 'projects.review', 'field.review', 'content.website', 'programmes.figures', 'exchange.centre', 'geography.units', 'identity.staff', 'core.settings']);

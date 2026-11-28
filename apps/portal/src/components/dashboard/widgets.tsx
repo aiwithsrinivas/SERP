@@ -114,7 +114,7 @@ function RegisterNote({ c, name }: { c: Ctx; name: string }) {
 // ---------------------------------------------------------------------------------------------
 // KPI tile
 // ---------------------------------------------------------------------------------------------
-export function KpiTile({ c, w }: { c: Ctx; w: Widget }) {
+export function KpiTile({ c, w, size }: { c: Ctx; w: Widget; size?: 'small' | 'medium' | 'large' }) {
   const ind = w.indicator_code ? c.indicators.get(w.indicator_code) : undefined;
   if (!ind) return null;
   const programme = w.programme_code ? c.programmes.find((p) => p.code === w.programme_code) : undefined;
@@ -128,7 +128,7 @@ export function KpiTile({ c, w }: { c: Ctx; w: Widget }) {
   const pct = progressPct(main, of);
   const title = programme ? programmeName(c.locale, programme) : indicatorName(c.locale, ind);
   return (
-    <article className="card kpi" data-testid="kpi" data-indicator={ind.code} aria-labelledby={`kpi-${w.seq}`}>
+    <article className="card kpi" data-testid="kpi" data-indicator={ind.code} aria-labelledby={`kpi-${w.seq}`} data-size={size && size !== 'small' ? size : undefined}>
       <h3 id={`kpi-${w.seq}`} className="kpi-title">
         {title}
         {programme ? <span className="block text-xs font-normal">{indicatorName(c.locale, ind)}</span> : null}
@@ -548,3 +548,32 @@ export function CreditTable({ c, w }: { c: Ctx; w: Widget }) {
   );
 }
 
+// ---------------------------------------------------------------------------------------------
+// Dashboard designer widgets (DATABASE_DESIGN §14.1.5): a table of chosen indicators and a text note (te + en)
+// ---------------------------------------------------------------------------------------------
+const ownTitle = (c: Ctx, w: Widget) => (c.locale === 'te' && w.title_te ? w.title_te : w.title_en);
+
+/** Any registry indicators in one table (district value, state value, source), under the designer's own title. */
+export function IndicatorTable({ c, w }: { c: Ctx; w: Widget }) {
+  return (
+    <IndicatorList c={c} codes={w.sub_indicator_codes} id={`itable-${w.seq}`} testId="indicator-table"
+      title={ownTitle(c, w) ?? c.t('dashboardDesigner.widget.tableTitle')} intro="" firstColumn={c.t('dashboardDesigner.widget.indicatorColumn')} />
+  );
+}
+
+/** A plain-text note (never HTML): Telugu when the screen is Telugu and a Telugu text exists, else the English text. */
+export function TextNote({ c, w }: { c: Ctx; w: Widget }) {
+  const id = `note-${w.seq}`;
+  const te = c.locale === 'te' && Boolean(w.body_te);
+  const title = ownTitle(c, w);
+  return (
+    <section className="card min-w-0 dd-note" aria-labelledby={id} data-testid="text-note" data-seq={w.seq}>
+      <div className="widget-head">
+        <h2 id={id} className="text-base font-semibold" lang={c.locale === 'te' && title && !w.title_te ? 'en' : undefined}>
+          {title ?? c.t('dashboardDesigner.widget.noteTitle')}
+        </h2>
+      </div>
+      <p className="dd-note-body" lang={c.locale === 'te' && !te ? 'en' : undefined}>{te ? w.body_te : w.body_en}</p>
+    </section>
+  );
+}
