@@ -1396,6 +1396,7 @@ a.qa:hover {
 .au-code {
   max-width: 12rem;
   font-family: ui-monospace, monospace;
+}
 /* ---------- Forms: the form builder (prefix fb-; DATABASE_DESIGN §7.4.1). Phone first: one column, the preview below. ---------- */
 .fb-grid {
   display: grid;
