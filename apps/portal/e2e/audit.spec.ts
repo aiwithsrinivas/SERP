@@ -136,6 +136,8 @@ test('District Admin: filters the audit log to one record, opens the diff and th
   await expect(da.page.getByTestId('audit-event')).toBeVisible({ timeout: 60_000 });
   await expect(da.page.getByTestId('audit-event')).toContainText('e2e: entered by mistake');
   await expect(da.page.getByTestId('audit-record-link')).toHaveAttribute('href', `/d/${da.district}/website/products/${backId}`);
+  // After a client navigation Next streams the page metadata in after the content: wait for the title before axe.
+  await expect(da.page).toHaveTitle(/\S/, { timeout: 30_000 });
   await audit(da.page, 'audit event');
   await da.page.goBack();
 
