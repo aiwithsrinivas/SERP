@@ -22,7 +22,7 @@ are not exposed. The field app (PWA slice) calls the same functions and mounts t
 | **Tests** | pgTAP `260_forms_registry` (74), `261_field_reports` (85; its task-hook section now uses the real tasks function), `262_field_visits_evidence` (55), `310_field_work_links` (45, with the work module); Vitest `packages/db/test/forms.test.ts`, `apps/portal/test/field.test.ts`, `apps/portal/test/manifests-nav.test.ts`; Playwright `apps/portal/e2e/field.spec.ts` (+ axe, desktop + phone, te + en) |
 | **Help** | `docs/kb/field-reports.{en,te}.md` (`helpKey: field.reports`) |
 | **Field app** | Visits (`portal.field_save_visit`) and sent reports (`portal.field_save_report`, `p_submit`) are outbox kinds of the field app (`modules/fieldapp/README.md`); the phone mounts `FormRenderer` with `layout="steps"` and records a location only after the consent tick (#244: geolocation allowed on `/f/*` only) |
-| **Not in slice 1** | Official report formats (#240); form builder and district forms (#243); GPS capture in the staff portal (#244: the field app only); a generic workflow engine (#245) |
+| **Not in slice 1** | Official report formats (#240); form builder and district forms (#243: done in Wave 4, see below); GPS capture in the staff portal (#244: the field app only); a generic workflow engine (#245) |
 
 ## Form renderer (for the field app)
 
@@ -43,3 +43,18 @@ are not exposed. The field app (PWA slice) calls the same functions and mounts t
 
 Messages: namespace `forms` (add it to the PWA section in `apps/portal/src/lib/client-messages.ts`). Pure helpers without
 React: `apps/portal/src/lib/form-steps.ts` (`numberFromInput`, `visibleSections`, `sectionErrors`).
+
+## Form builder and district forms (Wave 4)
+
+DATABASE_DESIGN §7.4.1; OPEN_DECISIONS #243, #350-#364. Screens `/d/{district}/forms` (nav item `field.forms`, group
+*Administration*, `field.form.manage`, `helpKey: field.forms`).
+
+| | |
+|---|---|
+| **Migrations** | `20261201100000_config_district_forms.sql` (expand only): `config.forms.district_id` (null = state form), guard `config.tg_form_guard` (key, scope, purpose fixed; district key `<module>.<district segment>.<name>`; permissions of the form's module), one open draft per form, `show_if` `not_equals` / `in` in `config.form_definition_problem` and `config.form_answer_errors` (same signatures), `config.form_translation_gaps`, `config.form_usage` (counts only), `authz.can_manage_forms` / `can_manage_form` / `can_read_form` / `can_read_form_key`, `authz.can_submit_form` (a district form only in its district), widened policies (ALTER POLICY), capability `forms.manage`. `20261201100100_portal_form_builder_rpc.sql`: `portal.form_list`, `form_get`, `form_options`, `form_save`, `form_new_version`, `form_save_draft`, `form_check`, `form_publish`, `form_retire`, `form_discard_draft`, `form_set_active`; `portal.field_forms` replaced (state forms + the district's own) |
+| **Who** | State forms: `config.form.manage` (Super Admin). District forms: `field.form.manage` district-wide **and** delegated `forms.manage` (seeded allow: State Admin, District Admin; deny: PD, DPM, Module Admin). Read: state forms every member; district forms the holders of their read / submit permission in that district or of `field.form.manage` |
+| **Versions** | Draft editable (the definition is checked on every save), published immutable, a newer published version **supersedes** the older one (still accepted from offline phones) until it is **retired**; publish refuses Telugu gaps and needs a confirmation when an answered question is removed or changes type |
+| **Shared TypeScript** | `@serp/db/forms` (now with `conditionSchema`, `conditionHolds`, `translationGaps`), `@serp/db/form-builder` (RPC catalogue, result schemas, pure editing helpers: add / move / remove fields and sections, `definitionDiff`, `removalImpact`, `buildCondition`). SQL and TS validators are held to one fixture: `packages/db/test/fixtures/form-parity.json` (`packages/db/test/form-parity.test.ts`, `tools/db-harness/test/form-parity.test.ts`) |
+| **Portal** | `apps/portal/src/app/(app)/d/[district]/forms/` (list, new, record with versions / compare, `build` builder, `v/[version]` preview, `check` POST route for "Check with the database"); components `apps/portal/src/components/form-builder/` (CSS prefix `fb-`); i18n namespace `formBuilder`; the live preview mounts the shared `FormRenderer` |
+| **Tests** | pgTAP `320_form_builder_structure`, `321_form_builder_rls` (role × district × action), `322_form_builder_versions`, `323_form_builder_delegation`, `324_form_builder_parity`; Vitest `packages/db/test/form-builder.test.ts`, `form-parity.test.ts`, `apps/portal/test/form-builder-forms.test.ts`; Playwright `apps/portal/e2e/form-builder.spec.ts` |
+| **Help** | `docs/kb/form-builder.{en,te}.md` (`helpKey: field.forms`); release note `docs/release-notes/2026-11-30-form-builder.md` |

@@ -1,0 +1,1788 @@
+{
+  "$comment": "Shared parity fixture of the form validators (DATABASE_DESIGN §7.4.1). The SQL functions config.form_definition_problem, config.form_answer_errors and config.form_translation_gaps (tools/db-harness/test/form-parity.test.ts) and @serp/db/forms formDefinitionSchema, answerErrors and translationGaps (packages/db/test/form-parity.test.ts) must both give exactly these results. Add a case here, never in one implementation only. \"future\" uses a far-future date so the IST day does not matter. Definitions named by a string refer to \"named\".",
+  "named": {
+    "compact": {
+      "sections": [
+        {
+          "key": "a",
+          "title_en": "A",
+          "fields": [
+            {
+              "key": "held",
+              "type": "yes_no",
+              "required": true,
+              "label_en": "Held?"
+            },
+            {
+              "key": "people",
+              "type": "count",
+              "required": true,
+              "min": 0,
+              "max": 100,
+              "label_en": "People",
+              "show_if": {
+                "field": "held",
+                "equals": true
+              }
+            },
+            {
+              "key": "amount",
+              "type": "number",
+              "min": 0,
+              "max": 1000,
+              "decimals": 2,
+              "unit_en": "₹",
+              "label_en": "Amount"
+            },
+            {
+              "key": "on",
+              "type": "date",
+              "not_future": true,
+              "label_en": "On"
+            },
+            {
+              "key": "kind",
+              "type": "select",
+              "label_en": "Kind",
+              "options": [
+                {
+                  "value": "x",
+                  "label_en": "X"
+                },
+                {
+                  "value": "y",
+                  "label_en": "Y"
+                }
+              ]
+            },
+            {
+              "key": "tags",
+              "type": "multi_select",
+              "min_choices": 1,
+              "max_choices": 2,
+              "label_en": "Tags",
+              "options": [
+                {
+                  "value": "p",
+                  "label_en": "P"
+                },
+                {
+                  "value": "q",
+                  "label_en": "Q"
+                },
+                {
+                  "value": "r",
+                  "label_en": "R"
+                }
+              ]
+            },
+            {
+              "key": "note",
+              "type": "text",
+              "max_length": 5,
+              "label_en": "Note"
+            }
+          ]
+        }
+      ]
+    },
+    "cond": {
+      "sections": [
+        {
+          "key": "s1",
+          "title_en": "S1",
+          "title_te": "విభాగం 1",
+          "fields": [
+            {
+              "key": "kind",
+              "type": "select",
+              "required": true,
+              "label_en": "Kind",
+              "label_te": "రకం",
+              "options": [
+                {
+                  "value": "a",
+                  "label_en": "A",
+                  "label_te": "ఎ"
+                },
+                {
+                  "value": "b",
+                  "label_en": "B",
+                  "label_te": "బి"
+                },
+                {
+                  "value": "c",
+                  "label_en": "C",
+                  "label_te": "సి"
+                }
+              ]
+            },
+            {
+              "key": "why",
+              "type": "text",
+              "required": true,
+              "label_en": "Why",
+              "label_te": "ఎందుకు",
+              "show_if": {
+                "field": "kind",
+                "not_equals": "a"
+              }
+            },
+            {
+              "key": "size",
+              "type": "count",
+              "label_en": "Size",
+              "label_te": "పరిమాణం",
+              "show_if": {
+                "field": "kind",
+                "in": [
+                  "b",
+                  "c"
+                ]
+              }
+            },
+            {
+              "key": "big",
+              "type": "yes_no",
+              "label_en": "Big?",
+              "label_te": "పెద్దదా?",
+              "show_if": {
+                "field": "size",
+                "in": [
+                  10,
+                  20
+                ]
+              }
+            },
+            {
+              "key": "num",
+              "type": "number",
+              "label_en": "N",
+              "label_te": "సంఖ్య",
+              "show_if": {
+                "field": "size",
+                "not_equals": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "definitions": [
+    {
+      "name": "the compact definition with every type",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "held",
+                "type": "yes_no",
+                "required": true,
+                "label_en": "Held?"
+              },
+              {
+                "key": "people",
+                "type": "count",
+                "required": true,
+                "min": 0,
+                "max": 100,
+                "label_en": "People",
+                "show_if": {
+                  "field": "held",
+                  "equals": true
+                }
+              },
+              {
+                "key": "amount",
+                "type": "number",
+                "min": 0,
+                "max": 1000,
+                "decimals": 2,
+                "unit_en": "₹",
+                "label_en": "Amount"
+              },
+              {
+                "key": "on",
+                "type": "date",
+                "not_future": true,
+                "label_en": "On"
+              },
+              {
+                "key": "kind",
+                "type": "select",
+                "label_en": "Kind",
+                "options": [
+                  {
+                    "value": "x",
+                    "label_en": "X"
+                  },
+                  {
+                    "value": "y",
+                    "label_en": "Y"
+                  }
+                ]
+              },
+              {
+                "key": "tags",
+                "type": "multi_select",
+                "min_choices": 1,
+                "max_choices": 2,
+                "label_en": "Tags",
+                "options": [
+                  {
+                    "value": "p",
+                    "label_en": "P"
+                  },
+                  {
+                    "value": "q",
+                    "label_en": "Q"
+                  },
+                  {
+                    "value": "r",
+                    "label_en": "R"
+                  }
+                ]
+              },
+              {
+                "key": "note",
+                "type": "text",
+                "max_length": 5,
+                "label_en": "Note"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "conditions equals, not_equals and in",
+      "definition": {
+        "sections": [
+          {
+            "key": "s1",
+            "title_en": "S1",
+            "title_te": "విభాగం 1",
+            "fields": [
+              {
+                "key": "kind",
+                "type": "select",
+                "required": true,
+                "label_en": "Kind",
+                "label_te": "రకం",
+                "options": [
+                  {
+                    "value": "a",
+                    "label_en": "A",
+                    "label_te": "ఎ"
+                  },
+                  {
+                    "value": "b",
+                    "label_en": "B",
+                    "label_te": "బి"
+                  },
+                  {
+                    "value": "c",
+                    "label_en": "C",
+                    "label_te": "సి"
+                  }
+                ]
+              },
+              {
+                "key": "why",
+                "type": "text",
+                "required": true,
+                "label_en": "Why",
+                "label_te": "ఎందుకు",
+                "show_if": {
+                  "field": "kind",
+                  "not_equals": "a"
+                }
+              },
+              {
+                "key": "size",
+                "type": "count",
+                "label_en": "Size",
+                "label_te": "పరిమాణం",
+                "show_if": {
+                  "field": "kind",
+                  "in": [
+                    "b",
+                    "c"
+                  ]
+                }
+              },
+              {
+                "key": "big",
+                "type": "yes_no",
+                "label_en": "Big?",
+                "label_te": "పెద్దదా?",
+                "show_if": {
+                  "field": "size",
+                  "in": [
+                    10,
+                    20
+                  ]
+                }
+              },
+              {
+                "key": "num",
+                "type": "number",
+                "label_en": "N",
+                "label_te": "సంఖ్య",
+                "show_if": {
+                  "field": "size",
+                  "not_equals": 0
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "equals 0 on a count",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "c",
+                "type": "count",
+                "label_en": "C"
+              },
+              {
+                "key": "d",
+                "type": "text",
+                "label_en": "D",
+                "show_if": {
+                  "field": "c",
+                  "equals": 0
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "in with mixed scalar values",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G"
+              },
+              {
+                "key": "d",
+                "type": "text",
+                "label_en": "D",
+                "show_if": {
+                  "field": "g",
+                  "in": [
+                    true,
+                    "x",
+                    3
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "valid": true
+    },
+    {
+      "name": "empty object",
+      "definition": {},
+      "valid": false
+    },
+    {
+      "name": "unknown top-level property",
+      "definition": {
+        "sections": [],
+        "x": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "in with an empty list",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G"
+              },
+              {
+                "key": "d",
+                "type": "text",
+                "label_en": "D",
+                "show_if": {
+                  "field": "g",
+                  "in": []
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "in with an object value",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G"
+              },
+              {
+                "key": "d",
+                "type": "text",
+                "label_en": "D",
+                "show_if": {
+                  "field": "g",
+                  "in": [
+                    {
+                      "a": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "in with 51 values",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "c",
+                "type": "count",
+                "label_en": "C"
+              },
+              {
+                "key": "d",
+                "type": "text",
+                "label_en": "D",
+                "show_if": {
+                  "field": "c",
+                  "in": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20,
+                    21,
+                    22,
+                    23,
+                    24,
+                    25,
+                    26,
+                    27,
+                    28,
+                    29,
+                    30,
+                    31,
+                    32,
+                    33,
+                    34,
+                    35,
+                    36,
+                    37,
+                    38,
+                    39,
+                    40,
+                    41,
+                    42,
+                    43,
+                    44,
+                    45,
+                    46,
+                    47,
+                    48,
+                    49,
+                    50
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "in is not a list",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G"
+              },
+              {
+                "key": "d",
+                "type": "text",
+                "label_en": "D",
+                "show_if": {
+                  "field": "g",
+                  "in": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "two operators at once",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G"
+              },
+              {
+                "key": "d",
+                "type": "text",
+                "label_en": "D",
+                "show_if": {
+                  "field": "g",
+                  "equals": true,
+                  "not_equals": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "not_equals with a list",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G"
+              },
+              {
+                "key": "d",
+                "type": "text",
+                "label_en": "D",
+                "show_if": {
+                  "field": "g",
+                  "not_equals": [
+                    true
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "equals null",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G"
+              },
+              {
+                "key": "d",
+                "type": "text",
+                "label_en": "D",
+                "show_if": {
+                  "field": "g",
+                  "equals": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "an unknown operator",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G"
+              },
+              {
+                "key": "d",
+                "type": "text",
+                "label_en": "D",
+                "show_if": {
+                  "field": "g",
+                  "contains": "x"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "a condition without its field",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G"
+              },
+              {
+                "key": "d",
+                "type": "text",
+                "label_en": "D",
+                "show_if": {
+                  "equals": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "a condition on a later field",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "d",
+                "type": "text",
+                "label_en": "D",
+                "show_if": {
+                  "field": "g",
+                  "equals": true
+                }
+              },
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "a condition on itself",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G",
+                "show_if": {
+                  "field": "g",
+                  "equals": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "a condition field that is a number",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G"
+              },
+              {
+                "key": "d",
+                "type": "text",
+                "label_en": "D",
+                "show_if": {
+                  "field": 5,
+                  "equals": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "an upper-case field key",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "Bad",
+                "type": "text",
+                "label_en": "B"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "repeated field keys",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "text",
+                "label_en": "F"
+              },
+              {
+                "key": "f",
+                "type": "text",
+                "label_en": "G"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "repeated field keys across sections",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G"
+              }
+            ]
+          },
+          {
+            "key": "b",
+            "title_en": "B",
+            "fields": [
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "repeated section keys",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "g",
+                "type": "yes_no",
+                "label_en": "G"
+              }
+            ]
+          },
+          {
+            "key": "a",
+            "title_en": "B",
+            "fields": [
+              {
+                "key": "h",
+                "type": "yes_no",
+                "label_en": "H"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "a section without fields",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": []
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "an unknown field type",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "photo",
+                "label_en": "F"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "a property of another type",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "text",
+                "label_en": "F",
+                "min": 1
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "a missing label",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "text"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "a blank label",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "text",
+                "label_en": "   "
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "repeated option values",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "select",
+                "label_en": "F",
+                "options": [
+                  {
+                    "value": "a",
+                    "label_en": "A"
+                  },
+                  {
+                    "value": "a",
+                    "label_en": "B"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "an option with an extra property",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "select",
+                "label_en": "F",
+                "options": [
+                  {
+                    "value": "a",
+                    "label_en": "A",
+                    "x": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "no options",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "select",
+                "label_en": "F",
+                "options": []
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "count min below 0",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "count",
+                "label_en": "F",
+                "min": -1
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "count with a fractional max",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "count",
+                "label_en": "F",
+                "max": 2.5
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "min above max",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "number",
+                "label_en": "F",
+                "min": 5,
+                "max": 1
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "decimals 5",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "number",
+                "label_en": "F",
+                "decimals": 5
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "max_length 0",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "text",
+                "label_en": "F",
+                "max_length": 0
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "max_length 2001",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "text",
+                "label_en": "F",
+                "max_length": 2001
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "min_choices above max_choices",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "multi_select",
+                "label_en": "F",
+                "min_choices": 3,
+                "max_choices": 2,
+                "options": [
+                  {
+                    "value": "a",
+                    "label_en": "A"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "required is not a boolean",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "text",
+                "label_en": "F",
+                "required": "yes"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "not_future is not a boolean",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "date",
+                "label_en": "F",
+                "not_future": 1
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    },
+    {
+      "name": "a long unit",
+      "definition": {
+        "sections": [
+          {
+            "key": "a",
+            "title_en": "A",
+            "fields": [
+              {
+                "key": "f",
+                "type": "count",
+                "label_en": "F",
+                "unit_en": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+              }
+            ]
+          }
+        ]
+      },
+      "valid": false
+    }
+  ],
+  "answers": [
+    {
+      "definition": "compact",
+      "name": "complete, valid answers",
+      "answers": {
+        "held": true,
+        "people": 12,
+        "amount": 10.5,
+        "on": "2026-01-02",
+        "kind": "x",
+        "tags": [
+          "p",
+          "q"
+        ],
+        "note": "ok"
+      },
+      "complete": true,
+      "errors": {}
+    },
+    {
+      "definition": "compact",
+      "name": "a skipped required field is not required",
+      "answers": {
+        "held": false
+      },
+      "complete": true,
+      "errors": {}
+    },
+    {
+      "definition": "compact",
+      "name": "a sent form needs its required answers",
+      "answers": {},
+      "complete": true,
+      "errors": {
+        "held": "required"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "a draft does not",
+      "answers": {},
+      "complete": false,
+      "errors": {}
+    },
+    {
+      "definition": "compact",
+      "name": "a shown field becomes required",
+      "answers": {
+        "held": true
+      },
+      "complete": true,
+      "errors": {
+        "people": "required"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "a skipped field must not be answered",
+      "answers": {
+        "held": false,
+        "people": 3
+      },
+      "complete": false,
+      "errors": {
+        "people": "not_shown"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "yes/no is true or false",
+      "answers": {
+        "held": "yes"
+      },
+      "complete": false,
+      "errors": {
+        "held": "type"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "a count is whole",
+      "answers": {
+        "held": true,
+        "people": 2.5
+      },
+      "complete": false,
+      "errors": {
+        "people": "whole_number"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "above max",
+      "answers": {
+        "held": true,
+        "people": 101
+      },
+      "complete": false,
+      "errors": {
+        "people": "max"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "below min",
+      "answers": {
+        "amount": -1
+      },
+      "complete": false,
+      "errors": {
+        "amount": "min"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "too many decimals",
+      "answers": {
+        "amount": 1.234
+      },
+      "complete": false,
+      "errors": {
+        "amount": "decimals"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "a number is a JSON number",
+      "answers": {
+        "amount": "10"
+      },
+      "complete": false,
+      "errors": {
+        "amount": "type"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "an impossible date",
+      "answers": {
+        "on": "2026-02-30"
+      },
+      "complete": false,
+      "errors": {
+        "on": "date"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "not in the future",
+      "answers": {
+        "on": "2999-01-01"
+      },
+      "complete": false,
+      "errors": {
+        "on": "future"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "a select answer is an option",
+      "answers": {
+        "kind": "z"
+      },
+      "complete": false,
+      "errors": {
+        "kind": "not_option"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "no repeated choice",
+      "answers": {
+        "tags": [
+          "p",
+          "p"
+        ]
+      },
+      "complete": false,
+      "errors": {
+        "tags": "duplicate"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "max_choices",
+      "answers": {
+        "tags": [
+          "p",
+          "q",
+          "r"
+        ]
+      },
+      "complete": false,
+      "errors": {
+        "tags": "too_many"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "a choice is an option",
+      "answers": {
+        "tags": [
+          "s"
+        ]
+      },
+      "complete": false,
+      "errors": {
+        "tags": "not_option"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "an empty choice list is no answer",
+      "answers": {
+        "tags": []
+      },
+      "complete": true,
+      "errors": {
+        "held": "required"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "max_length",
+      "answers": {
+        "note": "toolong"
+      },
+      "complete": false,
+      "errors": {
+        "note": "too_long"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "a text answer is not blank",
+      "answers": {
+        "note": "   "
+      },
+      "complete": false,
+      "errors": {
+        "note": "empty"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "null is no answer",
+      "answers": {
+        "held": null
+      },
+      "complete": true,
+      "errors": {
+        "held": "required"
+      }
+    },
+    {
+      "definition": "compact",
+      "name": "no answer outside the form",
+      "answers": {
+        "surname": "x"
+      },
+      "complete": false,
+      "errors": {
+        "surname": "unknown_field"
+      }
+    },
+    {
+      "definition": "cond",
+      "name": "not_equals does not hold before the question is answered",
+      "answers": {},
+      "complete": true,
+      "errors": {
+        "kind": "required"
+      }
+    },
+    {
+      "definition": "cond",
+      "name": "kind a: why is skipped",
+      "answers": {
+        "kind": "a"
+      },
+      "complete": true,
+      "errors": {}
+    },
+    {
+      "definition": "cond",
+      "name": "kind b: why is shown and required",
+      "answers": {
+        "kind": "b"
+      },
+      "complete": true,
+      "errors": {
+        "why": "required"
+      }
+    },
+    {
+      "definition": "cond",
+      "name": "kind a: why must not be answered",
+      "answers": {
+        "kind": "a",
+        "why": "x"
+      },
+      "complete": false,
+      "errors": {
+        "why": "not_shown"
+      }
+    },
+    {
+      "definition": "cond",
+      "name": "in holds: size and big shown",
+      "answers": {
+        "kind": "b",
+        "why": "x",
+        "size": 10,
+        "big": true
+      },
+      "complete": true,
+      "errors": {}
+    },
+    {
+      "definition": "cond",
+      "name": "in does not hold: big skipped",
+      "answers": {
+        "kind": "b",
+        "why": "x",
+        "size": 5,
+        "big": true
+      },
+      "complete": false,
+      "errors": {
+        "big": "not_shown"
+      }
+    },
+    {
+      "definition": "cond",
+      "name": "size skipped for kind a",
+      "answers": {
+        "kind": "a",
+        "size": 3
+      },
+      "complete": false,
+      "errors": {
+        "size": "not_shown"
+      }
+    },
+    {
+      "definition": "cond",
+      "name": "a hidden controlling field hides its dependants",
+      "answers": {
+        "kind": "a",
+        "size": 10,
+        "big": true
+      },
+      "complete": false,
+      "errors": {
+        "size": "not_shown",
+        "big": "not_shown"
+      }
+    },
+    {
+      "definition": "cond",
+      "name": "not_equals 0 does not hold for 0",
+      "answers": {
+        "kind": "c",
+        "why": "x",
+        "size": 0,
+        "num": 1
+      },
+      "complete": false,
+      "errors": {
+        "num": "not_shown"
+      }
+    },
+    {
+      "definition": "cond",
+      "name": "not_equals 0 holds for 2",
+      "answers": {
+        "kind": "c",
+        "why": "x",
+        "size": 2,
+        "num": 1.5
+      },
+      "complete": true,
+      "errors": {}
+    },
+    {
+      "definition": "cond",
+      "name": "in with numbers: 20 holds",
+      "answers": {
+        "kind": "c",
+        "why": "x",
+        "size": 20,
+        "big": false
+      },
+      "complete": true,
+      "errors": {}
+    },
+    {
+      "definition": "cond",
+      "name": "a text answer never equals a number in the list",
+      "answers": {
+        "kind": "c",
+        "why": "x",
+        "size": "10",
+        "big": true
+      },
+      "complete": false,
+      "errors": {
+        "size": "type",
+        "big": "not_shown"
+      }
+    }
+  ],
+  "gaps": [
+    {
+      "name": "every kind of gap, in form order",
+      "definition": {
+        "note_en": "N",
+        "sections": [
+          {
+            "key": "s1",
+            "title_en": "S1",
+            "description_en": "D",
+            "description_te": "వివరణ",
+            "fields": [
+              {
+                "key": "f1",
+                "type": "number",
+                "label_en": "F1",
+                "label_te": "ఎఫ్1",
+                "help_en": "H",
+                "unit_en": "kg",
+                "unit_te": "కిలో"
+              },
+              {
+                "key": "f2",
+                "type": "select",
+                "label_en": "F2",
+                "options": [
+                  {
+                    "value": "x",
+                    "label_en": "X",
+                    "label_te": "ఎక్స్"
+                  },
+                  {
+                    "value": "y",
+                    "label_en": "Y"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "s2",
+            "title_en": "S2",
+            "title_te": "విభాగం 2",
+            "fields": [
+              {
+                "key": "f3",
+                "type": "count",
+                "label_en": "F3",
+                "unit_en": "people"
+              }
+            ]
+          }
+        ]
+      },
+      "gaps": [
+        "note",
+        "sections.s1.title",
+        "fields.f1.help",
+        "fields.f2.label",
+        "fields.f2.options.y",
+        "fields.f3.label",
+        "fields.f3.unit"
+      ]
+    },
+    {
+      "name": "the condition definition has full Telugu",
+      "definition": "cond",
+      "gaps": []
+    },
+    {
+      "name": "the compact definition misses every Telugu text",
+      "definition": "compact",
+      "gaps": [
+        "sections.a.title",
+        "fields.held.label",
+        "fields.people.label",
+        "fields.amount.label",
+        "fields.amount.unit",
+        "fields.on.label",
+        "fields.kind.label",
+        "fields.kind.options.x",
+        "fields.kind.options.y",
+        "fields.tags.label",
+        "fields.tags.options.p",
+        "fields.tags.options.q",
+        "fields.tags.options.r",
+        "fields.note.label"
+      ]
+    }
+  ]
+}

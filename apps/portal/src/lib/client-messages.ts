@@ -36,6 +36,8 @@ export const SECTION_NAMESPACES = {
   // Audit explorer (/d/[district]/audit) and recycle bin (/d/[district]/recycle-bin): restore / permanent-delete forms.
   audit: ['audit'],
   recycleBin: ['recycleBin'],
+  // Forms (the form builder, DATABASE_DESIGN §7.4.1): the builder, its dialogs and the live preview with the real FormRenderer (forms).
+  forms: ['formBuilder', 'forms'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type Section = keyof typeof SECTION_NAMESPACES;

@@ -387,7 +387,8 @@ users, viewers and the public website editor hold none of these codes. Targets n
 | `field.report.verify` | Accept or send back (with a reason) a sent report; **never one's own** (enforced in the database) | PD (D, the matrix's *A* as the verify step of slice 1, #241), DPM, Module Admin (D); APM, District Coordinator (G) |
 | `field.evidence.read` | Open evidence files in scope (own files always) | as `field.report.read` |
 | `field.evidence.create` | Add photos / PDFs to one's own visits and reports | IFC Anchor (G); CRP (O) |
-| `config.form.manage` | Add forms and versions, publish or retire versions (configuration) | Super Admin only (no bundle) |
+| `config.form.manage` | Add forms and versions, publish or retire versions of **state forms** (configuration; also every district form) | Super Admin only (no bundle) |
+| `field.form.manage` | Build the district's **own forms** on the Forms screens: create, edit drafts, publish, retire, switch off (DATABASE_DESIGN §7.4.1). District-wide only; effective only with an allow for the delegable capability `forms.manage` (seeded: allow State Admin, District Admin; deny PD, DPM, Module Admin; OPEN_DECISIONS #351) | State Admin (S), District Admin (D) |
 
 State Admin and District Admin read only (no Verify or Return). Partner users, viewers and the website editor hold none of these codes. Menu entries: *Field work* (`field.report.read`), *My field reports* (`field.report.create`), *Field reports to review* (`field.report.verify`).
 

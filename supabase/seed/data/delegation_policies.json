@@ -25,6 +25,11 @@
     { "capability": "task_templates.manage", "grantee_role_key": "project_director", "effect": "allow", "limits": {"own_district":true}, "reason": "Tasks slice 1 (OPEN_DECISIONS #223): the PD keeps the district reporting calendar (task templates)." },
     { "capability": "task_templates.manage", "grantee_role_key": "district_admin", "effect": "allow", "limits": {"own_district":true}, "reason": "Tasks slice 1 (OPEN_DECISIONS #223): District Admin, platform administration M (D) (ROLE_PERMISSION_MATRIX §3)." },
     { "capability": "recycle_bin.restore", "grantee_role_key": "state_admin", "effect": "allow", "limits": {}, "reason": "ROLE_PERMISSION_MATRIX §3 (Platform control: recycle bin per delegation); OPEN_DECISIONS #388: restore deleted records in any district, with core.recycle.restore." },
-    { "capability": "recycle_bin.restore", "grantee_role_key": "district_admin", "effect": "allow", "limits": { "own_district": true }, "reason": "ROLE_PERMISSION_MATRIX §3 (Platform control: recycle bin per delegation); OPEN_DECISIONS #388: restore deleted records of their own district, with core.recycle.restore." }
+    { "capability": "recycle_bin.restore", "grantee_role_key": "district_admin", "effect": "allow", "limits": { "own_district": true }, "reason": "ROLE_PERMISSION_MATRIX §3 (Platform control: recycle bin per delegation); OPEN_DECISIONS #388: restore deleted records of their own district, with core.recycle.restore." },
+    { "capability": "forms.manage", "grantee_role_key": "state_admin", "effect": "allow", "limits": {}, "reason": "Form builder (OPEN_DECISIONS #351): the State Admin builds district forms for any district, with field.form.manage." },
+    { "capability": "forms.manage", "grantee_role_key": "district_admin", "effect": "allow", "limits": {"own_district":true}, "reason": "Form builder (OPEN_DECISIONS #351): the District Admin builds their own district's forms, with field.form.manage." },
+    { "capability": "forms.manage", "grantee_role_key": "project_director", "effect": "deny", "limits": {}, "reason": "Form builder (OPEN_DECISIONS #351): the PD does not build forms unless the Super Admin changes this." },
+    { "capability": "forms.manage", "grantee_role_key": "dpm", "effect": "deny", "limits": {}, "reason": "Form builder (OPEN_DECISIONS #351): the DPM does not build forms." },
+    { "capability": "forms.manage", "grantee_role_key": "module_admin", "effect": "deny", "limits": {}, "reason": "Form builder (OPEN_DECISIONS #351): a Module Admin does not build forms." }
   ]
 }

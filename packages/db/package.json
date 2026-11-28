@@ -20,6 +20,7 @@
     "./fieldapp": "./src/fieldapp.ts",
     "./products": "./src/products.ts",
     "./forms": "./src/forms.ts",
+    "./form-builder": "./src/form-builder.ts",
     "./field": "./src/field.ts",
     "./work": "./src/work.ts",
     "./platform": "./src/platform.ts",

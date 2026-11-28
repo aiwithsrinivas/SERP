@@ -23,6 +23,7 @@
         "core.setting.read", "core.setting.update", "config.designation.manage",
         "fieldapp.use", "fieldapp.sync.monitor",
         "field.visit.read", "field.report.read", "field.evidence.read",
+        "field.form.manage",
         "work.task.mine", "work.task.read"
       ]
     },
@@ -60,6 +61,7 @@
         "core.setting.read", "core.setting.update",
         "fieldapp.use", "fieldapp.sync.monitor",
         "field.visit.read", "field.report.read", "field.evidence.read",
+        "field.form.manage",
         "work.task.mine", "work.task.read", "work.task.create", "work.task.update", "work.task.assign", "work.template.manage", "work.reminder_rule.manage"
       ]
     },

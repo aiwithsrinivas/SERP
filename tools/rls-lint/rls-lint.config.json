@@ -51,7 +51,8 @@
     "proj.project_types": "versioned templates: district_id null = a state template, else a district template; configuration, no geography (DATABASE_DESIGN §14.1.2)",
     "proj.programme_districts": "district configuration (which schemes a district runs), no geography, like core.district_modules (DATABASE_DESIGN §14.1.3)",
     "work.reminder_rules": "platform default (district_id null) plus optional district override, no geography, like core.settings (DATABASE_DESIGN §8.1.1)",
-    "core.feature_flags": "global row (district_id null) plus optional district override, no geography, like core.settings (DATABASE_DESIGN §3.5)"
+    "core.feature_flags": "global row (district_id null) plus optional district override, no geography, like core.settings (DATABASE_DESIGN §3.5)",
+    "config.forms": "form registry: district_id null = a state form, else a district form (form builder); configuration, no geography (DATABASE_DESIGN §7.4.1)"
   },
   "nullableDistrict": {
     "proj.aggregate_reports": "district_id null = a state-wide figure (SERP state view); standard columns, geo_path trigger and RLS still checked (DATABASE_DESIGN §14.1.1)",
